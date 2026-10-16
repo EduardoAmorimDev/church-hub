@@ -371,6 +371,51 @@ describe('Table', () => {
 
       expect(onColumnOrderChange).not.toHaveBeenCalled()
     })
+
+    it('renders a controlled columnOrder', () => {
+      render(
+        <ControlledTable columnOrder={['status', 'name', 'ministry']}>
+          <ReorderProbe from="name" to="status" />
+        </ControlledTable>
+      )
+
+      expect(screen.getByTestId('order')).toHaveTextContent(
+        'status,name,ministry'
+      )
+    })
+
+    it('ignores unknown ids and appends omitted columns of a controlled order', () => {
+      render(
+        <ControlledTable columnOrder={['coluna-removida', 'status']}>
+          <ReorderProbe from="name" to="status" />
+        </ControlledTable>
+      )
+
+      expect(screen.getByTestId('order')).toHaveTextContent(
+        'status,name,ministry'
+      )
+    })
+
+    it('reports a move from a controlled order', async () => {
+      const user = userEvent.setup()
+      const onColumnOrderChange = jest.fn()
+      render(
+        <ControlledTable
+          columnOrder={['status', 'name', 'ministry']}
+          onColumnOrderChange={onColumnOrderChange}
+        >
+          <ReorderProbe from="status" to="ministry" />
+        </ControlledTable>
+      )
+
+      await user.click(screen.getByRole('button', { name: 'mover' }))
+
+      expect(onColumnOrderChange).toHaveBeenCalledWith([
+        'name',
+        'ministry',
+        'status'
+      ])
+    })
   })
 
   describe('drag affordance (FR-024, FR-028)', () => {

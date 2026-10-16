@@ -153,6 +153,29 @@ const Selectable: StoryFn<typeof Table> = args => {
 
 export const Default: StoryObj<typeof Table> = { render: Selectable }
 
+const OrderControlled: StoryFn<typeof Table> = args => {
+  const [columnOrder, setColumnOrder] = useState<string[]>([
+    'status',
+    'name',
+    'ministry',
+    'attendance',
+    'actions'
+  ])
+
+  return (
+    <Table
+      {...args}
+      columnOrder={columnOrder}
+      onColumnOrderChange={setColumnOrder}
+    />
+  )
+}
+
+/** The consumer owns the order, e.g. to restore one saved earlier. */
+export const ControlledColumnOrder: StoryObj<typeof Table> = {
+  render: OrderControlled
+}
+
 export const ColumnLayout: StoryObj<typeof Table> = {
   args: { layout: 'column' },
   render: Selectable

@@ -41,6 +41,7 @@ export const Table = ({
   captionHidden = false,
   children,
   className,
+  columnOrder,
   columns,
   density = 'default',
   emptyContent,
@@ -59,7 +60,8 @@ export const Table = ({
   const captionId = useId()
   const { columnIds, moveColumn, orderedColumns, setOrder } = useColumnOrder(
     columns,
-    onColumnOrderChange
+    onColumnOrderChange,
+    columnOrder
   )
 
   const selected = useMemo(() => new Set(selectedIds ?? []), [selectedIds])

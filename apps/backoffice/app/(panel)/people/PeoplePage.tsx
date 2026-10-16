@@ -14,6 +14,7 @@ import { Table } from '@church/ui/organisms/Table'
 import type { ColumnDefinition, TableRowData } from '@church/ui/organisms/Table'
 import { PageBody } from '@church/ui/templates/Page'
 import { formatPhone } from '~/lib/format'
+import { useStoredColumnOrder } from '~/lib/useStoredColumnOrder'
 import { membersService } from '~/services/members'
 import type { MemberItem, MembersResponse } from '~/types/members'
 import { MemberDrawer } from './MemberDrawer'
@@ -37,6 +38,8 @@ const COLUMNS: ReadonlyArray<ColumnDefinition> = [
   { id: 'status', header: 'Situação' },
   { id: 'actions', header: 'Ações', reorderable: false }
 ]
+
+const COLUMN_ORDER_KEY = 'church-hub:people:members:column-order'
 
 type RowHandlers = {
   onView: (member: MemberItem) => void
@@ -112,6 +115,7 @@ export function PeoplePage() {
   const [version, setVersion] = useState(0)
   const [viewed, setViewed] = useState<MemberItem | null>(null)
   const [formTarget, setFormTarget] = useState<MemberFormTarget | null>(null)
+  const [columnOrder, setColumnOrder] = useStoredColumnOrder(COLUMN_ORDER_KEY)
 
   useEffect(() => {
     void Promise.all([
@@ -209,10 +213,12 @@ export function PeoplePage() {
         <Table
           caption="Lista de membros"
           captionHidden
+          columnOrder={columnOrder}
           columns={COLUMNS}
           emptyContent={
             <EmptyState size="small" title="Nenhum membro encontrado" />
           }
+          onColumnOrderChange={setColumnOrder}
           rows={rows}
           selectable={false}
           state={loadingTable ? 'loading' : 'default'}

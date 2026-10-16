@@ -195,6 +195,29 @@ describe('PeoplePage — C7–C13: columns and cells', () => {
     labels.forEach((label, index) => expect(headers[index]).toContain(label))
   })
 
+  it('restores the column order saved before a reload', async () => {
+    window.localStorage.setItem(
+      'church-hub:people:members:column-order',
+      JSON.stringify([
+        'contact',
+        'group',
+        'joinedAt',
+        'status',
+        'actions',
+        'member'
+      ])
+    )
+    await renderLoaded()
+
+    const headers = Array.from(
+      document.querySelectorAll('thead th'),
+      header => header.textContent ?? ''
+    )
+    expect(headers[0]).toContain('Contato')
+    expect(headers[5]).toContain('Membro')
+    window.localStorage.clear()
+  })
+
   it('C8 shows the avatar initials beside the name', async () => {
     await renderLoaded()
 

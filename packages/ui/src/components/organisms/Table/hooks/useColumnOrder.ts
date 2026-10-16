@@ -30,7 +30,8 @@ const NO_ROWS: OrderingRow[] = []
 
 export const useColumnOrder = (
   columns: ReadonlyArray<ColumnDefinition>,
-  onColumnOrderChange?: (columnIds: string[]) => void
+  onColumnOrderChange?: (columnIds: string[]) => void,
+  controlledOrder?: ReadonlyArray<string>
 ): UseColumnOrderResult => {
   const columnDefs = useMemo(
     () => columns.map(column => ({ id: column.id })),
@@ -41,8 +42,8 @@ export const useColumnOrder = (
 
   const stateColumnOrder = table.state.columnOrder
   const columnOrder: ReadonlyArray<string> = useMemo(
-    () => stateColumnOrder ?? [],
-    [stateColumnOrder]
+    () => controlledOrder ?? stateColumnOrder ?? [],
+    [controlledOrder, stateColumnOrder]
   )
 
   const orderedColumns = useMemo(() => {

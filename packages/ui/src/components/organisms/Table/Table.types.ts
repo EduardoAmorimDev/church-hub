@@ -63,6 +63,9 @@ export type TableProps = {
   /** Keeps the caption as the accessible name but hides it visually. */
   captionHidden?: boolean
   className?: string
+  /** Controlled column order, as ids. Unknown ids are ignored and columns it
+   * omits keep their declaration order, so a stale saved order stays safe. */
+  columnOrder?: ReadonlyArray<string>
   columns: ReadonlyArray<ColumnDefinition>
   density?: TableDensity
   emptyContent?: ReactNode
