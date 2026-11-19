@@ -4,8 +4,9 @@ import { Typography } from '../Typography'
 import { getClonedResizedIcons } from '@church/ui/utils'
 import { tv, VariantProps } from '@church/ui/lib/tailwind-variants'
 
-// why: Lamb paints `:active` like hover and keeps both off a disabled control;
-// every hover class below is paired with the same `active:` class.
+// why: Lamb paints `:active` like hover and keeps both off a disabled control,
+// so each hover class below pairs with the same `active:` class; the neutral
+// fill is the exception, with Figma's `action/primary-pressed` (Temas).
 export const buttonBase = tv({
   base: [
     'relative inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap',
@@ -29,8 +30,8 @@ export const buttonBase = tv({
       variant: 'filled',
       color: 'neutral',
       class: [
-        'bg-neutral-999 text-neutral-00',
-        'not-disabled:hover:bg-neutral-100 not-disabled:active:bg-neutral-100'
+        'bg-action-primary text-on-primary',
+        'not-disabled:hover:bg-action-primary-hover not-disabled:active:bg-action-primary-pressed'
       ]
     },
     {
@@ -61,8 +62,9 @@ export const buttonBase = tv({
       variant: 'ghost',
       color: 'neutral',
       class: [
-        'bg-neutral-alpha/10 text-primary',
-        'not-disabled:hover:bg-neutral-alpha/20 not-disabled:active:bg-neutral-alpha/20'
+        'bg-neutral-alpha/10 text-action',
+        'not-disabled:hover:bg-neutral-alpha/20 not-disabled:active:bg-neutral-alpha/20',
+        'not-disabled:hover:text-action-hover not-disabled:active:text-action-hover'
       ]
     },
     {
@@ -93,8 +95,9 @@ export const buttonBase = tv({
       variant: 'transparent',
       color: 'neutral',
       class: [
-        'text-primary',
-        'not-disabled:hover:bg-neutral-alpha/10 not-disabled:active:bg-neutral-alpha/10'
+        'text-action',
+        'not-disabled:hover:bg-action-subtle not-disabled:active:bg-action-subtle',
+        'not-disabled:hover:text-action-hover not-disabled:active:text-action-hover'
       ]
     },
     {

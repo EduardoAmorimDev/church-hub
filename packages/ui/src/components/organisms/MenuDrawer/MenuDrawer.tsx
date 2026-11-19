@@ -8,14 +8,15 @@ import { NavItem } from '@church/ui/atoms/NavItem'
 import { tv } from '@church/ui/lib/tailwind-variants'
 import { Navigation } from '@church/ui/molecules/Navigation'
 import { ProfileButton } from '@church/ui/organisms/SideMenu/components'
-import { useModalLayer } from '@church/ui/utils'
+import { LAYER, useModalLayer } from '@church/ui/utils'
 import { MenuDrawerProps } from './MenuDrawer.types'
 
 const menuDrawer = tv({
   slots: {
     scrim: 'fixed inset-0 z-40 bg-scrim',
     panel: [
-      'fixed top-0 bottom-0 z-41 flex w-menu-drawer max-w-full flex-col',
+      'fixed top-0 bottom-0 flex w-menu-drawer max-w-full flex-col',
+      LAYER.drawer,
       'bg-surface'
     ],
     bar: [

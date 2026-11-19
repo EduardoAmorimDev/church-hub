@@ -2,6 +2,45 @@ import { render, screen } from '@testing-library/react'
 import { Icon, resolveIconName } from './Icon'
 
 describe('Icon', () => {
+  it('defaults to 24px, the Figma Icons standard F50', () => {
+    render(<Icon name="add" />)
+
+    expect(screen.getByText('add')).toHaveClass('text-icon-24!')
+    expect(screen.getByText('add')).not.toHaveClass('text-icon-20!')
+  })
+
+  it('inherits the surrounding color F13: no colour class without `color`', () => {
+    render(<Icon name="add" />)
+    const icon = screen.getByText('add')
+
+    expect(icon.className).not.toMatch(
+      /(^|\s)text-(neutral|red|orange|yellow|lime|green|cyan|blue|indigo|purple|pink|primary|secondary)-?\w*/
+    )
+    expect(icon).not.toHaveClass('text-neutral-100')
+  })
+
+  it('inherits the surrounding color F13: an explicit `color` keeps its class', () => {
+    render(<Icon color="blue" name="add" />)
+
+    expect(screen.getByText('add')).toHaveClass('text-blue-67')
+  })
+
+  it('disabled without color is text-disabled F14', () => {
+    const { rerender } = render(<Icon disabled name="add" />)
+
+    expect(screen.getByText('add')).toHaveClass(
+      'data-[disabled=true]:text-disabled'
+    )
+
+    rerender(<Icon color="blue" disabled name="add" />)
+    expect(screen.getByText('add')).not.toHaveClass(
+      'data-[disabled=true]:text-disabled'
+    )
+    expect(screen.getByText('add')).toHaveClass(
+      'data-[disabled=true]:text-blue-33'
+    )
+  })
+
   it.each([
     ['xSmall', 'text-icon-12!'],
     ['small', 'text-icon-16!'],

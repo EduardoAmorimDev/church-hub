@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { fullArt } from '@church/ui/atoms/Logo/data'
 import type { NavItemProps } from '@church/ui/atoms/NavItem'
 import type { NavUser } from '@church/ui/organisms/SideMenu'
+import { layer } from '@church/tokens'
+import { LAYER } from '@church/ui/utils'
 import { MenuDrawer, MenuDrawerProps } from '.'
 
 // why: `motion` (inside NavItem) reads the reduced-motion preference through
@@ -59,6 +61,13 @@ const childAt = (parent: HTMLElement, index: number) => {
 }
 
 describe('MenuDrawer', () => {
+  it('menu drawer layer F30: Figma z/drawer', () => {
+    renderDrawer()
+
+    expect(dialogOf()).toHaveClass(LAYER.drawer)
+    expect(LAYER.drawer).toBe(`z-${layer.drawer}`)
+  })
+
   it('renders only when open (C15)', () => {
     const closed = renderDrawer({ open: false })
 
@@ -146,7 +155,7 @@ describe('MenuDrawer', () => {
       fullArt.viewBox
     )
     // invariant: IconButton ghost + neutral + medium (Lamb `low`/`md`).
-    expect(close).toHaveClass('bg-neutral-alpha/10', 'text-primary', 'size-12')
+    expect(close).toHaveClass('bg-neutral-alpha/10', 'text-action', 'size-12')
     expect(close).toHaveAttribute('type', 'button')
     expect(close).toHaveTextContent('close')
   })

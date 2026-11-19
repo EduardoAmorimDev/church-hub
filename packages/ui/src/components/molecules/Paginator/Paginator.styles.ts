@@ -41,6 +41,16 @@ export const pageButton = tv({
       true: 'inset-ring inset-ring-neutral-999'
     }
   },
+  // why: page numbers keep `text-primary` (Paginator C4); the Flat Neutral
+  // `text-action` of the Button base is out of this component's audit yet.
+  compoundVariants: [
+    {
+      color: 'neutral',
+      variant: 'transparent',
+      class:
+        'text-primary not-disabled:hover:text-primary not-disabled:active:text-primary'
+    }
+  ],
   defaultVariants: {
     color: 'neutral',
     current: false,

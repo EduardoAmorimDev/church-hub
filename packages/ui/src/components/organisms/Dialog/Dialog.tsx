@@ -6,7 +6,7 @@ import { Icon } from '@church/ui/atoms/Icon'
 import { IconButton } from '@church/ui/atoms/IconButton'
 import { Spinner } from '@church/ui/atoms/Spinner'
 import { tv } from '@church/ui/lib/tailwind-variants'
-import { FORM_FIELD, useModalLayer } from '@church/ui/utils'
+import { FORM_FIELD, LAYER, useModalLayer } from '@church/ui/utils'
 import {
   DIALOG_BODY_DENSITY,
   DIALOG_FOOTER_DENSITY,
@@ -18,7 +18,7 @@ import { DialogProps } from './Dialog.types'
 
 const dialog = tv({
   slots: {
-    root: 'fixed inset-0 z-50 grid place-items-center p-4',
+    root: ['fixed inset-0 grid place-items-center p-4', LAYER.dialog],
     overlay: 'absolute inset-0 bg-scrim',
     panel: [
       'relative flex max-h-dialog w-full flex-col overflow-hidden rounded-2xl',

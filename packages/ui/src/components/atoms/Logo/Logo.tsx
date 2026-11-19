@@ -1,5 +1,13 @@
 import { ComponentProps } from 'react'
-import { fullArt, LogoTone, symbolArt } from './data'
+import {
+  acronymArt,
+  fullArt,
+  horizontalStackedArt,
+  LogoArt,
+  LogoTone,
+  symbolArt,
+  verticalArt
+} from './data'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 
 // invariant: the ink follows `neutral-999` (white in dark); the three arcs
@@ -11,19 +19,37 @@ const TONE_CLASS: Record<LogoTone, string> = {
   teal: 'fill-brand-teal'
 }
 
+export type LogoVariant =
+  | 'full'
+  | 'symbol'
+  | 'vertical'
+  | 'horizontalStacked'
+  | 'acronym'
+
+// why: the five lockups of Figma Logo `Type`; `full` keeps the repo's name
+// for Horizontal (prop convention decided on 2026-10-07).
+const ART: Record<LogoVariant, LogoArt> = {
+  full: fullArt,
+  symbol: symbolArt,
+  vertical: verticalArt,
+  horizontalStacked: horizontalStackedArt,
+  acronym: acronymArt
+}
+
 export type LogoProps = Omit<ComponentProps<'span'>, 'children'> & {
-  /** `full` = symbol + wordmark (118×40); `symbol` = the arcs alone (40×40). */
-  variant?: 'full' | 'symbol'
+  /** invariant: `full` = Horizontal (119×40), `symbol` = ring (41×40),
+   *  `vertical` (67×52), `horizontalStacked` (79×41), `acronym` (122×41). */
+  variant?: LogoVariant
   label?: string
 }
 
 export const Logo = ({
   className,
-  label = 'Igreja Batista Filadélfia',
+  label = 'Igreja Batista Filadélfia de Canoas',
   variant = 'full',
   ...props
 }: LogoProps) => {
-  const art = variant === 'symbol' ? symbolArt : fullArt
+  const art = ART[variant]
 
   return (
     <span

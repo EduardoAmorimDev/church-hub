@@ -28,6 +28,7 @@ import {
   FIELD_ICON_COLOR,
   fieldActionButton,
   fieldWrapper,
+  LAYER,
   mergeRefs,
   resolveViewport
 } from '@church/ui/utils'
@@ -38,7 +39,8 @@ const dateField = tv({
   slots: {
     anchor: 'relative',
     popover: [
-      'absolute top-full left-0 z-30 mt-1 p-4',
+      'absolute top-full left-0 mt-1 p-4',
+      LAYER.floating,
       'rounded-2xl border border-default bg-surface shadow-elevation-low-bottom-12'
     ],
     sheetPicker: 'max-w-none'

@@ -31,6 +31,17 @@ async function submit(email: string, password: string) {
 }
 
 describe('LoginPage — renders form', () => {
+  it('logo is the 40px Horizontal lockup on the page background F49', () => {
+    const { container } = render(<LoginPage />)
+    const logo = screen.getByRole('img', {
+      name: 'Igreja Batista Filadélfia de Canoas'
+    })
+
+    expect(logo).toHaveClass('h-10')
+    expect(logo.querySelector('svg')).toHaveAttribute('viewBox', '0 0 119 40')
+    expect(container.querySelector('main')).toHaveClass('bg-page')
+  })
+
   it('renders heading, email field and submit button', () => {
     render(<LoginPage />)
 

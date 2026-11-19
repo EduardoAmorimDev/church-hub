@@ -51,10 +51,10 @@ export function MemberDrawer({ member, onClose, onEdit }: Props) {
         <h3 className="text-size-75 m-0 font-semibold" id="member-contact">
           Informações de Contato
         </h3>
-        <dl className="bg-page m-0 flex flex-col gap-4 rounded-2xl p-4">
+        <dl className="bg-subtle m-0 flex flex-col gap-4 rounded-2xl p-4">
           {contact.map(item => (
             <div className="flex items-start gap-3" key={item.label}>
-              <Icon className="text-secondary" name={item.icon} />
+              <Icon className="text-secondary" name={item.icon} size="medium" />
               <div className="flex flex-col gap-0.5">
                 <dt className="text-size-25 text-secondary">{item.label}</dt>
                 <dd className="text-size-50 text-primary m-0">{item.value}</dd>

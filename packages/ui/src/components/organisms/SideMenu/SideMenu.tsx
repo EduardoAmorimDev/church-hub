@@ -75,7 +75,7 @@ export const SideMenu = ({
           (collapsed ? (
             <Logo className="h-8" variant="symbol" />
           ) : (
-            <Logo className="h-9" variant="full" />
+            <Logo className="h-8" variant="full" />
           ))}
         <button
           aria-expanded={!collapsed}

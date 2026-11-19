@@ -8,6 +8,8 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps, ReactElement } from 'react'
+import { layer } from '@church/tokens'
+import { LAYER } from '@church/ui/utils'
 import { NavItem } from './NavItem'
 import { NavItemProps } from './NavItem.types'
 
@@ -206,6 +208,26 @@ describe('NavItem', () => {
     expect(screen.getByRole('button', { name: 'Membros' })).toHaveClass(
       'w-full'
     )
+  })
+
+  it('collapsed pop-up sits on the floating layer F11', () => {
+    render(
+      <ul>
+        <NavItem
+          collapsed
+          iconName="group"
+          label="Pessoas"
+          subItems={[{ label: 'Membros' }]}
+        />
+      </ul>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pessoas' }))
+    const popup = screen.getByRole('button', { name: 'Membros' }).closest('ul')
+
+    expect(popup).toHaveClass(LAYER.floating)
+    expect(popup).not.toHaveClass('z-30')
+    expect(LAYER.floating).toBe(`z-${layer.floating}`)
   })
 
   it('collapsed branch is highlighted (C5)', () => {

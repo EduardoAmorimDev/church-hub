@@ -46,7 +46,7 @@ export const TableHeadContent = ({
   const dragHandle = reorderable ? (
     <button
       aria-label={`Reordenar coluna ${column.header}`}
-      className="focus-visible:ring-neutral-999 cursor-grab outline-none focus-visible:ring-2"
+      className="focus-visible:ring-focus-ring cursor-grab outline-none focus-visible:ring-2"
       ref={dragHandleRef}
       type="button"
     >

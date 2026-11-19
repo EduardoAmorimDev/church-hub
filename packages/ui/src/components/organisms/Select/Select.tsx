@@ -23,6 +23,7 @@ import {
   fieldActionButton,
   fieldControl,
   fieldWrapper,
+  LAYER,
   mergeRefs,
   resolveViewport
 } from '@church/ui/utils'
@@ -46,7 +47,8 @@ const select = tv({
     value: 'min-w-0 flex-1 truncate',
     chevron: 'transition-transform duration-150 ease-out',
     popover: [
-      'absolute inset-x-0 top-full z-30 mt-1 flex max-h-86 min-w-0 flex-col overflow-hidden p-1',
+      'absolute inset-x-0 top-full mt-1 flex max-h-86 min-w-0 flex-col overflow-hidden p-1',
+      LAYER.floating,
       'rounded-2xl border border-default bg-surface shadow-elevation-low-bottom-12'
     ],
     list: 'm-0 list-none overflow-y-auto p-0',

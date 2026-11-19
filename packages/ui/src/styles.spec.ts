@@ -1,6 +1,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { breakpoint, icon, size } from '@church/tokens'
+import {
+  breakpoint,
+  colors,
+  icon,
+  layer,
+  layout,
+  motion,
+  size,
+  typography
+} from '@church/tokens'
 import postcss, { AtRule, Root, Rule } from 'postcss'
 import { compile } from 'tailwindcss'
 import {
@@ -8,6 +17,7 @@ import {
   RADIO_TOUCH_ROW_LARGE
 } from './components/atoms/Radio/data'
 import { AUTO_GAP } from './components/atoms/Stack/data'
+import { TYPOGRAPHY_VARIANTS } from './components/atoms/Typography/data'
 import { TOGGLE_TOUCH_ROW } from './components/atoms/Toggle/data'
 import { DAY_SIZE } from './components/molecules/DatePicker/data'
 import { OPTIONS_GAP } from './components/molecules/RadioGroup/data'
@@ -28,6 +38,7 @@ import {
   SEARCH_DENSITY
 } from './components/organisms/FilterBar/data'
 import { SKELETON_PULSE } from './components/organisms/List/data'
+import { LAYER } from './components/utils/layers'
 import { twMerge } from './lib/tailwind-merge'
 
 // why: jsdom has no cascade and no var() resolution, so these specs compile
@@ -94,20 +105,45 @@ const buildCss = async (candidates: string[]) => {
 
 type Scope = Map<string, string>
 
+const DARK = "[data-theme='dark']"
+const APP = "[data-platform='app']"
+const APP_DARK = "[data-platform='app'][data-theme='dark']"
+
+// why: the four Figma modes (Temas) as cascades: root, root + dark, root +
+// app, and root + dark + app + the app-dark rule that beats both.
 const collectScopes = (root: Root) => {
   const light: Scope = new Map()
   const darkOverrides: Scope = new Map()
+  const appOverrides: Scope = new Map()
+  const appDarkOverrides: Scope = new Map()
   root.walkRules(rule => {
     const isRoot = rule.selectors.some(s => s === ':root' || s === ':host')
-    const isDark = rule.selectors.includes("[data-theme='dark']")
-    const target = isRoot ? light : isDark ? darkOverrides : undefined
+    const target = isRoot
+      ? light
+      : rule.selectors.includes(DARK)
+        ? darkOverrides
+        : rule.selectors.includes(APP)
+          ? appOverrides
+          : rule.selectors.includes(APP_DARK)
+            ? appDarkOverrides
+            : undefined
     if (!target) return
     rule.each(node => {
       if (node.type === 'decl' && node.prop.startsWith('--'))
         target.set(node.prop, node.value)
     })
   })
-  return { light, dark: new Map([...light, ...darkOverrides]) }
+  return {
+    light,
+    dark: new Map([...light, ...darkOverrides]),
+    appLight: new Map([...light, ...appOverrides]),
+    appDark: new Map([
+      ...light,
+      ...darkOverrides,
+      ...appOverrides,
+      ...appDarkOverrides
+    ])
+  }
 }
 
 const VAR = /var\(\s*(--[\w-]+)\s*(?:,\s*([^()]*))?\)/
@@ -136,70 +172,241 @@ const declOf = (root: Root, selector: string, prop: string) => {
   return found
 }
 
-const SEMANTIC: ReadonlyArray<[string, string, string, string]> = [
-  ['text-primary', 'color', '#27272F', '#FFFFFF'],
-  ['text-secondary', 'color', '#686F7A', '#C1C8D3'],
-  ['text-disabled', 'color', '#A3ACBD', '#868F9D'],
-  ['text-inverse', 'color', '#FFFFFF', '#27272F'],
-  ['text-link', 'color', '#2558A1', '#84B7FF'],
-  ['text-danger', 'color', '#AA2511', '#F99D8F'],
-  ['text-positive', 'color', '#1F7534', '#5BD279'],
-  ['text-attention', 'color', '#5B4801', '#FFDF6D'],
-  ['text-accent', 'color', '#3175D4', '#4994FF'],
-  ['text-on-accent', 'color', '#FFFFFF', '#27272F'],
-  ['text-on-positive', 'color', '#FFFFFF', '#27272F'],
-  ['text-on-danger', 'color', '#FFFFFF', '#27272F'],
-  ['text-on-attention', 'color', '#27272F', '#FFFFFF'],
-  ['bg-page', 'background-color', '#F0F0F2', '#101015'],
-  ['bg-surface', 'background-color', '#FEFEFE', '#27272F'],
-  ['bg-hover', 'background-color', '#A2ACBD1A', '#A2ACBD1A'],
-  ['bg-selected', 'background-color', '#A2ACBD33', '#A2ACBD33'],
-  ['bg-disabled', 'background-color', '#DEE1E8', '#474B53'],
-  ['bg-action-primary', 'background-color', '#27272F', '#FFFFFF'],
-  ['bg-accent-solid', 'background-color', '#3175D4', '#4994FF'],
-  ['bg-positive-solid', 'background-color', '#1F7534', '#5BD279'],
-  ['bg-danger-solid', 'background-color', '#E03116', '#F56752'],
-  ['bg-attention-solid', 'background-color', '#F4BF01', '#886A01'],
-  ['bg-accent-subtle', 'background-color', '#3388FF1A', '#3388FF1A'],
-  ['bg-positive-subtle', 'background-color', '#16CA441A', '#16CA441A'],
-  ['bg-danger-subtle', 'background-color', '#FF4E331A', '#FF4E331A'],
-  ['bg-attention-subtle', 'background-color', '#FFC9001A', '#FFC9001A'],
-  ['bg-scrim', 'background-color', '#27272F99', '#27272F99'],
-  ['border-default', 'border-color', '#DEE1E8', '#474B53'],
-  ['border-control', 'border-color', '#868F9D', '#A3ACBD'],
-  ['outline-focus-ring', 'outline-color', '#27272F', '#FFFFFF'],
-  ['text-brand-red', 'color', '#EF2F29', '#EF2F29'],
-  ['text-brand-blue', 'color', '#3255AE', '#3255AE'],
-  ['text-brand-teal', 'color', '#46C0A3', '#46C0A3'],
-  ['fill-brand-red', 'fill', '#EF2F29', '#EF2F29'],
-  ['fill-brand-blue', 'fill', '#3255AE', '#3255AE'],
-  ['fill-brand-teal', 'fill', '#46C0A3', '#46C0A3']
+type Themed = [string, string, string, string, string, string]
+
+// why: a token that does not depend on the platform repeats the Painel value
+// of the same appearance in App (criterion 21).
+const same = (
+  utility: string,
+  prop: string,
+  light: string,
+  dark: string = light
+): Themed => [utility, prop, light, dark, light, dark]
+
+// invariant: criteria 1-4 and 15-21 of `.tasks/figma-audit-foundations.md`
+// as [utility, property, Painel Light, Painel Dark, App Light, App Dark],
+// transcribed from the Figma variables, apart from @church/tokens.
+const THEMED: ReadonlyArray<Themed> = [
+  same('text-primary', 'color', '#27272F', '#FFFFFF'),
+  same('text-secondary', 'color', '#686F7A', '#C1C8D3'),
+  same('text-disabled', 'color', '#A3ACBD', '#868F9D'),
+  same('text-placeholder', 'color', '#868F9D', '#A3ACBD'),
+  same('text-inverse', 'color', '#FFFFFF', '#27272F'),
+  same('text-link', 'color', '#2558A1', '#84B7FF'),
+  same('text-danger', 'color', '#AA2511', '#F99D8F'),
+  same('text-positive', 'color', '#1F7534', '#5BD279'),
+  same('text-attention', 'color', '#5B4801', '#FFDF6D'),
+  same('text-accent', 'color', '#3175D4', '#4994FF'),
+  same('text-on-accent', 'color', '#FFFFFF', '#27272F'),
+  same('text-on-positive', 'color', '#FFFFFF', '#27272F'),
+  same('text-on-danger', 'color', '#FFFFFF', '#27272F'),
+  same('text-on-attention', 'color', '#27272F', '#FFFFFF'),
+  same('text-on-solid', 'color', '#FFFFFF', '#27272F'),
+  same('text-on-brand', 'color', '#FFFFFF'),
+  same('text-on-brand-secondary', 'color', '#FFFFFFEB'),
+  same('bg-page', 'background-color', '#FEFEFE', '#27272F'),
+  same('bg-surface', 'background-color', '#FEFEFE', '#27272F'),
+  same('bg-subtle', 'background-color', '#A3ACBD1A'),
+  same('bg-subtle-hover', 'background-color', '#A3ACBD33'),
+  same('bg-hover', 'background-color', '#A3ACBD1A'),
+  same('bg-selected', 'background-color', '#A3ACBD33'),
+  same('bg-disabled', 'background-color', '#DEE1E8', '#474B53'),
+  same('bg-highlight', 'background-color', '#F4BF0166'),
+  same('bg-highlight-subtle', 'background-color', '#F4BF0133'),
+  same('bg-accent-solid', 'background-color', '#3175D4', '#4994FF'),
+  same('bg-accent-solid-hover', 'background-color', '#2558A1', '#84B7FF'),
+  same('bg-accent-solid-pressed', 'background-color', '#193C6E', '#BDD8FF'),
+  same('bg-positive-solid', 'background-color', '#1F7534', '#5BD279'),
+  same('bg-positive-solid-hover', 'background-color', '#165527', '#AFE9BE'),
+  same('bg-positive-solid-pressed', 'background-color', '#165527', '#AFE9BE'),
+  same('bg-danger-solid', 'background-color', '#E03116', '#F56752'),
+  same('bg-danger-solid-hover', 'background-color', '#AA2511', '#F99D8F'),
+  same('bg-danger-solid-pressed', 'background-color', '#761A0C', '#FCCBC4'),
+  same('bg-attention-solid', 'background-color', '#F4BF01', '#886A01'),
+  same('bg-accent-subtle', 'background-color', '#4994FF1A'),
+  same('bg-positive-subtle', 'background-color', '#30BA531A'),
+  same('bg-danger-subtle', 'background-color', '#E031161A'),
+  same('bg-attention-subtle', 'background-color', '#F4BF011A'),
+  same('bg-scrim', 'background-color', '#27272F99'),
+  same('bg-glass', 'background-color', '#FFFFFF1F'),
+  same('bg-glass-pressed', 'background-color', '#FFFFFF33'),
+  same('border-default', 'border-color', '#DEE1E8', '#474B53'),
+  same('border-emphasis', 'border-color', '#C1C8D3', '#686F7A'),
+  same('border-strong', 'border-color', '#A3ACBD', '#868F9D'),
+  same('border-control', 'border-color', '#868F9D', '#A3ACBD'),
+  same('border-glass', 'border-color', '#FFFFFF5C'),
+  same('border-glass-divider', 'border-color', '#FFFFFF3D'),
+  same('text-brand-red', 'color', '#EF2F29'),
+  same('text-brand-blue', 'color', '#3255AE'),
+  same('text-brand-teal', 'color', '#46C0A3'),
+  same('fill-brand-red', 'fill', '#EF2F29'),
+  same('fill-brand-blue', 'fill', '#3255AE'),
+  same('fill-brand-teal', 'fill', '#46C0A3'),
+  same('bg-brand-gradient-start', 'background-color', '#0158E5'),
+  same('bg-brand-gradient-end', 'background-color', '#007EEC'),
+  same('bg-chart-series-1', 'background-color', '#3175D4', '#4994FF'),
+  same('bg-chart-series-2', 'background-color', '#A54ED2', '#C076E5'),
+  same('bg-chart-series-3', 'background-color', '#008578', '#00A696'),
+  same('bg-chart-series-4', 'background-color', '#DA3655', '#F7617D'),
+  same('bg-chart-series-5', 'background-color', '#EE6F2F', '#BE5826'),
+  same('bg-chart-series-6', 'background-color', '#279644', '#30BA53'),
+  same('bg-chart-grid', 'background-color', '#DEE1E8', '#474B53'),
+  same('bg-chart-axis', 'background-color', '#A3ACBD', '#868F9D'),
+  same('text-chart-label', 'color', '#686F7A', '#C1C8D3'),
+  // invariant: the eight Figma `platform/*` semantics (criterion 20).
+  [
+    'bg-action-primary',
+    'background-color',
+    '#27272F',
+    '#FFFFFF',
+    '#3175D4',
+    '#4994FF'
+  ],
+  [
+    'bg-action-primary-hover',
+    'background-color',
+    '#474B53',
+    '#DEE1E8',
+    '#2558A1',
+    '#84B7FF'
+  ],
+  [
+    'bg-action-primary-pressed',
+    'background-color',
+    '#686F7A',
+    '#C1C8D3',
+    '#193C6E',
+    '#BDD8FF'
+  ],
+  ['text-on-primary', 'color', '#FFFFFF', '#27272F', '#FFFFFF', '#FFFFFF'],
+  [
+    'outline-focus-ring',
+    'outline-color',
+    '#27272F',
+    '#FFFFFF',
+    '#3175D4',
+    '#4994FF'
+  ],
+  ['text-action', 'color', '#686F7A', '#C1C8D3', '#3175D4', '#4994FF'],
+  ['text-action-hover', 'color', '#27272F', '#FFFFFF', '#2558A1', '#84B7FF'],
+  [
+    'bg-action-subtle',
+    'background-color',
+    '#A3ACBD1A',
+    '#A3ACBD1A',
+    '#4994FF1A',
+    '#4994FF1A'
+  ]
 ]
 
+const ACTION_PRIMARY_COLOR: ReadonlyArray<Themed> = [
+  [
+    'border-action-primary',
+    'border-color',
+    '#27272F',
+    '#FFFFFF',
+    '#3175D4',
+    '#4994FF'
+  ],
+  ['text-action-primary', 'color', '#27272F', '#FFFFFF', '#3175D4', '#4994FF']
+]
+
+const PLATFORM_VARS = [
+  '--background-color-action-primary',
+  '--background-color-action-primary-hover',
+  '--background-color-action-primary-pressed',
+  '--background-color-action-subtle',
+  '--text-color-on-primary',
+  '--text-color-action',
+  '--text-color-action-hover',
+  '--color-focus-ring',
+  // invariant: the same `action/primary` as a generic colour (criterion 47).
+  '--color-action-primary'
+]
+
+// invariant: criterion 2, Figma `<hue>/a10` base of each ramp.
+const ALPHA_BASES: ReadonlyArray<[string, string]> = [
+  ['neutral', '#A3ACBD'],
+  ['red', '#E03116'],
+  ['orange', '#EE6F2F'],
+  ['yellow', '#F4BF01'],
+  ['lime', '#A8C02E'],
+  ['green', '#30BA53'],
+  ['cyan', '#33C9B9'],
+  ['blue', '#4994FF'],
+  ['indigo', '#4441D8'],
+  ['purple', '#A54ED2'],
+  ['pink', '#DA3655']
+]
+
+// invariant: criterion 24/25, the 20 Figma text styles as [variant, family,
+// weight, size px, line px, uppercase], apart from TYPOGRAPHY_VARIANTS.
+const TEXT_STYLES: ReadonlyArray<
+  [string, 'oswald' | 'sans', string, number, number, boolean]
+> = [
+  ['d1', 'oswald', '700', 36, 40, true],
+  ['d2', 'oswald', '700', 30, 36, true],
+  ['d3', 'oswald', '700', 24, 30, true],
+  ['h1', 'sans', '600', 30, 36, false],
+  ['h2', 'sans', '600', 24, 28, false],
+  ['h3', 'sans', '600', 20, 28, false],
+  ['h4', 'sans', '600', 16, 24, false],
+  ['h5', 'sans', '600', 14, 16, false],
+  ['f1', 'sans', '500', 18, 28, false],
+  ['f2', 'sans', '500', 16, 24, false],
+  ['f3', 'sans', '500', 14, 16, false],
+  ['f3l', 'sans', '500', 14, 20, false],
+  ['f4', 'sans', '500', 12, 16, false],
+  ['p0', 'sans', '400', 18, 28, false],
+  ['p1', 'sans', '400', 16, 24, false],
+  ['p2', 'sans', '400', 14, 16, false],
+  ['p2l', 'sans', '400', 14, 20, false],
+  ['p3', 'sans', '400', 12, 16, false],
+  ['n1', 'oswald', '500', 32, 40, false],
+  ['n2', 'oswald', '500', 24, 32, false]
+]
+
+// invariant: criterion 28 as [variable, Painel Desktop px, App px].
+const LAYOUT_VARS: ReadonlyArray<[string, number, number]> = [
+  ['layout-padding-large', 32, 24],
+  ['layout-padding-default', 24, 16],
+  ['layout-padding-small', 16, 16],
+  ['layout-gap-large', 32, 24],
+  ['layout-gap-default', 24, 24],
+  ['layout-gap-small', 16, 16],
+  ['content-gap-large', 16, 16],
+  ['content-gap-default', 12, 12],
+  ['content-gap-small', 8, 8],
+  ['text-gap-large', 8, 8],
+  ['text-gap-default', 4, 8],
+  ['text-gap-small', 0, 0]
+]
+
+// invariant: criterion 8, the 16 Figma effect styles (two layers, #101828).
 const ELEVATION: ReadonlyArray<[string, string]> = [
-  ['low-bottom-12', '0px 8px 12px 0 #00000014'],
-  ['low-low-above', '0px -8px 12px 0 #00000014'],
-  ['low-low-left', '-8px 0px 12px 0 #00000014'],
-  ['low-low-right', '8px 0px 12px 0 #00000014'],
-  ['low-bottom-24', '0px 16px 24px 0 #00000029'],
-  ['low-above', '0px -16px 24px 0 #00000029'],
-  ['low-left', '-16px 0px 24px 0 #00000029'],
-  ['low-right', '16px 0px 24px 0 #00000029'],
-  ['high-bottom', '0px 12px 40px 0 #0000001F'],
-  ['high-above', '0px -12px 40px 0 #0000001F'],
-  ['high-left', '-12px 0px 40px 0 #0000001F'],
-  ['high-right', '12px 0px 40px 0 #0000001F'],
-  ['deep-high-bottom', '0px 24px 48px 0 #0000003D'],
-  ['deep-high-above', '0px -24px 48px 0 #0000003D'],
-  ['deep-high-left', '-24px 0px 48px 0 #0000003D'],
-  ['deep-high-right', '24px 0px 48px 0 #0000003D']
+  ['low-bottom-12', '0px 1px 2px 0 #1018280D, 0px 2px 4px 0 #1018280A'],
+  ['low-low-above', '0px -1px 2px 0 #1018280D, 0px -2px 4px 0 #1018280A'],
+  ['low-low-left', '-1px 0px 2px 0 #1018280D, -2px 0px 4px 0 #1018280A'],
+  ['low-low-right', '1px 0px 2px 0 #1018280D, 2px 0px 4px 0 #1018280A'],
+  ['low-bottom-24', '0px 1px 2px 0 #1018280A, 0px 4px 12px 0 #1018280F'],
+  ['low-above', '0px -1px 2px 0 #1018280A, 0px -4px 12px 0 #1018280F'],
+  ['low-left', '-1px 0px 2px 0 #1018280A, -4px 0px 12px 0 #1018280F'],
+  ['low-right', '1px 0px 2px 0 #1018280A, 4px 0px 12px 0 #1018280F'],
+  ['high-bottom', '0px 2px 4px 0 #1018280A, 0px 10px 28px 0 #10182814'],
+  ['high-above', '0px -2px 4px 0 #1018280A, 0px -10px 28px 0 #10182814'],
+  ['high-left', '-2px 0px 4px 0 #1018280A, -10px 0px 28px 0 #10182814'],
+  ['high-right', '2px 0px 4px 0 #1018280A, 10px 0px 28px 0 #10182814'],
+  ['deep-high-bottom', '0px 4px 8px 0 #1018280D, 0px 20px 48px 0 #1018281F'],
+  ['deep-high-above', '0px -4px 8px 0 #1018280D, 0px -20px 48px 0 #1018281F'],
+  ['deep-high-left', '-4px 0px 8px 0 #1018280D, -20px 0px 48px 0 #1018281F'],
+  ['deep-high-right', '4px 0px 8px 0 #1018280D, 20px 0px 48px 0 #1018281F']
 ]
 
 // invariant: criteria 7, 18, 26, 27 and 31 of `.tasks/lamb-overlays.md` as
 // resolved CSS, written apart from the `@theme` values they check.
 const OVERLAY_GEOMETRY: ReadonlyArray<[string, string, string]> = [
   ['max-h-dialog', 'max-height', 'calc(100% - 16px)'],
-  ['w-drawer', 'width', '650px'],
+  ['w-drawer', 'width', '1000px'],
   ['max-w-drawer-modal', 'max-width', 'calc(100% - 48px)'],
   ['max-h-sheet', 'max-height', 'calc(100% - 24px)'],
   ['h-sheet', 'height', 'calc(100% - 24px)'],
@@ -213,7 +420,7 @@ const LAYOUT_SIZES: ReadonlyArray<[string, string, string]> = [
   ['w-sidebar-collapsed', 'width', '64px'],
   ['max-w-content-max', 'max-width', '1440px'],
   ['w-menu-drawer', 'width', '390px'],
-  ['w-drawer', 'width', '650px']
+  ['w-drawer', 'width', '1000px']
 ]
 
 // invariant: the literal classes that List.spec (C47) and Select.spec (C7)
@@ -227,7 +434,21 @@ let scopes: ReturnType<typeof collectScopes>
 
 beforeAll(async () => {
   css = await buildCss([
-    ...SEMANTIC.map(([utility]) => utility),
+    ...THEMED.map(([utility]) => utility),
+    ...ACTION_PRIMARY_COLOR.map(([utility]) => utility),
+    'inset-ring-action-primary',
+    'focus-visible:ring-focus-ring',
+    'bg-pink-33',
+    'text-size-10',
+    ...ALPHA_BASES.map(([hue]) => `bg-${hue}-alpha/10`),
+    ...Object.values(TYPOGRAPHY_VARIANTS).flatMap(classes =>
+      classes.split(' ')
+    ),
+    ...LAYOUT_VARS.map(([name]) => `p-${name}`),
+    'ease-panel',
+    'from-brand-gradient-start',
+    'to-brand-gradient-end',
+    ...Object.values(LAYER),
     ...ELEVATION.map(([name]) => `shadow-elevation-${name}`),
     'font-sans',
     'animate-spinner',
@@ -413,32 +634,138 @@ const TOUCH_DENSITY_PX: ReadonlyArray<
 ]
 
 describe('styles.css', () => {
-  it.each(SEMANTIC)(
-    'semantic utilities resolve light values: %s',
-    (utility, prop, light) => {
-      const value = declOf(css, `.${utility}`, prop)
+  const MODES = [
+    ['Painel Light', 2, 'light'],
+    ['Painel Dark', 3, 'dark'],
+    ['App Light', 4, 'appLight'],
+    ['App Dark', 5, 'appDark']
+  ] as const
 
-      expect(resolveValue(value, scopes.light).toUpperCase()).toBe(light)
+  describe.each(MODES)(
+    'themed utility resolves in %s',
+    (_mode, column, key) => {
+      it.each(THEMED)(`themed utility in ${_mode}: %s`, (...row) => {
+        const [utility, prop] = row
+        const value = declOf(css, `.${utility}`, prop)
+
+        expect(resolveValue(value, scopes[key]).toUpperCase()).toBe(row[column])
+      })
     }
   )
 
-  it.each(SEMANTIC)(
-    'semantic utilities resolve dark values: %s',
-    (utility, prop, _light, dark) => {
-      const value = declOf(css, `.${utility}`, prop)
+  describe.each(MODES)(
+    'action/primary as a generic colour in %s F47',
+    (_mode, column, key) => {
+      it.each(ACTION_PRIMARY_COLOR)('%s', (...row) => {
+        const [utility, prop] = row
+        const value = declOf(css, `.${utility}`, prop)
 
-      expect(resolveValue(value, scopes.dark).toUpperCase()).toBe(dark)
+        expect(resolveValue(value, scopes[key]).toUpperCase()).toBe(row[column])
+      })
     }
   )
 
-  it.each(ELEVATION)('elevation shadows match tokens: %s', (name, literal) => {
-    const selector = `.shadow-elevation-${name}`
+  it('table drag handle ring resolves focus/ring in the four modes F52', () => {
+    const value =
+      declIn(
+        ruleForArbitrary(css, 'focus-visible:ring-focus-ring'),
+        '--tw-ring-color'
+      ) ?? ''
 
-    expect(declOf(css, selector, 'box-shadow')).toContain('var(--tw-shadow)')
     expect(
-      resolveValue(declOf(css, selector, '--tw-shadow'), scopes.light)
-    ).toBe(literal)
+      (['light', 'dark', 'appLight', 'appDark'] as const).map(key =>
+        resolveValue(value, scopes[key]).toUpperCase()
+      )
+    ).toEqual(['#27272F', '#FFFFFF', '#3175D4', '#4994FF'])
   })
+
+  it('inset-ring-action-primary resolves the platform colour F47', () => {
+    const value =
+      declIn(exactRule('inset-ring-action-primary'), '--tw-inset-ring-color') ??
+      ''
+
+    expect(
+      (['light', 'dark', 'appLight', 'appDark'] as const).map(key =>
+        resolveValue(value, scopes[key]).toUpperCase()
+      )
+    ).toEqual(['#27272F', '#FFFFFF', '#3175D4', '#4994FF'])
+  })
+
+  it('pink 33 is the Figma value F01', () => {
+    expect(colors.pink33).toBe('#FC97A9')
+    expect(
+      resolveValue(declOf(css, '.bg-pink-33', 'background-color'), scopes.light)
+    ).toBe('#FC97A9')
+  })
+
+  it.each(ALPHA_BASES)('alpha base matches Figma F02: %s', (hue, base) => {
+    const rule = ruleFor(css, `bg-${hue}-alpha/10`)
+    const value = declIn(rule, 'background-color') ?? ''
+
+    expect(value).toContain(`var(--color-${hue}-alpha) 10%`)
+    for (const key of ['light', 'dark', 'appLight', 'appDark'] as const)
+      expect(
+        resolveValue(`var(--color-${hue}-alpha)`, scopes[key]).toUpperCase()
+      ).toBe(base)
+  })
+
+  it('platform changes only the platform tokens F21', () => {
+    const colorVars = [...scopes.light.keys()].filter(name =>
+      /^--(color|text-color|background-color|border-color|ring-color)-/.test(
+        name
+      )
+    )
+    const resolve = (name: string, key: keyof typeof scopes) =>
+      resolveValue(`var(${name})`, scopes[key]).toUpperCase()
+
+    expect(colorVars.length).toBeGreaterThan(80)
+    for (const name of colorVars) {
+      const platformBound = PLATFORM_VARS.includes(name)
+      const lightSame = resolve(name, 'appLight') === resolve(name, 'light')
+      const darkSame = resolve(name, 'appDark') === resolve(name, 'dark')
+
+      if (!platformBound)
+        expect([name, lightSame, darkSame]).toEqual([name, true, true])
+    }
+    // why: `on/primary` is white in Painel Light and App Light alike, so only
+    // some platform tokens differ; their exact values are the THEMED rows.
+    expect(
+      PLATFORM_VARS.filter(
+        name => resolve(name, 'appLight') !== resolve(name, 'light')
+      )
+    ).toContain('--background-color-action-primary')
+  })
+
+  it('unknown or absent platform is Painel F22', () => {
+    const platformSelectors: string[] = []
+    css.walkRules(rule => {
+      rule.selectors
+        .filter(selector => selector.includes('data-platform'))
+        .forEach(selector => platformSelectors.push(selector))
+    })
+    const layout = fs.readFileSync(
+      path.join(uiRoot, '../../apps/backoffice/app/layout.tsx'),
+      'utf8'
+    )
+
+    expect(platformSelectors.length).toBeGreaterThan(0)
+    expect(
+      platformSelectors.every(selector => [APP, APP_DARK].includes(selector))
+    ).toBe(true)
+    expect(layout).not.toMatch(/data-platform|data-theme/)
+  })
+
+  it.each(ELEVATION)(
+    'elevation shadows match Figma F08: %s',
+    (name, literal) => {
+      const selector = `.shadow-elevation-${name}`
+
+      expect(declOf(css, selector, 'box-shadow')).toContain('var(--tw-shadow)')
+      expect(
+        resolveValue(declOf(css, selector, '--tw-shadow'), scopes.light)
+      ).toBe(literal)
+    }
+  )
 
   describe('font-sans is Inter', () => {
     it('maps the sans family to the Inter variable and applies it to body', () => {
@@ -679,7 +1006,7 @@ describe('styles.css', () => {
 
   it('layout size tokens (C1)', () => {
     expect(size).toEqual({
-      drawer: 650,
+      drawer: 1000,
       sidebar: 240,
       sidebarCollapsed: 64,
       contentMax: 1440,
@@ -832,7 +1159,12 @@ describe('styles.css', () => {
   it.each([
     [SHEET_FADE, 'sheet-fade 200ms ease-out', 'opacity', '0'],
     [SHEET_SLIDE, 'sheet-in 250ms ease-out', 'translate', '0 100%'],
-    [DRAWER_SLIDE, 'drawer-in 250ms ease-out', 'translate', '100% 0']
+    [
+      DRAWER_SLIDE,
+      'drawer-in 280ms cubic-bezier(0.32, 0.72, 0, 1)',
+      'translate',
+      '100% 0'
+    ]
   ])(
     'overlay motion resolves in CSS (C35, drawer C14a): %s',
     (utility, animation, prop, from) => {
@@ -850,9 +1182,14 @@ describe('styles.css', () => {
       expect(enclosingMedia(rule)).toBe(
         '(prefers-reduced-motion: no-preference)'
       )
-      expect(resolveValue(declIn(rule, 'animation') ?? '', scopes.light)).toBe(
-        animation
-      )
+      // why: a long `@theme` value keeps its line break; whitespace is not
+      // significant in `animation`.
+      expect(
+        resolveValue(declIn(rule, 'animation') ?? '', scopes.light).replace(
+          /\s+/g,
+          ' '
+        )
+      ).toBe(animation)
       expect(start).toBe(from)
     }
   )
@@ -1050,5 +1387,221 @@ describe('styles.css', () => {
       'skeleton-pulse 1.4s ease-in-out infinite'
     )
     expect(frames).toEqual({ '50% opacity': '0.5' })
+  })
+})
+
+// why: the line px of a `line-height` that is either a token (`NNpx`) or a
+// spacing step (`calc(0.25rem * N)`), the two shapes Typography uses.
+const linePx = (value: string) => {
+  const step = value.match(/calc\(0\.25rem \* ([\d.]+)\)/)
+  if (step) return Number(step[1]) * 4
+  const px = value.match(/^([\d.]+)px$/)
+  if (px) return Number(px[1])
+  throw new Error(`${value} is not a line height`)
+}
+
+// why: `ruleFor` matches by substring, so `.text-size-50` would also find
+// `.text-size-500`; Typography needs the exact class.
+const exactRule = (className: string) => {
+  let found: Rule | undefined
+  css.walkRules(rule => {
+    if (rule.selectors.includes(`.${escapeClass(className)}`)) found = rule
+  })
+  if (!found) throw new Error(`no rule for ${className}`)
+  return found
+}
+
+const sourceFiles = (dir: string): string[] =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory())
+      return entry.name === 'node_modules' ? [] : sourceFiles(full)
+    return /\.(ts|tsx)$/.test(entry.name) ? [full] : []
+  })
+
+const APP_SOURCES = [
+  path.join(uiRoot, 'src'),
+  path.join(uiRoot, '.storybook'),
+  path.join(uiRoot, '../../apps/backoffice/app')
+]
+
+describe('foundations (figma-audit-foundations)', () => {
+  it('bg-page is only a screen background F05b', () => {
+    const users = APP_SOURCES.flatMap(sourceFiles)
+      .filter(file => !/\.(spec|stories)\.tsx?$/.test(file))
+      .filter(file => /\bbg-page\b/.test(fs.readFileSync(file, 'utf8')))
+      .map(file => path.relative(uiRoot, file))
+      .sort()
+
+    expect(users).toEqual([
+      '../../apps/backoffice/app/login/LoginPage.tsx',
+      '.storybook/decorators.tsx',
+      'src/components/templates/Page/Page.tsx'
+    ])
+  })
+
+  it('no 11px text size F06', () => {
+    const users = APP_SOURCES.flatMap(sourceFiles)
+      .filter(file => file !== __filename)
+      .filter(file => /text-size-10(?!\d)/.test(fs.readFileSync(file, 'utf8')))
+    let rule: Rule | undefined
+    css.walkRules(candidate => {
+      if (candidate.selector === '.text-size-10') rule = candidate
+    })
+
+    expect(Object.keys(typography.size)).not.toContain('10')
+    expect(Math.min(...Object.values(typography.size))).toBe(12)
+    expect(rule).toBeUndefined()
+    expect(users).toEqual([])
+  })
+
+  it('default transition is 200ms F09', () => {
+    expect(
+      resolveValue(
+        scopes.light.get('--default-transition-duration') ?? '',
+        scopes.light
+      )
+    ).toBe('200ms')
+  })
+
+  it.each(TEXT_STYLES)(
+    'typography variant matches Figma F24: %s',
+    (variant, family, weight, sizePx, lineHeightPx, uppercase) => {
+      const classes = Object.entries(TYPOGRAPHY_VARIANTS).find(
+        ([name]) => name === variant
+      )?.[1]
+      if (!classes) throw new Error(`${variant} is not a variant`)
+      const tokens = classes.split(' ')
+      const decl = (prop: string) =>
+        tokens
+          .map(token => declIn(exactRule(token), prop))
+          .filter((value): value is string => value !== undefined)
+      const leading = tokens.find(token => token.startsWith('leading-'))
+      const textToken = tokens.find(token => token.startsWith('text-'))
+      if (!textToken) throw new Error(`${variant} has no size`)
+      const size = declIn(exactRule(textToken), 'font-size') ?? ''
+      const line = leading
+        ? (declIn(exactRule(leading), 'line-height') ?? '')
+        : (declIn(exactRule(textToken), 'line-height') ?? '')
+
+      expect(decl('font-family')).toEqual([`var(--font-${family})`])
+      expect(resolveValue(decl('font-weight')[0] ?? '', scopes.light)).toBe(
+        weight
+      )
+      expect(resolveValue(size, scopes.light)).toBe(`${sizePx}px`)
+      expect(linePx(resolveValue(line, scopes.light))).toBe(lineHeightPx)
+      expect(decl('text-transform')).toEqual(uppercase ? ['uppercase'] : [])
+    }
+  )
+
+  it.each(LAYOUT_VARS)(
+    'layout token %s resolves per mode F28',
+    (name, panelPx, appPx) => {
+      expect(resolveValue(`var(--${name})`, scopes.light)).toBe(`${panelPx}px`)
+      expect(resolveValue(`var(--${name})`, scopes.appLight)).toBe(`${appPx}px`)
+    }
+  )
+
+  it.each(LAYOUT_VARS)(
+    'layout utility p-%s resolves its variable F28',
+    (name, panelPx, appPx) => {
+      const value = declIn(ruleFor(css, `p-${name}`), 'padding') ?? ''
+
+      expect(value).toBe(`var(--spacing-${name})`)
+      expect(resolveValue(value, scopes.light)).toBe(`${panelPx}px`)
+      expect(resolveValue(value, scopes.appLight)).toBe(`${appPx}px`)
+    }
+  )
+
+  it('layout modes F28: Tablet and Mobile values in the tokens', () => {
+    expect(layout.panelTablet).toMatchObject({
+      paddingLarge: 32,
+      paddingDefault: 24,
+      gapLarge: 32,
+      gapDefault: 24,
+      textGapDefault: 4
+    })
+    expect(layout.panelMobile).toMatchObject({
+      paddingLarge: 24,
+      paddingDefault: 16,
+      gapLarge: 24,
+      gapDefault: 16,
+      textGapDefault: 4
+    })
+    expect(Object.keys(layout)).toEqual([
+      'panelDesktop',
+      'panelTablet',
+      'panelMobile',
+      'app'
+    ])
+  })
+
+  it('motion and layer tokens F29', () => {
+    expect(motion).toEqual({
+      duration: { fast: 150, base: 200, slow: 280 },
+      easing: { panel: 'cubic-bezier(0.32, 0.72, 0, 1)' }
+    })
+    expect(layer).toEqual({
+      drawer: 41,
+      dialog: 50,
+      floating: 52,
+      sheet: 55,
+      toast: 60
+    })
+  })
+
+  it('ease-panel and motion durations F29', () => {
+    const ease = declIn(
+      ruleFor(css, 'ease-panel'),
+      'transition-timing-function'
+    )
+
+    expect(resolveValue(ease ?? '', scopes.light)).toBe(
+      'cubic-bezier(0.32, 0.72, 0, 1)'
+    )
+    expect(
+      ['fast', 'base', 'slow'].map(step =>
+        resolveValue(`var(--motion-duration-${step})`, scopes.light)
+      )
+    ).toEqual(['150ms', '200ms', '280ms'])
+  })
+
+  it('layer literals are pinned F30', () => {
+    expect(LAYER).toEqual({
+      drawer: 'z-41',
+      dialog: 'z-50',
+      floating: 'z-52',
+      sheet: 'z-55',
+      toast: 'z-60'
+    })
+    expect(layer).toEqual({
+      drawer: 41,
+      dialog: 50,
+      floating: 52,
+      sheet: 55,
+      toast: 60
+    })
+  })
+
+  it.each([
+    ['from-brand-gradient-start', '--tw-gradient-from', '#0158E5'],
+    ['to-brand-gradient-end', '--tw-gradient-to', '#007EEC']
+  ])(
+    'gradient utility %s resolves the brand colour F18',
+    (utility, prop, hex) => {
+      const value = declIn(exactRule(utility), prop) ?? ''
+
+      for (const key of ['light', 'dark', 'appLight', 'appDark'] as const)
+        expect(resolveValue(value, scopes[key]).toUpperCase()).toBe(hex)
+    }
+  )
+
+  it('layer classes match tokens F30', () => {
+    for (const [name, className] of Object.entries(LAYER)) {
+      const token = Object.entries(layer).find(([key]) => key === name)?.[1]
+
+      expect(className).toBe(`z-${token}`)
+      expect(declIn(ruleFor(css, className), 'z-index')).toBe(`${token}`)
+    }
   })
 })

@@ -10,7 +10,16 @@ export default {
   title: 'atoms/Icon',
   component: Icon,
   parameters: {
-    docs: { description: { component: 'The Lamb DS `Icon` component' } }
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14288-34306&m=dev'
+    },
+    docs: {
+      description: {
+        component:
+          'The Lamb DS `Icon` component. Without `color` it takes the colour of the text beside it (Figma Icons rule); disabled without `color` uses `text-disabled`.'
+      }
+    }
   },
   args: {
     name: 'brightness_1'

@@ -31,7 +31,7 @@ const filterChip = tv({
         label: 'text-disabled'
       },
       false: {
-        root: 'border-neutral-999 bg-hover text-primary',
+        root: 'border-action-primary bg-hover text-primary',
         label: 'text-secondary'
       }
     }

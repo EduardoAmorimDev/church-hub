@@ -322,8 +322,8 @@ describe('Cell', () => {
       expect(button).toHaveClass(
         'size-8',
         'bg-transparent',
-        'text-primary',
-        'not-disabled:hover:bg-neutral-alpha/10'
+        'text-action',
+        'not-disabled:hover:bg-action-subtle'
       )
       expect(button).not.toHaveClass('bg-neutral-alpha/10')
     })

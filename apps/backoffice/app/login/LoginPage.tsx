@@ -61,10 +61,10 @@ export function LoginPage({ sessionExpired = false }: Props) {
   }
 
   return (
-    <main className="bg-canvas flex min-h-screen items-center justify-center p-4">
+    <main className="bg-page flex min-h-screen items-center justify-center p-4">
       <div className="bg-surface flex w-full max-w-sm flex-col gap-6 rounded-2xl p-8">
         <div className="flex flex-col items-center gap-3">
-          <Logo className="h-14" variant="symbol" />
+          <Logo className="h-10" variant="full" />
           <div className="flex flex-col items-center gap-1 text-center">
             <Typography as="h1" variant="d3">
               Bem-vindo de volta

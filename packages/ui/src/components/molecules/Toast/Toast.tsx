@@ -111,11 +111,13 @@ export const toast = {
     toastify.update(toastId, options)
 }
 
+// hazard: react-toastify injects its own unlayered `<style>` (z-index 9999 on
+// the container), so Figma's `z/toast` (60, `layer.toast`) needs `!` to win.
 export const ToastContainer = () => (
   <ToastfyContainer
     aria-label="Notificações"
     autoClose={6000}
-    className="right-6! bottom-6! gap-2"
+    className="right-6! bottom-6! z-60! gap-2"
     closeButton={false}
     closeOnClick={false}
     hideProgressBar

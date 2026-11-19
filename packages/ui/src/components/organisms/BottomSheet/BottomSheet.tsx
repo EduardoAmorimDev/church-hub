@@ -5,13 +5,13 @@ import { PointerEvent, useEffect, useId, useRef } from 'react'
 import { Icon } from '@church/ui/atoms/Icon'
 import { IconButton } from '@church/ui/atoms/IconButton'
 import { tv } from '@church/ui/lib/tailwind-variants'
-import { FORM_FIELD, useModalLayer } from '@church/ui/utils'
+import { FORM_FIELD, LAYER, useModalLayer } from '@church/ui/utils'
 import { BottomSheetProps } from './BottomSheet.types'
 import { SHEET_FADE, SHEET_SLIDE, shouldDismissSheet } from './data'
 
 const bottomSheet = tv({
   slots: {
-    root: 'fixed inset-0 z-55',
+    root: ['fixed inset-0', LAYER.sheet],
     overlay: ['absolute inset-0 bg-scrim', SHEET_FADE],
     panel: [
       'absolute inset-x-0 bottom-0 mx-auto flex max-h-sheet w-full max-w-150 flex-col',

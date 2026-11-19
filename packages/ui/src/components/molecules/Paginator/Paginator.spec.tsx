@@ -97,6 +97,12 @@ describe('Paginator', () => {
     expect(screen.getByText('1-1 de 1 item')).toBeInTheDocument()
   })
 
+  it('page size select arrow keeps 20px F51', () => {
+    renderPaginator()
+
+    expect(screen.getByText('keyboard_arrow_down')).toHaveClass('text-icon-20!')
+  })
+
   it('C4 design tokens', () => {
     renderPaginator()
 

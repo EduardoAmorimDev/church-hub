@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { layer } from '@church/tokens'
 import { Toast, toast, ToastContainer } from './Toast'
 import meta from './Toast.stories'
 
@@ -111,6 +112,19 @@ describe('Toast', () => {
     expect(within(close).getByText('close')).toHaveClass('text-icon-20!')
   })
 
+  it('toast layer F12: the container sits on Figma z/toast over the injected 9999', async () => {
+    render(<ToastContainer />)
+
+    act(() => {
+      toast.info({ id: 'camada-ficticia', title: 'Camada fictícia' })
+    })
+
+    const stack = (await toastElementOf('Camada fictícia')).parentElement
+
+    expect(layer.toast).toBe(60)
+    expect(stack).toHaveClass(`z-${layer.toast}!`)
+  })
+
   it('container: bottom-right region "Notificações", 24px from the edges, 8px stack gap, 6000ms auto close', async () => {
     render(<ToastContainer />)
 
@@ -192,7 +206,7 @@ describe('Toast', () => {
     }
   )
 
-  it("action button: the story's action is a 32px Button with padding 8/12, radius 8, neutral-999 on neutral-00", () => {
+  it("action button: the story's action is a 32px Button with padding 8/12, radius 8, action/primary with on/primary", () => {
     const action = meta.args?.action
 
     expect(action).toBeDefined()
@@ -205,8 +219,8 @@ describe('Toast', () => {
       'py-2',
       'px-3',
       'rounded-lg',
-      'bg-neutral-999',
-      'text-neutral-00'
+      'bg-action-primary',
+      'text-on-primary'
     )
   })
 })

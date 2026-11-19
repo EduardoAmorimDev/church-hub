@@ -2,26 +2,14 @@ import type { Preview } from '@storybook/nextjs'
 import 'material-symbols'
 import './preview.css'
 import '../src/models/enums'
-import { ThemeEnum } from '../src/models/enums'
 import { CustomDocsContainer } from './containers'
 import { ThemeDecorator } from './decorators'
+import { themeGlobalTypes, themeInitialGlobals } from './theme'
 
 const preview: Preview = {
   decorators: [ThemeDecorator],
-  initialGlobals: {
-    theme: ThemeEnum.LIGHT
-  },
-  globalTypes: {
-    theme: {
-      name: 'Theme',
-      description: 'Global theme',
-      toolbar: {
-        icon: 'sun',
-        items: Object.values(ThemeEnum),
-        dynamicTitle: true
-      }
-    }
-  },
+  initialGlobals: themeInitialGlobals,
+  globalTypes: themeGlobalTypes,
   parameters: {
     actions: { argTypesRegex: '^on[A-Z].*' },
     controls: {

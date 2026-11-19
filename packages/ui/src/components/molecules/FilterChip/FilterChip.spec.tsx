@@ -11,6 +11,13 @@ const glyphOf = (element: HTMLElement) =>
   element.querySelector('.material-symbols-outlined')
 
 describe('FilterChip', () => {
+  it('platform tokens F45: an applied filter has the action/primary border', () => {
+    render(<FilterChip label="Rede" onRemove={jest.fn()} value="Jovens" />)
+
+    expect(rootOf()).toHaveClass('border-action-primary')
+    expect(rootOf()).not.toHaveClass('border-neutral-999')
+  })
+
   it('removable chip (C13)', async () => {
     const user = userEvent.setup()
     const onRemove = jest.fn()
@@ -19,7 +26,7 @@ describe('FilterChip', () => {
     expect(rootOf()).toHaveClass(
       'h-8',
       'border',
-      'border-neutral-999',
+      'border-action-primary',
       'rounded-lg',
       'bg-hover',
       'text-size-50',
@@ -127,7 +134,7 @@ describe('FilterChip', () => {
       'bg-transparent',
       'text-disabled'
     )
-    expect(rootOf()).not.toHaveClass('border-neutral-999', 'bg-hover')
+    expect(rootOf()).not.toHaveClass('border-action-primary', 'bg-hover')
     expect(screen.getByText('Rede:')).toHaveClass('text-disabled')
     expect(screen.getByText('Rede:')).not.toHaveClass('text-secondary')
     expect(body).toBeDisabled()

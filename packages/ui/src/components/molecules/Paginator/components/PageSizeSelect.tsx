@@ -31,7 +31,11 @@ export const PageSizeSelect = ({
               </option>
             ))}
           </select>
-          <Icon className={slots.selectIcon()} name="expand_more" />
+          <Icon
+            className={slots.selectIcon()}
+            name="expand_more"
+            size="medium"
+          />
         </div>
       )}
     </LabeledControl>

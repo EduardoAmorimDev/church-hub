@@ -69,11 +69,12 @@ const checkbox = tv({
           'not-disabled:data-[state=unchecked]:bg-surface',
           'not-disabled:data-[state=unchecked]:group-hover:border-neutral-83',
           'not-disabled:data-[state=unchecked]:group-hover:bg-hover',
-          'not-disabled:data-[state=checked]:border-neutral-999',
-          'not-disabled:data-[state=checked]:bg-neutral-999',
-          'not-disabled:data-[state=indeterminate]:border-neutral-999',
-          'not-disabled:data-[state=indeterminate]:bg-neutral-999'
-        ]
+          'not-disabled:data-[state=checked]:border-action-primary',
+          'not-disabled:data-[state=checked]:bg-action-primary',
+          'not-disabled:data-[state=indeterminate]:border-action-primary',
+          'not-disabled:data-[state=indeterminate]:bg-action-primary'
+        ],
+        glyph: 'text-on-primary'
       },
       // why: danger-solid is red-67 and positive-solid green-83 in both
       // themes; borders use the primitive, fills the semantic token.

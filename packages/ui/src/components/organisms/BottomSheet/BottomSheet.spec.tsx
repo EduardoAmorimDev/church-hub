@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Button } from '@church/ui/atoms/Button'
+import { layer } from '@church/tokens'
+import { LAYER } from '@church/ui/utils'
 import { BottomSheet, BottomSheetProps } from '.'
 import { shouldDismissSheet, SheetDrag } from './data'
 
@@ -144,6 +146,13 @@ const installViewport = (viewport: FakeVisualViewport) =>
   })
 
 describe('BottomSheet', () => {
+  it('sheet layer F30: Figma z/sheet', () => {
+    renderSheet()
+
+    expect(rootOf()).toHaveClass(LAYER.sheet)
+    expect(LAYER.sheet).toBe(`z-${layer.sheet}`)
+  })
+
   it('sheet markup (C26)', async () => {
     const user = userEvent.setup()
     const onClose = jest.fn()
@@ -233,7 +242,7 @@ describe('BottomSheet', () => {
     )
     expect(headingOf().tagName).toBe('H2')
     expect(headingOf()).toHaveClass('flex-1', 'text-size-75', 'font-semibold')
-    expect(close).toHaveClass('bg-neutral-alpha/10', 'text-primary', 'size-12')
+    expect(close).toHaveClass('bg-neutral-alpha/10', 'text-action', 'size-12')
     expect(close).toHaveTextContent('close')
 
     await user.click(close)

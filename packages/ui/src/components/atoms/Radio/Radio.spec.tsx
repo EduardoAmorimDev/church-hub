@@ -10,6 +10,23 @@ const boxOf = (radio: HTMLElement) => radio.parentElement
 const rowOf = (radio: HTMLElement) => radio.closest('label')
 
 describe('Radio', () => {
+  it('platform tokens F44: checked circle and dot are action/primary', () => {
+    render(
+      <Radio
+        checked
+        label="Primeira vez"
+        onChange={() => {}}
+        value="primeira"
+      />
+    )
+    const radio = screen.getByRole('radio', { name: 'Primeira vez' })
+    const dot = radio.nextElementSibling
+
+    expect(radio).toHaveClass('checked:border-action-primary')
+    expect(radio).not.toHaveClass('checked:border-neutral-999')
+    expect(dot).toHaveClass('bg-current', 'text-action-primary')
+  })
+
   it('native radio in a label (C23)', async () => {
     const user = userEvent.setup()
     render(<Radio label="Primeira vez" name="tipo" value="primeira" />)
@@ -87,9 +104,9 @@ describe('Radio', () => {
     expect(dotOf(radio)).toHaveClass(
       'rounded-full',
       'bg-current',
-      'text-neutral-999'
+      'text-action-primary'
     )
-    expect(radio).toHaveClass('checked:border-neutral-999')
+    expect(radio).toHaveClass('checked:border-action-primary')
 
     rerender(
       <Radio

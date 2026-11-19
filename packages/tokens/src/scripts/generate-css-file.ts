@@ -4,8 +4,10 @@ import { fileURLToPath } from 'node:url'
 
 import { colors } from '../colors'
 import { icon } from '../icon'
+import { layout } from '../layout'
+import { layer, motion } from '../motion'
 import { radius } from '../radius'
-import { brand, semantic } from '../semantic'
+import { brand, platform, semantic } from '../semantic'
 import { elevation } from '../shadow'
 import { size } from '../size'
 import { typography } from '../typography'
@@ -94,8 +96,19 @@ writeCssFile(
     // why: both themes live side by side; `@church/ui` picks one per scope
     // (`@theme` for light, its `[data-theme='dark']` block for dark).
     { tokens: semantic, prefix: ['semantic'] },
+    // why: Painel/App modes of Figma `platform/*`; `@church/ui` swaps them
+    // under `[data-platform='app']`, crossed with `[data-theme='dark']`.
+    { tokens: platform, prefix: ['platform'] },
     { tokens: brand, prefix: ['brand'] },
     { tokens: elevation, prefix: ['elevation'] },
-    { tokens: size, prefix: ['size'], numberUnit: 'px' }
+    { tokens: size, prefix: ['size'], numberUnit: 'px' },
+    { tokens: layout, prefix: ['layout'], numberUnit: 'px' },
+    {
+      tokens: motion.duration,
+      prefix: ['motion', 'duration'],
+      numberUnit: 'ms'
+    },
+    { tokens: motion.easing, prefix: ['motion', 'easing'] },
+    { tokens: layer, prefix: ['layer'] }
   ])
 )

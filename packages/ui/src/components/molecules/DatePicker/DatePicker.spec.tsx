@@ -113,6 +113,14 @@ describe('DatePicker', () => {
     expect(dayOf(1)).toHaveAccessibleName('quinta-feira, 1 de outubro de 2026')
   })
 
+  it('month and year select arrows keep 20px F51', () => {
+    render(<DatePicker initialMonth="2026-10-01" />)
+    const arrows = screen.getAllByText('keyboard_arrow_down')
+
+    expect(arrows).toHaveLength(2)
+    arrows.forEach(arrow => expect(arrow).toHaveClass('text-icon-20!'))
+  })
+
   it('today (C86)', () => {
     render(<DatePicker />)
     const today = screen.getByRole('button', {
@@ -123,7 +131,7 @@ describe('DatePicker', () => {
     expect(today).toHaveClass(
       'font-semibold',
       'inset-ring',
-      'inset-ring-neutral-999',
+      'inset-ring-action-primary',
       'after:absolute',
       'after:size-1',
       'after:rounded-full',
@@ -172,9 +180,9 @@ describe('DatePicker', () => {
     )
     expect(dayOf(15)).toHaveClass(
       'bg-action-primary',
-      'text-inverse',
+      'text-on-primary',
       'font-semibold',
-      'hover:bg-neutral-100'
+      'hover:bg-action-primary-hover'
     )
     expect(cellOf(15)).toHaveAttribute('aria-selected', 'true')
     expect(cellOf(16)).toHaveAttribute('aria-selected', 'false')

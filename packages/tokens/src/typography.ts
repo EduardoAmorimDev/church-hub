@@ -1,6 +1,7 @@
+// invariant: Figma `Typography` variables (font-size/25…500, line-height/
+// 25…500); nothing below 12px. `number` holds the unbound Number styles.
 export const typography = {
   size: {
-    10: 11,
     25: 12,
     50: 14,
     75: 16,
@@ -19,5 +20,9 @@ export const typography = {
     300: 28,
     400: 36,
     500: 40
+  },
+  number: {
+    large: { size: 32, line_height: 40 },
+    medium: { size: 24, line_height: 32 }
   }
 } as const

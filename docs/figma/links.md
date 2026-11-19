@@ -7,15 +7,18 @@ Backoffice prototype file: **Backoffice** (`HQ5Vfbwug9vzIskrlSIXJW`)
 
 ## Foundations
 
-| Token      | Figma                                                                                                               |
-| ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| Colors     | [node-id=6-146](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=6-146&p=f)           |
-| Typography | [node-id=12893-2437](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=12893-2437&p=f) |
-| Logo       | [node-id=12924-1122](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=12924-1122&p=f) |
-| Grid       | [node-id=6-154](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=6-154&p=f)           |
-| Spacing    | [node-id=12893-2566](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=12893-2566&p=f) |
-| Radius     | [node-id=55-12234](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=55-12234&p=f)     |
-| Elevations | [node-id=88-2179](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=88-2179&p=f)       |
+| Foundation         | Figma                                                                                                                 | Notes                                   |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Templates          | [node-id=14037-1743](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14037-1743&p=f)   | designer feature-page template, no code |
+| Colors and themes  | [node-id=14194-718](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14194-718&p=f)     |                                         |
+| Typography         | [node-id=14069-223](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14069-223&p=f)     |                                         |
+| Logo               | [node-id=14079-205](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14079-205&p=f)     |                                         |
+| Spacing and layout | [node-id=14070-223](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14070-223&p=f)     |                                         |
+| Radius             | [node-id=14071-223](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14071-223&p=f)     |                                         |
+| Sizes              | [node-id=14072-206](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14072-206&p=f)     |                                         |
+| Elevations         | [node-id=14073-389](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14073-389&p=f)     |                                         |
+| Motion and layers  | [node-id=14074-206](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14074-206&p=f)     |                                         |
+| Icons              | [node-id=14288-34306](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14288-34306&p=f) |                                         |
 
 ---
 

@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { Button } from '@church/ui/atoms/Button'
 import { IconButton } from '@church/ui/atoms/IconButton'
 import { Icon } from '@church/ui/atoms/Icon'
+import { layer } from '@church/tokens'
+import { LAYER } from '@church/ui/utils'
 import { Drawer, DrawerProps } from '.'
 
 // why: jsdom loads no Tailwind CSS, so these specs assert the utility classes
@@ -32,6 +34,13 @@ afterEach(() => {
 })
 
 describe('Drawer', () => {
+  it('modal drawer layer F30: Figma z/drawer', () => {
+    renderDrawer()
+
+    expect(dialogOf()).toHaveClass(LAYER.drawer)
+    expect(LAYER.drawer).toBe(`z-${layer.drawer}`)
+  })
+
   it('modal drawer (C18)', async () => {
     const user = userEvent.setup()
     const onClose = jest.fn()
@@ -128,7 +137,7 @@ describe('Drawer', () => {
       close
     ])
     ;[back, close].forEach(button =>
-      expect(button).toHaveClass('bg-transparent', 'text-primary', 'size-8')
+      expect(button).toHaveClass('bg-transparent', 'text-action', 'size-8')
     )
     expect(back).toHaveTextContent('arrow_back')
     expect(close).toHaveTextContent('close')

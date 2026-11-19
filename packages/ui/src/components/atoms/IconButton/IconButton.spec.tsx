@@ -23,8 +23,35 @@ describe('IconButton', () => {
     }
   )
 
+  it('High Neutral uses the platform tokens F41', () => {
+    render(
+      <IconButton aria-label="Editar">
+        <Icon name="edit" />
+      </IconButton>
+    )
+
+    expect(screen.getByRole('button', { name: 'Editar' })).toHaveClass(
+      'bg-action-primary',
+      'text-on-primary',
+      'not-disabled:hover:bg-action-primary-hover',
+      'not-disabled:active:bg-action-primary-pressed'
+    )
+  })
+
+  it('without size the icon follows the medium button F51', () => {
+    render(
+      <IconButton aria-label="Editar">
+        <Icon name="edit" />
+      </IconButton>
+    )
+
+    expect(screen.getByRole('button', { name: 'Editar' })).toHaveClass(
+      'size-12'
+    )
+    expect(screen.getByText('edit')).toHaveClass('text-icon-20!')
+  })
+
   it.each([
-    ['filled', 'neutral', ['bg-neutral-999', 'text-neutral-00'], 'neutral-100'],
     ['filled', 'accent', ['bg-accent-solid', 'text-on-accent'], 'blue-83'],
     [
       'filled',
@@ -36,7 +63,7 @@ describe('IconButton', () => {
     [
       'ghost',
       'neutral',
-      ['bg-neutral-alpha/10', 'text-primary'],
+      ['bg-neutral-alpha/10', 'text-action'],
       'neutral-alpha/20'
     ],
     ['ghost', 'accent', ['bg-blue-alpha/10', 'text-blue-83'], 'blue-alpha/20'],
@@ -55,8 +82,8 @@ describe('IconButton', () => {
     [
       'transparent',
       'neutral',
-      ['bg-transparent', 'text-primary'],
-      'neutral-alpha/10'
+      ['bg-transparent', 'text-action'],
+      'action-subtle'
     ],
     [
       'transparent',

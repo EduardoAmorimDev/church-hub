@@ -19,6 +19,34 @@ function ControlledCheckbox(
 }
 
 describe('Checkbox', () => {
+  it('platform tokens F43: checked and indeterminate boxes are action/primary, the glyph on/primary', () => {
+    const { rerender } = render(<Checkbox checked label="Termos" />)
+
+    expect(screen.getByRole('checkbox')).toHaveClass(
+      'not-disabled:data-[state=checked]:border-action-primary',
+      'not-disabled:data-[state=checked]:bg-action-primary',
+      'not-disabled:data-[state=indeterminate]:border-action-primary',
+      'not-disabled:data-[state=indeterminate]:bg-action-primary'
+    )
+    expect(screen.getByText('check')).toHaveClass('text-on-primary')
+
+    rerender(<Checkbox checked label="Termos" state="error" />)
+    expect(screen.getByRole('checkbox')).not.toHaveClass(
+      'not-disabled:data-[state=checked]:bg-action-primary'
+    )
+    expect(screen.getByText('check')).not.toHaveClass('text-on-primary')
+
+    rerender(<Checkbox checked label="Termos" state="success" />)
+    expect(screen.getByRole('checkbox')).toHaveClass(
+      'not-disabled:data-[state=checked]:border-green-83',
+      'not-disabled:data-[state=checked]:bg-positive-solid'
+    )
+    expect(screen.getByRole('checkbox')).not.toHaveClass(
+      'not-disabled:data-[state=checked]:bg-action-primary'
+    )
+    expect(screen.getByText('check')).not.toHaveClass('text-on-primary')
+  })
+
   // --- User Story 1: sizes, optional label/helperText, toggling ---------
 
   describe('sizes (FR-001, FR-004)', () => {
@@ -119,7 +147,7 @@ describe('Checkbox', () => {
   // --- User Story 2: state-driven colors ---------------------------------
 
   describe('state colors (FR-007, FR-008)', () => {
-    it('default state: unchecked shows the control border, checked shows neutral-999', () => {
+    it('default state: unchecked shows the control border, checked shows action/primary F43', () => {
       const { rerender } = render(<Checkbox checked={false} />)
       let control = screen.getByRole('checkbox')
       expect(control.className).toContain(
@@ -129,7 +157,7 @@ describe('Checkbox', () => {
       rerender(<Checkbox checked />)
       control = screen.getByRole('checkbox')
       expect(control.className).toContain(
-        'not-disabled:data-[state=checked]:bg-neutral-999'
+        'not-disabled:data-[state=checked]:bg-action-primary'
       )
     })
 
@@ -335,7 +363,7 @@ describe('Checkbox', () => {
         )
         expect(screen.getByText('check')).toHaveClass(
           glyphClass,
-          'text-neutral-00'
+          'text-on-primary'
         )
         expect(screen.getByText('Termos')).toHaveClass(
           'font-medium',
@@ -354,8 +382,10 @@ describe('Checkbox', () => {
         'not-disabled:data-[state=unchecked]:bg-surface',
         'not-disabled:data-[state=unchecked]:group-hover:border-neutral-83',
         'not-disabled:data-[state=unchecked]:group-hover:bg-hover',
-        'not-disabled:data-[state=checked]:bg-neutral-999',
-        'not-disabled:data-[state=checked]:border-neutral-999'
+        'not-disabled:data-[state=checked]:bg-action-primary',
+        'not-disabled:data-[state=checked]:border-action-primary',
+        'not-disabled:data-[state=indeterminate]:bg-action-primary',
+        'not-disabled:data-[state=indeterminate]:border-action-primary'
       )
       expect(control().closest('label')).toHaveClass('group')
 

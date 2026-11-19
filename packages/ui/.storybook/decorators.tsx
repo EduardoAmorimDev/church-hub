@@ -1,7 +1,8 @@
-import { Decorator } from '@storybook/nextjs'
+import type { StoryContext } from '@storybook/nextjs'
 import { Inter, Oswald } from 'next/font/google'
-import { useEffect } from 'react'
-import { ThemeEnum } from '../src/models/enums'
+import { ReactElement, useEffect } from 'react'
+import { PlatformEnum, ThemeEnum } from '../src/models/enums'
+import { applyThemeAttributes } from './theme'
 
 const inter = Inter({
   subsets: ['latin'],
@@ -15,16 +16,22 @@ const oswald = Oswald({
   variable: '--font-oswald'
 })
 
-export const ThemeDecorator: Decorator = (Story, context) => {
-  const theme = context.globals?.theme ?? ThemeEnum.LIGHT
+// why: typed by the one field it reads, so a spec can render it with the
+// Theme and Platform globals without a whole StoryContext.
+export const ThemeDecorator = (
+  Story: () => ReactElement,
+  { globals }: Pick<StoryContext, 'globals'>
+) => {
+  const theme = globals?.theme ?? ThemeEnum.LIGHT
+  const platform = globals?.platform ?? PlatformEnum.PANEL
 
   useEffect(() => {
     const html = document.documentElement
 
     html.className = ''
     html.classList.add(inter.variable, oswald.variable)
-    html.setAttribute('data-theme', theme)
-  }, [theme])
+    applyThemeAttributes(html, theme, platform)
+  }, [theme, platform])
 
   useEffect(() => {
     const body = document.body

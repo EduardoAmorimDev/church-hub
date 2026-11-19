@@ -5,7 +5,9 @@
 @source './';
 
 @theme {
-  --default-transition-duration: 300ms;
+  /* why: Figma `motion/duration/base` is the hover and panel-exit time. */
+  --default-transition-duration: var(--motion-duration-base);
+  --ease-panel: var(--motion-easing-panel);
 
   --color-*: initial;
   --color-blue-17: var(--blue-17);
@@ -89,7 +91,6 @@
   --color-yellow-alpha: var(--yellow-alpha);
 
   --text-*: initial;
-  --text-size-10: var(--typography-size-10);
   --text-size-25: var(--typography-size-25);
   --text-size-25--line-height: var(--typography-line-height-25);
   --text-size-50: var(--typography-size-50);
@@ -106,6 +107,12 @@
   --text-size-400--line-height: var(--typography-line-height-400);
   --text-size-500: var(--typography-size-500);
   --text-size-500--line-height: var(--typography-line-height-500);
+  --text-number-large: var(--typography-number-large-size);
+  --text-number-large--line-height: var(--typography-number-large-line-height);
+  --text-number-medium: var(--typography-number-medium-size);
+  --text-number-medium--line-height: var(
+    --typography-number-medium-line-height
+  );
   --text-icon-12: var(--icon-size-12);
   --text-icon-14: var(--icon-size-14);
   --text-icon-16: var(--icon-size-16);
@@ -132,22 +139,64 @@
   --text-color-on-positive: var(--semantic-light-text-on-positive);
   --text-color-on-danger: var(--semantic-light-text-on-danger);
   --text-color-on-attention: var(--semantic-light-text-on-attention);
+  --text-color-placeholder: var(--semantic-light-text-placeholder);
+  --text-color-on-solid: var(--semantic-light-text-on-solid);
+  --text-color-on-brand: var(--semantic-light-text-on-brand);
+  --text-color-on-brand-secondary: var(
+    --semantic-light-text-on-brand-secondary
+  );
   --background-color-page: var(--semantic-light-background-page);
   --background-color-surface: var(--semantic-light-background-surface);
+  --background-color-subtle: var(--semantic-light-background-subtle);
+  --background-color-subtle-hover: var(
+    --semantic-light-background-subtle-hover
+  );
   --background-color-hover: var(--semantic-light-background-hover);
   --background-color-selected: var(--semantic-light-background-selected);
   --background-color-disabled: var(--semantic-light-background-disabled);
-  --background-color-action-primary: var(
-    --semantic-light-background-action-primary
+  --background-color-highlight: var(--semantic-light-background-highlight);
+  --background-color-highlight-subtle: var(
+    --semantic-light-background-highlight-subtle
   );
+  /* invariant: the platform tokens (Figma `platform/*`) are the only ones
+     `[data-platform='app']` swaps; Painel Light is the default below. */
+  --background-color-action-primary: var(--platform-panel-light-primary);
+  --background-color-action-primary-hover: var(
+    --platform-panel-light-primary-hover
+  );
+  --background-color-action-primary-pressed: var(
+    --platform-panel-light-primary-pressed
+  );
+  --background-color-action-subtle: var(--platform-panel-light-subtle);
+  --text-color-on-primary: var(--platform-panel-light-on-primary);
+  --text-color-action: var(--platform-panel-light-text);
+  --text-color-action-hover: var(--platform-panel-light-text-hover);
   --background-color-accent-solid: var(
     --semantic-light-background-accent-solid
+  );
+  --background-color-accent-solid-hover: var(
+    --semantic-light-background-accent-solid-hover
+  );
+  --background-color-accent-solid-pressed: var(
+    --semantic-light-background-accent-solid-pressed
   );
   --background-color-positive-solid: var(
     --semantic-light-background-positive-solid
   );
+  --background-color-positive-solid-hover: var(
+    --semantic-light-background-positive-solid-hover
+  );
+  --background-color-positive-solid-pressed: var(
+    --semantic-light-background-positive-solid-pressed
+  );
   --background-color-danger-solid: var(
     --semantic-light-background-danger-solid
+  );
+  --background-color-danger-solid-hover: var(
+    --semantic-light-background-danger-solid-hover
+  );
+  --background-color-danger-solid-pressed: var(
+    --semantic-light-background-danger-solid-pressed
   );
   --background-color-attention-solid: var(
     --semantic-light-background-attention-solid
@@ -165,15 +214,35 @@
     --semantic-light-background-attention-subtle
   );
   --background-color-scrim: var(--semantic-light-background-scrim);
+  --background-color-glass: var(--semantic-light-background-glass);
+  --background-color-glass-pressed: var(
+    --semantic-light-background-glass-pressed
+  );
   --border-color-default: var(--semantic-light-border-default);
+  --border-color-emphasis: var(--semantic-light-border-emphasis);
+  --border-color-strong: var(--semantic-light-border-strong);
   --border-color-control: var(--semantic-light-border-control);
-  --color-focus-ring: var(--semantic-light-focus-ring);
+  --border-color-glass: var(--semantic-light-border-glass);
+  --border-color-glass-divider: var(--semantic-light-border-glass-divider);
+  --color-focus-ring: var(--platform-panel-light-primary);
+  --color-action-primary: var(--platform-panel-light-primary);
+  --color-chart-series-1: var(--semantic-light-chart-series-1);
+  --color-chart-series-2: var(--semantic-light-chart-series-2);
+  --color-chart-series-3: var(--semantic-light-chart-series-3);
+  --color-chart-series-4: var(--semantic-light-chart-series-4);
+  --color-chart-series-5: var(--semantic-light-chart-series-5);
+  --color-chart-series-6: var(--semantic-light-chart-series-6);
+  --color-chart-grid: var(--semantic-light-chart-grid);
+  --color-chart-axis: var(--semantic-light-chart-axis);
+  --color-chart-label: var(--semantic-light-chart-label);
   /* why: Lamb separates overlapping avatars with a 2px ring in the surface
      colour; `ring-surface` needs the colour under the ring namespace. */
   --ring-color-surface: var(--semantic-light-background-surface);
   --color-brand-red: var(--brand-red);
   --color-brand-blue: var(--brand-blue);
   --color-brand-teal: var(--brand-teal);
+  --color-brand-gradient-start: var(--brand-gradient-start);
+  --color-brand-gradient-end: var(--brand-gradient-end);
 
   --shadow-elevation-low-bottom-12: var(--elevation-low-bottom-12);
   --shadow-elevation-low-low-above: var(--elevation-low-low-above);
@@ -235,6 +304,21 @@
      element (the Spinner) follow the font size it sits in. */
   --spacing-em: 1em;
 
+  /* why: Figma `layout` collection as spacing utilities (`p-layout-padding-
+     large`, `gap-content-gap-small`); the values switch per mode below. */
+  --spacing-layout-padding-large: var(--layout-padding-large);
+  --spacing-layout-padding-default: var(--layout-padding-default);
+  --spacing-layout-padding-small: var(--layout-padding-small);
+  --spacing-layout-gap-large: var(--layout-gap-large);
+  --spacing-layout-gap-default: var(--layout-gap-default);
+  --spacing-layout-gap-small: var(--layout-gap-small);
+  --spacing-content-gap-large: var(--content-gap-large);
+  --spacing-content-gap-default: var(--content-gap-default);
+  --spacing-content-gap-small: var(--content-gap-small);
+  --spacing-text-gap-large: var(--text-gap-large);
+  --spacing-text-gap-default: var(--text-gap-default);
+  --spacing-text-gap-small: var(--text-gap-small);
+
   --animate-spinner: spinner 0.8s linear infinite;
 
   @keyframes spinner {
@@ -260,8 +344,10 @@
     }
   }
 
-  /* why: the modal Drawer enters from the right edge (Backoffice 289-39940). */
-  --animate-drawer-in: drawer-in 250ms ease-out;
+  /* why: the modal Drawer enters from the right edge (Backoffice 289-39940),
+     in Figma's panel entrance (`motion/duration/slow`, `easing/panel`). */
+  --animate-drawer-in: drawer-in var(--motion-duration-slow)
+    var(--motion-easing-panel);
 
   @keyframes drawer-in {
     from {
@@ -384,19 +470,55 @@
   --text-color-on-positive: var(--semantic-dark-text-on-positive);
   --text-color-on-danger: var(--semantic-dark-text-on-danger);
   --text-color-on-attention: var(--semantic-dark-text-on-attention);
+  --text-color-placeholder: var(--semantic-dark-text-placeholder);
+  --text-color-on-solid: var(--semantic-dark-text-on-solid);
+  --text-color-on-brand: var(--semantic-dark-text-on-brand);
+  --text-color-on-brand-secondary: var(--semantic-dark-text-on-brand-secondary);
   --background-color-page: var(--semantic-dark-background-page);
   --background-color-surface: var(--semantic-dark-background-surface);
+  --background-color-subtle: var(--semantic-dark-background-subtle);
+  --background-color-subtle-hover: var(--semantic-dark-background-subtle-hover);
   --background-color-hover: var(--semantic-dark-background-hover);
   --background-color-selected: var(--semantic-dark-background-selected);
   --background-color-disabled: var(--semantic-dark-background-disabled);
-  --background-color-action-primary: var(
-    --semantic-dark-background-action-primary
+  --background-color-highlight: var(--semantic-dark-background-highlight);
+  --background-color-highlight-subtle: var(
+    --semantic-dark-background-highlight-subtle
   );
+  --background-color-action-primary: var(--platform-panel-dark-primary);
+  --background-color-action-primary-hover: var(
+    --platform-panel-dark-primary-hover
+  );
+  --background-color-action-primary-pressed: var(
+    --platform-panel-dark-primary-pressed
+  );
+  --background-color-action-subtle: var(--platform-panel-dark-subtle);
+  --text-color-on-primary: var(--platform-panel-dark-on-primary);
+  --text-color-action: var(--platform-panel-dark-text);
+  --text-color-action-hover: var(--platform-panel-dark-text-hover);
   --background-color-accent-solid: var(--semantic-dark-background-accent-solid);
+  --background-color-accent-solid-hover: var(
+    --semantic-dark-background-accent-solid-hover
+  );
+  --background-color-accent-solid-pressed: var(
+    --semantic-dark-background-accent-solid-pressed
+  );
   --background-color-positive-solid: var(
     --semantic-dark-background-positive-solid
   );
+  --background-color-positive-solid-hover: var(
+    --semantic-dark-background-positive-solid-hover
+  );
+  --background-color-positive-solid-pressed: var(
+    --semantic-dark-background-positive-solid-pressed
+  );
   --background-color-danger-solid: var(--semantic-dark-background-danger-solid);
+  --background-color-danger-solid-hover: var(
+    --semantic-dark-background-danger-solid-hover
+  );
+  --background-color-danger-solid-pressed: var(
+    --semantic-dark-background-danger-solid-pressed
+  );
   --background-color-attention-solid: var(
     --semantic-dark-background-attention-solid
   );
@@ -413,10 +535,96 @@
     --semantic-dark-background-attention-subtle
   );
   --background-color-scrim: var(--semantic-dark-background-scrim);
+  --background-color-glass: var(--semantic-dark-background-glass);
+  --background-color-glass-pressed: var(
+    --semantic-dark-background-glass-pressed
+  );
   --border-color-default: var(--semantic-dark-border-default);
+  --border-color-emphasis: var(--semantic-dark-border-emphasis);
+  --border-color-strong: var(--semantic-dark-border-strong);
   --border-color-control: var(--semantic-dark-border-control);
-  --color-focus-ring: var(--semantic-dark-focus-ring);
+  --border-color-glass: var(--semantic-dark-border-glass);
+  --border-color-glass-divider: var(--semantic-dark-border-glass-divider);
+  --color-focus-ring: var(--platform-panel-dark-primary);
+  --color-action-primary: var(--platform-panel-dark-primary);
+  --color-chart-series-1: var(--semantic-dark-chart-series-1);
+  --color-chart-series-2: var(--semantic-dark-chart-series-2);
+  --color-chart-series-3: var(--semantic-dark-chart-series-3);
+  --color-chart-series-4: var(--semantic-dark-chart-series-4);
+  --color-chart-series-5: var(--semantic-dark-chart-series-5);
+  --color-chart-series-6: var(--semantic-dark-chart-series-6);
+  --color-chart-grid: var(--semantic-dark-chart-grid);
+  --color-chart-axis: var(--semantic-dark-chart-axis);
+  --color-chart-label: var(--semantic-dark-chart-label);
   --ring-color-surface: var(--semantic-dark-background-surface);
+}
+
+/* invariant: Figma "Temas" dev note: `[data-platform='app']` swaps only the
+   `platform/*` tokens; `[data-theme='dark']` swaps the generic ramps. Both
+   attributes sit on the same root element; any other platform is Painel. */
+[data-platform='app'] {
+  --background-color-action-primary: var(--platform-app-light-primary);
+  --background-color-action-primary-hover: var(
+    --platform-app-light-primary-hover
+  );
+  --background-color-action-primary-pressed: var(
+    --platform-app-light-primary-pressed
+  );
+  --background-color-action-subtle: var(--platform-app-light-subtle);
+  --text-color-on-primary: var(--platform-app-light-on-primary);
+  --text-color-action: var(--platform-app-light-text);
+  --text-color-action-hover: var(--platform-app-light-text-hover);
+  --color-focus-ring: var(--platform-app-light-primary);
+  --color-action-primary: var(--platform-app-light-primary);
+}
+
+[data-platform='app'][data-theme='dark'] {
+  --background-color-action-primary: var(--platform-app-dark-primary);
+  --background-color-action-primary-hover: var(
+    --platform-app-dark-primary-hover
+  );
+  --background-color-action-primary-pressed: var(
+    --platform-app-dark-primary-pressed
+  );
+  --background-color-action-subtle: var(--platform-app-dark-subtle);
+  --text-color-on-primary: var(--platform-app-dark-on-primary);
+  --text-color-action: var(--platform-app-dark-text);
+  --text-color-action-hover: var(--platform-app-dark-text-hover);
+  --color-focus-ring: var(--platform-app-dark-primary);
+  --color-action-primary: var(--platform-app-dark-primary);
+}
+
+/* why: Figma `layout` modes; Painel Desktop is the default and App applies
+   under the platform attribute. Painel Tablet and Mobile wait for the Page
+   breakpoints (etapa 5); their values stay in `--layout-panel-*`. */
+:root {
+  --layout-padding-large: var(--layout-panel-desktop-padding-large);
+  --layout-padding-default: var(--layout-panel-desktop-padding-default);
+  --layout-padding-small: var(--layout-panel-desktop-padding-small);
+  --layout-gap-large: var(--layout-panel-desktop-gap-large);
+  --layout-gap-default: var(--layout-panel-desktop-gap-default);
+  --layout-gap-small: var(--layout-panel-desktop-gap-small);
+  --content-gap-large: var(--layout-panel-desktop-content-gap-large);
+  --content-gap-default: var(--layout-panel-desktop-content-gap-default);
+  --content-gap-small: var(--layout-panel-desktop-content-gap-small);
+  --text-gap-large: var(--layout-panel-desktop-text-gap-large);
+  --text-gap-default: var(--layout-panel-desktop-text-gap-default);
+  --text-gap-small: var(--layout-panel-desktop-text-gap-small);
+}
+
+[data-platform='app'] {
+  --layout-padding-large: var(--layout-app-padding-large);
+  --layout-padding-default: var(--layout-app-padding-default);
+  --layout-padding-small: var(--layout-app-padding-small);
+  --layout-gap-large: var(--layout-app-gap-large);
+  --layout-gap-default: var(--layout-app-gap-default);
+  --layout-gap-small: var(--layout-app-gap-small);
+  --content-gap-large: var(--layout-app-content-gap-large);
+  --content-gap-default: var(--layout-app-content-gap-default);
+  --content-gap-small: var(--layout-app-content-gap-small);
+  --text-gap-large: var(--layout-app-text-gap-large);
+  --text-gap-default: var(--layout-app-text-gap-default);
+  --text-gap-small: var(--layout-app-text-gap-small);
 }
 
 * {

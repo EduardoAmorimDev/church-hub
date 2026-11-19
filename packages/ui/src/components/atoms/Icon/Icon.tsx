@@ -53,11 +53,14 @@ const icon = tv({
     }
   },
   defaultVariants: {
-    color: 'neutral',
-    size: 'medium',
+    size: 'large',
     variant: 'outlined'
   }
 })
+
+// why: Figma Icons rule: a glyph takes the colour of the label beside it, so
+// without `color` it inherits; disabled then reads Figma `text/disabled`.
+const INHERITED_DISABLED = 'data-[disabled=true]:text-disabled'
 
 export type IconProps = ComponentProps<'span'> &
   VariantProps<typeof icon> & {
@@ -98,7 +101,7 @@ export function Icon({
         ? { 'aria-hidden': undefined, 'aria-label': label, role: 'img' }
         : { 'aria-hidden': true })}
       className={icon({
-        className,
+        className: [color ? undefined : INHERITED_DISABLED, className],
         color,
         size,
         variant

@@ -33,7 +33,15 @@ export type IconButtonProps = Omit<
 
 export const IconButton = forwardRef<ElementRef<'button'>, IconButtonProps>(
   (
-    { children, className, color, size, type = 'button', variant, ...props },
+    {
+      children,
+      className,
+      color,
+      size = 'medium',
+      type = 'button',
+      variant,
+      ...props
+    },
     ref
   ) => {
     return (

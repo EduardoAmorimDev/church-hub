@@ -47,7 +47,9 @@ export const MenuItem = ({
     tabIndex={-1}
     type="button"
   >
-    {iconName && <Icon className="text-current" name={iconName} />}
+    {iconName && (
+      <Icon className="text-current" name={iconName} size="medium" />
+    )}
     <span>{label}</span>
   </button>
 )

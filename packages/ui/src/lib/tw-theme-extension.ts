@@ -6,8 +6,23 @@ export const twMergeConfig = {
   extend: {
     theme: {
       radius: ['10'],
+      spacing: [
+        'layout-padding-large',
+        'layout-padding-default',
+        'layout-padding-small',
+        'layout-gap-large',
+        'layout-gap-default',
+        'layout-gap-small',
+        'content-gap-large',
+        'content-gap-default',
+        'content-gap-small',
+        'text-gap-large',
+        'text-gap-default',
+        'text-gap-small'
+      ],
       text: [
-        'size-10',
+        'number-large',
+        'number-medium',
         'size-25',
         'size-50',
         'size-75',

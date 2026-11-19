@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { Button } from '@church/ui/atoms/Button'
 import { MenuDropdown } from '@church/ui/molecules/MenuDropdown'
 import { Drawer } from '@church/ui/organisms/Drawer'
+import { layer } from '@church/tokens'
+import { LAYER } from '@church/ui/utils'
 import { Dialog, DialogColor, DialogProps } from '.'
 
 // why: jsdom loads no Tailwind CSS, so these specs assert the utility classes
@@ -41,6 +43,13 @@ const actions = {
 }
 
 describe('Dialog', () => {
+  it('dialog layer F30: Figma z/dialog', () => {
+    renderDialog()
+
+    expect(rootOf()).toHaveClass(LAYER.dialog)
+    expect(LAYER.dialog).toBe(`z-${layer.dialog}`)
+  })
+
   it('esc reaches only the top layer (C5)', async () => {
     const user = userEvent.setup()
     const onDrawerClose = jest.fn()
@@ -180,7 +189,7 @@ describe('Dialog', () => {
     expect(heading).toHaveClass('flex-1', 'text-size-200', 'font-semibold')
     expect(close).toHaveClass(
       'bg-transparent',
-      'text-primary',
+      'text-action',
       'size-8',
       'self-start'
     )
@@ -263,9 +272,9 @@ describe('Dialog', () => {
   it('built footer (C12)', async () => {
     const user = userEvent.setup()
     const PRIMARY_BG: ReadonlyArray<[DialogColor | undefined, string]> = [
-      [undefined, 'bg-neutral-999'],
-      ['neutral', 'bg-neutral-999'],
-      ['attention', 'bg-neutral-999'],
+      [undefined, 'bg-action-primary'],
+      ['neutral', 'bg-action-primary'],
+      ['attention', 'bg-action-primary'],
       ['destructive', 'bg-danger-solid'],
       ['positive', 'bg-positive-solid']
     ]
@@ -294,8 +303,8 @@ describe('Dialog', () => {
       ...panel('pt-4', 'px-6', 'pb-6', 'flex-row')
     )
     expect(Array.from(footer?.children ?? [])).toEqual([secondary, primary])
-    expect(secondary).toHaveClass('bg-neutral-alpha/10', 'text-primary', 'h-12')
-    expect(primary).toHaveClass('bg-neutral-999', 'text-neutral-00', 'h-12')
+    expect(secondary).toHaveClass('bg-neutral-alpha/10', 'text-action', 'h-12')
+    expect(primary).toHaveClass('bg-action-primary', 'text-on-primary', 'h-12')
     expect(primary.firstElementChild).toHaveTextContent('send')
 
     await user.click(secondary)

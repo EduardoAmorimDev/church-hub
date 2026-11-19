@@ -7,7 +7,9 @@ import checkboxMeta from './components/atoms/Checkbox/Checkbox.stories'
 import chipMeta from './components/atoms/Chip/Chip.stories'
 import dividerMeta from './components/atoms/Divider/Divider.stories'
 import iconButtonMeta from './components/atoms/IconButton/IconButton.stories'
+import iconMeta from './components/atoms/Icon/Icon.stories'
 import logoMeta from './components/atoms/Logo/Logo.stories'
+import typographyMeta from './components/atoms/Typography/Typography.stories'
 import navItemMeta from './components/atoms/NavItem/NavItem.stories'
 import searchFieldMeta from './components/atoms/SearchField/SearchField.stories'
 import tagMeta from './components/atoms/Tag/Tag.stories'
@@ -52,7 +54,9 @@ const NODES: ReadonlyArray<[string, StoryMeta, ReadonlyArray<string>]> = [
   ['Paginator', paginatorMeta, ['13607:2572']],
   ['Toast', toastMeta, ['13805:425']],
   ['Divider', dividerMeta, ['13628:935']],
-  ['Logo', logoMeta, ['12967:3338']],
+  ['Logo', logoMeta, ['14079:205']],
+  ['Typography', typographyMeta, ['14069:223']],
+  ['Icon', iconMeta, ['14288:34306']],
   ['Chip', chipMeta, ['13596:6864']],
   ['Breadcrumb', breadcrumbMeta, ['13601:3774']],
   ['Alert', alertMeta, ['13792:9332']],
@@ -537,5 +541,174 @@ describe('figma links (C44)', () => {
         ).toBeDefined()
       }
     )
+  })
+})
+
+// invariant: criteria 33, 35 and 36 of `.tasks/figma-audit-foundations.md`;
+// the ten Foundations nodes of the request, in its order.
+const FOUNDATIONS = [
+  '14037:1743',
+  '14194:718',
+  '14069:223',
+  '14079:205',
+  '14070:223',
+  '14071:223',
+  '14072:206',
+  '14073:389',
+  '14074:206',
+  '14288:34306'
+]
+
+const FIGMA_TEXT_STYLES: ReadonlyArray<[string, string]> = [
+  ['Display/Large', 'd1'],
+  ['Display/Medium', 'd2'],
+  ['Display/Small', 'd3'],
+  ['Headline/X Large', 'h1'],
+  ['Headline/Large', 'h2'],
+  ['Headline/Medium', 'h3'],
+  ['Headline/Small', 'h4'],
+  ['Headline/X Small', 'h5'],
+  ['Functional/Large', 'f1'],
+  ['Functional/Medium', 'f2'],
+  ['Functional/Small', 'f3'],
+  ['Functional/Small Long', 'f3l'],
+  ['Functional/X Small', 'f4'],
+  ['Body/Large', 'p0'],
+  ['Body/Medium', 'p1'],
+  ['Body/Small', 'p2'],
+  ['Body/Small Long', 'p2l'],
+  ['Body/X Small', 'p3'],
+  ['Number/Large', 'n1'],
+  ['Number/Medium', 'n2']
+]
+
+const readDoc = (relative: string) =>
+  fs.readFileSync(path.resolve(__dirname, relative), 'utf8')
+
+describe('foundations docs (figma-audit-foundations)', () => {
+  it('foundations links F33: the Foundations table lists the ten nodes', () => {
+    const doc = readDoc('../../../docs/figma/links.md')
+    const section = doc.slice(
+      doc.indexOf('## Foundations'),
+      doc.indexOf('## Components')
+    )
+    const nodes = [...section.matchAll(/node-id=(\d+)-(\d+)/g)].map(
+      ([, page, node]) => `${page}:${node}`
+    )
+
+    expect(nodes.filter((_, index) => index % 2 === 0)).toEqual(FOUNDATIONS)
+  })
+
+  it.each(FIGMA_TEXT_STYLES)(
+    'foundations mapping doc F35: text style %s maps to %s',
+    (style, variant) => {
+      const row = readDoc('../../docs/figma-components.md')
+        .split('\n')
+        .find(line => line.startsWith(`| ${style} `))
+
+      expect(row).toContain(`\`${variant}\``)
+    }
+  )
+
+  // why: a table row only renders as part of the table when it follows the
+  // header with no blank line; these are the rows of the first table under
+  // the heading, as a Markdown renderer groups them.
+  const tableUnder = (heading: string, nth = 0, withHeader = false) => {
+    const lines = readDoc('../../docs/figma-components.md').split('\n')
+    const start = lines.indexOf(heading)
+    const tables: string[][] = []
+    let current: string[] = []
+    for (const line of lines.slice(start + 1)) {
+      if (line.startsWith('## ')) break
+      if (line.startsWith('|')) current.push(line)
+      else if (current.length) {
+        tables.push(current)
+        current = []
+      }
+    }
+    if (current.length) tables.push(current)
+    const table = tables[nth]
+    if (!table) throw new Error(`no table ${nth} under ${heading}`)
+    return withHeader ? table : table.slice(2)
+  }
+
+  const cellsOf = (row: string) =>
+    row
+      .split('|')
+      .slice(1, -1)
+      .map(cell => cell.trim())
+
+  it.each([0, 1])(
+    'foundations mapping doc F35: semantic table %s fills the four modes',
+    nth => {
+      const rows = tableUnder('## Semantic tokens', nth)
+
+      const [header] = tableUnder('## Semantic tokens', nth, true)
+
+      expect(cellsOf(header ?? '').slice(3)).toEqual([
+        'Painel Light',
+        'Painel Dark',
+        'App Light',
+        'App Dark'
+      ])
+      expect(rows.length).toBeGreaterThan(nth === 0 ? 60 : 7)
+      rows.forEach(row => {
+        const modes = cellsOf(row).slice(3)
+
+        expect([row, modes.length]).toEqual([row, 4])
+        modes.forEach(cell => expect(cell).toMatch(/^`#[0-9A-F]{6,8}`$/))
+      })
+    }
+  )
+
+  it('foundations mapping doc F35: the action/* rows differ between Painel and App', () => {
+    const actions = tableUnder('## Semantic tokens', 1).filter(row =>
+      row.startsWith('| `action/')
+    )
+
+    expect(actions).toHaveLength(4)
+    actions.forEach(row => {
+      const [painelLight, painelDark, appLight, appDark] = cellsOf(row).slice(3)
+
+      expect(appLight).not.toBe(painelLight)
+      expect(appDark).not.toBe(painelDark)
+    })
+  })
+
+  it.each([
+    ['`var(--space/N, …)`', 'Tailwind spacing'],
+    ['layout/padding/large', 'p-layout-padding-large'],
+    ['size/drawer', 'w-drawer'],
+    ['motion/easing/panel', 'ease-panel'],
+    ['z/drawer', 'LAYER']
+  ])(
+    'foundations mapping doc F35: variable %s maps to %s inside the Variables table',
+    (variable, utility) => {
+      const row = tableUnder('## Variables').find(line =>
+        line.includes(variable)
+      )
+
+      expect(row).toContain(utility)
+    }
+  )
+
+  it.each([
+    ['`3xl`', '`rounded-4xl`'],
+    ['`full`', '`rounded-full`']
+  ])('foundations mapping doc F35: radius %s is %s', (radius, utility) => {
+    const row = readDoc('../../docs/figma-components.md')
+      .split('\n')
+      .find(line => line.startsWith(`| ${radius} `))
+
+    expect(row).toContain(utility)
+  })
+
+  it('color system doc F36: four themes by two attributes and the real CSS path', () => {
+    const doc = readDoc('../../docs/color-system.md')
+
+    expect(doc).toContain('data-platform="app"')
+    expect(doc).toContain('data-theme="dark"')
+    expect(doc).toContain('@church/tokens/styles/root.css')
+    expect(doc).not.toContain('colors.css')
   })
 })

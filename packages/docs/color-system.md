@@ -1,10 +1,16 @@
 ## Color System
 
-The current design system uses a layered architecture to organize colors, with `primitive colors` and `semantic tokens`, and implemented with theme-aware CSS variables.
+Colour follows the three layers of the Figma Lamb file (Cores `14194:718`, Temas `14194:719`):
 
-### Primitive Colors (`@church/tokens`)
+1. **Primitives** (`.colors-primitive`): the raw values in `colors` of `@church/tokens`.
+2. **Generic** (`colors-generic`): names the ramps (`blue-67`, `neutral-17`) and carries the four
+   theme modes.
+3. **Semantic** (`colors-semantic`): names the use (`text-primary`, `bg-page`, `border-default`,
+   `bg-accent-solid`). Components and screens use only this layer.
 
-Primitive colors are named using the pattern `{color}{value}` where value represents a percentage on the color scale:
+### Primitive colors (`@church/tokens`)
+
+Primitive colors are named `{color}{value}`, where the value is a step on the ramp:
 
 | Value | Meaning  |
 | ----- | -------- |
@@ -15,9 +21,10 @@ Primitive colors are named using the pattern `{color}{value}` where value repres
 | 83    | Darker   |
 | 100   | Darkest  |
 
-**Available colors:** `grey`, `red`, `orange`, `yellow`, `lime`, `green`, `cyan`, `blue`, `indigo`, `purple`, `pink`
-
-**Special values:** `grey00` (#FFFFFF) and `grey999` (#27272F) for pure white and near-black.
+**Available colors:** `grey`, `red`, `orange`, `yellow`, `lime`, `green`, `cyan`, `blue`, `indigo`,
+`purple`, `pink`. `grey00` (`#FFFFFF`) and `grey999` (`#27272F`) are white and near-black. Each hue
+also has a `*_alpha` base, the colour Figma's `<hue>/a10`, `a20` and `a40` tint at 10, 20 and 40%
+(`bg-blue-alpha/10`).
 
 ```ts
 import { colors } from '@church/tokens'
@@ -26,25 +33,44 @@ colors.blue50 // '#4994FF'
 colors.grey999 // '#27272F'
 ```
 
-### Tailwind Integration
+### Generated CSS and Tailwind
 
-The web app imports `@church/tokens/styles/colors.css` and maps base colors to Tailwind. A dark theme inverts the scale (17 ↔ 100, 33 ↔ 83, etc.):
+`npm run build -w @church/tokens` writes every token as a CSS variable in
+`@church/tokens/styles/root.css`. `packages/ui/src/styles.css` imports that file and maps the
+variables into Tailwind's `@theme`. The generic ramps become `--color-<hue>-<step>`, and the grey
+ramp is `neutral`:
 
 ```css
 @theme {
   --color-blue-50: var(--blue-50);
   --color-neutral-50: var(--grey-50);
 }
-
-[data-theme='dark'] {
-  --color-blue-50: var(--blue-67);
-  --color-neutral-50: var(--grey-67);
-}
 ```
 
-Usage:
+### The four themes
+
+Figma has four modes: Painel Light, Painel Dark, App Light and App Dark. In code they are two
+attributes on the root element (`<html>`), and with neither attribute the result is Painel Light,
+the default:
+
+| Theme        | Attributes                                    |
+| ------------ | --------------------------------------------- |
+| Painel Light | none                                          |
+| Painel Dark  | `data-theme="dark"`                           |
+| App Light    | `data-platform="app"`                         |
+| App Dark     | `data-platform="app"` and `data-theme="dark"` |
+
+- `data-theme="dark"` swaps the generic ramps (17 ↔ 100, 33 ↔ 83, 50 ↔ 67, 00 ↔ 999) and, through
+  them, every semantic token.
+- `data-platform="app"` swaps only the platform tokens (Figma `platform/*`): `bg-action-primary`
+  with its hover and pressed, `text-on-primary`, the focus ring, `text-action` with its hover and
+  `bg-action-subtle`. The highlight is black in Painel and blue in App; everything else is the same.
+  Any other `data-platform` value is Painel.
 
 ```tsx
-<p className="text-blue-50">Accent text</p>
-<div className="bg-neutral-17">Light surface</div>
+<p className="text-primary">Main text</p>
+<button className="bg-action-primary text-on-primary">Salvar</button>
 ```
+
+Storybook switches the theme and the platform from its toolbar. The full token table, with the
+four values of each token, is in `figma-components.md`.

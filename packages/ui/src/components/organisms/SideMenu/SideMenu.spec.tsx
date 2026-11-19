@@ -101,7 +101,7 @@ describe('SideMenu', () => {
       'justify-between',
       'px-4'
     )
-    expect(fullLogo).toHaveClass('h-9')
+    expect(fullLogo).toHaveClass('h-8')
     expect(fullLogo.querySelector('svg')).toHaveAttribute(
       'viewBox',
       fullArt.viewBox

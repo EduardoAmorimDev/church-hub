@@ -15,12 +15,14 @@ import {
 } from 'react'
 import { MenuItem, MenuItemProps } from './components'
 import { tv } from '@church/ui/lib/tailwind-variants'
+import { LAYER } from '@church/ui/utils'
 
 const menuDropdown = tv({
   slots: {
     anchor: 'relative inline-flex',
     menu: [
-      'z-30 flex min-w-45 flex-col p-2',
+      'flex min-w-45 flex-col p-2',
+      LAYER.floating,
       'rounded-2xl border border-default bg-surface shadow-elevation-low-bottom-12'
     ]
   },

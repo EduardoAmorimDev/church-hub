@@ -10,7 +10,7 @@ export default {
   parameters: {
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=12893-2437&p=f&m=dev'
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14069-223&p=f&m=dev'
     },
     docs: { description: { component: 'The Lamb DS `Typography` component' } }
   },
@@ -29,7 +29,7 @@ export default {
     variant: {
       control: 'select',
       description:
-        'The variant of the typography, defining size, weight, font and semantic tag (d1-d3 and f1-4 render as span, p1-p3 render as p, h1-h5 render as their matching heading tag)',
+        'The variant of the typography, one per Figma text style, defining size, weight, font and semantic tag (d1-d3, f1-f4, f3l and n1-n2 render as span, p0-p3 and p2l render as p, h1-h5 render as their matching heading tag)',
       options: variants,
       table: {
         type: { summary: variants.join(' | ') },

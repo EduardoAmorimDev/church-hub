@@ -7,9 +7,39 @@ describe('Button', () => {
     render(<Button>Salvar</Button>)
 
     expect(screen.getByRole('button', { name: 'Salvar' })).toHaveClass(
-      'bg-neutral-999'
+      'bg-action-primary'
     )
   })
+
+  // invariant: criteria 41 and 42 of `.tasks/figma-audit-foundations.md`
+  // (Figma Temas): the neutral colour binds to the platform tokens.
+  it('High Neutral uses the platform tokens F41', () => {
+    render(<Button>Salvar</Button>)
+
+    expect(screen.getByRole('button', { name: 'Salvar' })).toHaveClass(
+      'bg-action-primary',
+      'text-on-primary',
+      'not-disabled:hover:bg-action-primary-hover',
+      'not-disabled:active:bg-action-primary-pressed'
+    )
+  })
+
+  it.each([
+    ['ghost', 'not-disabled:hover:bg-neutral-alpha/20'],
+    ['transparent', 'not-disabled:hover:bg-action-subtle']
+  ] as const)(
+    'Low and Flat Neutral use text-action F42: %s',
+    (variant, hoverBackground) => {
+      render(<Button variant={variant}>Salvar</Button>)
+
+      expect(screen.getByRole('button', { name: 'Salvar' })).toHaveClass(
+        'text-action',
+        'not-disabled:hover:text-action-hover',
+        'not-disabled:active:text-action-hover',
+        hoverBackground
+      )
+    }
+  )
 
   it.each([
     ['ghost', 'bg-neutral-alpha/10'],
@@ -19,7 +49,7 @@ describe('Button', () => {
     const button = screen.getByRole('button', { name: 'Salvar' })
 
     expect(button).toHaveClass(expected)
-    expect(button).not.toHaveClass('bg-neutral-999')
+    expect(button).not.toHaveClass('bg-action-primary')
   })
 
   it('keeps variant and size off the DOM', () => {
@@ -104,7 +134,6 @@ describe('Button (Lamb)', () => {
   })
 
   it.each([
-    ['filled', 'neutral', ['bg-neutral-999', 'text-neutral-00'], 'neutral-100'],
     ['filled', 'accent', ['bg-accent-solid', 'text-on-accent'], 'blue-83'],
     [
       'filled',
@@ -116,7 +145,7 @@ describe('Button (Lamb)', () => {
     [
       'ghost',
       'neutral',
-      ['bg-neutral-alpha/10', 'text-primary'],
+      ['bg-neutral-alpha/10', 'text-action'],
       'neutral-alpha/20'
     ],
     ['ghost', 'accent', ['bg-blue-alpha/10', 'text-blue-83'], 'blue-alpha/20'],
@@ -135,8 +164,8 @@ describe('Button (Lamb)', () => {
     [
       'transparent',
       'neutral',
-      ['bg-transparent', 'text-primary'],
-      'neutral-alpha/10'
+      ['bg-transparent', 'text-action'],
+      'action-subtle'
     ],
     [
       'transparent',

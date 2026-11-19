@@ -2,6 +2,20 @@ import { render, screen } from '@testing-library/react'
 import { Typography } from './Typography'
 
 describe('Typography', () => {
+  it.each([
+    ['f3l', 'SPAN', ['font-sans', 'font-medium', 'text-size-50', 'leading-5']],
+    ['p2l', 'P', ['font-sans', 'font-normal', 'text-size-50', 'leading-5']],
+    ['n1', 'SPAN', ['font-oswald', 'font-medium', 'text-number-large']],
+    ['n2', 'SPAN', ['font-oswald', 'font-medium', 'text-number-medium']]
+  ] as const)('renders the Figma tag F24: %s', (variant, tag, classes) => {
+    render(<Typography variant={variant}>1.248</Typography>)
+    const text = screen.getByText('1.248')
+
+    expect(text.tagName).toBe(tag)
+    expect(text).toHaveClass(...classes)
+    expect(text).not.toHaveClass('uppercase')
+  })
+
   it('d3 is display-small: Oswald 700 uppercase at 24/30 in a span', () => {
     render(<Typography variant="d3">R$ 2.115,00</Typography>)
     const text = screen.getByText('R$ 2.115,00')

@@ -20,13 +20,13 @@ const radio = tv({
     control: [
       'peer m-0 shrink-0 cursor-pointer appearance-none rounded-full border-2',
       'border-control bg-surface transition-[background-color,border-color] duration-150 ease-out',
-      'checked:border-neutral-999',
+      'checked:border-action-primary',
       'not-disabled:not-checked:group-hover:border-neutral-83',
       'not-disabled:group-hover:bg-hover not-disabled:group-active:bg-selected',
       'disabled:cursor-not-allowed disabled:border-neutral-33 disabled:bg-disabled'
     ],
     dot: [
-      'pointer-events-none absolute scale-0 rounded-full bg-current text-neutral-999',
+      'pointer-events-none absolute scale-0 rounded-full bg-current text-action-primary',
       'transition-transform duration-150 ease-out',
       'peer-checked:scale-100 peer-disabled:text-disabled'
     ],

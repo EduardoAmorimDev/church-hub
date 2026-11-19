@@ -308,6 +308,38 @@ describe('PeoplePage — C14–C16: the member drawer', () => {
     expect(drawer.getByText('Bairro A')).toBeInTheDocument()
   })
 
+  it('member drawer contact icons keep 20px F51', async () => {
+    await renderLoaded()
+
+    await userEvent.click(
+      rowOf('Pessoa Exemplo').getByRole('button', { name: 'Ver membro' })
+    )
+    const list = within(screen.getByRole('dialog', { name: 'Pessoa Exemplo' }))
+      .getByText('Telefone')
+      .closest('dl')
+    const icons = Array.from(
+      list?.querySelectorAll('[aria-hidden="true"]') ?? []
+    )
+
+    expect(icons.length).toBeGreaterThan(0)
+    icons.forEach(icon => expect(icon).toHaveClass('text-icon-20!'))
+  })
+
+  it('member drawer data block is bg-subtle F05', async () => {
+    await renderLoaded()
+
+    await userEvent.click(
+      rowOf('Pessoa Exemplo').getByRole('button', { name: 'Ver membro' })
+    )
+    const list = within(screen.getByRole('dialog', { name: 'Pessoa Exemplo' }))
+      .getByText('Telefone')
+      .closest('dl')
+
+    expect(list).not.toBeNull()
+    expect(list).toHaveClass('bg-subtle')
+    expect(list).not.toHaveClass('bg-page')
+  })
+
   it('C15 "Editar" closes the drawer and opens "Editar membro"', async () => {
     await renderLoaded()
     await userEvent.click(

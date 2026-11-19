@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { layer } from '@church/tokens'
 import { Button } from '@church/ui/atoms/Button'
+import { LAYER } from '@church/ui/utils'
 import { MenuDropdown, MenuDropdownProps, MenuItemProps } from '.'
 
 // why: jsdom loads no Tailwind CSS, so these specs assert the utility classes
@@ -30,6 +32,26 @@ const menuOf = () => screen.getByRole('menu', { name: 'Ações da pessoa' })
 const itemOf = (name: string) => screen.getByRole('menuitem', { name })
 
 describe('MenuDropdown', () => {
+  it('item icons keep 20px F51', async () => {
+    renderMenu()
+
+    await userEvent.click(triggerOf())
+
+    expect(within(itemOf('Editar')).getByText('edit')).toHaveClass(
+      'text-icon-20!'
+    )
+  })
+
+  it('open menu sits on the floating layer F11', async () => {
+    renderMenu()
+
+    await userEvent.click(triggerOf())
+
+    expect(menuOf()).toHaveClass(LAYER.floating)
+    expect(menuOf()).not.toHaveClass('z-30')
+    expect(LAYER.floating).toBe(`z-${layer.floating}`)
+  })
+
   it('closed trigger (C77)', () => {
     renderMenu()
     const trigger = triggerOf()

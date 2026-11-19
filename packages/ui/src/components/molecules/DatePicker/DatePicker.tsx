@@ -63,13 +63,13 @@ const dayButton = tv({
     },
     today: {
       true: [
-        'font-semibold inset-ring inset-ring-neutral-999',
+        'font-semibold inset-ring inset-ring-action-primary',
         'after:absolute after:bottom-1.25 after:left-1/2 after:-ml-0.5 after:size-1 after:rounded-full after:bg-current'
       ],
       false: ''
     },
     selected: {
-      true: 'bg-action-primary font-semibold text-inverse hover:bg-neutral-100',
+      true: 'bg-action-primary font-semibold text-on-primary hover:bg-action-primary-hover',
       false: ''
     }
   },
@@ -248,7 +248,11 @@ export const DatePicker = (props: DatePickerProps) => {
                 </option>
               ))}
             </select>
-            <Icon className={slots.selectIcon()} name="expand_more" />
+            <Icon
+              className={slots.selectIcon()}
+              name="expand_more"
+              size="medium"
+            />
           </span>
           <span className={slots.selectBox()}>
             <select
@@ -267,7 +271,11 @@ export const DatePicker = (props: DatePickerProps) => {
                 </option>
               ))}
             </select>
-            <Icon className={slots.selectIcon()} name="expand_more" />
+            <Icon
+              className={slots.selectIcon()}
+              name="expand_more"
+              size="medium"
+            />
           </span>
         </div>
         <IconButton

@@ -12,7 +12,8 @@ import { renderToString } from 'react-dom/server'
 import { FormProvider, useForm } from 'react-hook-form'
 import { resolveIconName } from '@church/ui/atoms/Icon'
 import { Dialog } from '@church/ui/organisms/Dialog'
-import { APP_MEDIA_QUERY } from '@church/ui/utils'
+import { APP_MEDIA_QUERY, LAYER } from '@church/ui/utils'
+import { layer } from '@church/tokens'
 import { Select, SelectOption, SelectProps } from '.'
 
 // why: jsdom loads no Tailwind CSS and has no layout, so these specs assert
@@ -416,6 +417,16 @@ describe('Select', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'false')
   })
 
+  it('popover sits on the floating layer F11', async () => {
+    const user = userEvent.setup()
+    renderSelect()
+
+    await user.click(triggerOf())
+
+    expect(listOf().parentElement).toHaveClass(LAYER.floating)
+    expect(LAYER.floating).toBe(`z-${layer.floating}`)
+  })
+
   it('popover markup (C10)', async () => {
     const user = userEvent.setup()
     renderSelect()
@@ -430,7 +441,7 @@ describe('Select', () => {
       'top-full',
       'mt-1',
       'inset-x-0',
-      'z-30',
+      'z-52',
       'p-1',
       'rounded-2xl',
       'bg-surface',
@@ -811,7 +822,7 @@ describe('Select', () => {
       'font-normal',
       'text-secondary'
     )
-    expect(clear).toHaveClass('bg-transparent', 'text-primary', 'h-8')
+    expect(clear).toHaveClass('bg-transparent', 'text-action', 'h-8')
 
     await user.click(clear)
     expect(searchOf()).toHaveValue('')

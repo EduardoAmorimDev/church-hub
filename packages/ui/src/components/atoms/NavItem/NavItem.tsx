@@ -15,6 +15,7 @@ import {
 import { tv } from '@church/ui/lib/tailwind-variants'
 import { CountBadge } from '@church/ui/atoms/CountBadge'
 import { Icon } from '@church/ui/atoms/Icon'
+import { LAYER } from '@church/ui/utils'
 import { NavItemProps, NavSubItemProps } from './NavItem.types'
 
 // why: Lamb sizes the web item 32px in Painel (from 960px, the SideMenu) and
@@ -55,7 +56,8 @@ const nav = tv({
     // why: `fixed` escapes the SideMenu's `overflow-y-auto`, which clipped an
     // `absolute` pop-up; it stays inside the `li` so `handleBlur` still works.
     popupList: [
-      'border-neutral-17 bg-surface fixed z-30 ml-5 rounded-xl border shadow-xl',
+      'border-neutral-17 bg-surface fixed ml-5 rounded-xl border shadow-xl',
+      LAYER.floating,
       'panel:not-in-data-[viewport=mobile]:ml-0 panel:not-in-data-[viewport=mobile]:rounded-lg',
       'in-data-[viewport=desktop]:ml-0 in-data-[viewport=desktop]:rounded-lg'
     ],

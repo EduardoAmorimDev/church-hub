@@ -432,6 +432,19 @@ describe('Table', () => {
       expect(document.activeElement).not.toBe(document.body)
     })
 
+    it('drag handle focus ring is the platform focus/ring F52', () => {
+      render(<ControlledTable />)
+      const [handle] = screen.getAllByRole('button', {
+        name: /^Reordenar coluna/
+      })
+
+      expect(handle).toHaveClass(
+        'focus-visible:ring-2',
+        'focus-visible:ring-focus-ring'
+      )
+      expect(handle).not.toHaveClass('focus-visible:ring-neutral-999')
+    })
+
     it('renders no drag handle for a non-reorderable column', () => {
       render(
         <ControlledTable

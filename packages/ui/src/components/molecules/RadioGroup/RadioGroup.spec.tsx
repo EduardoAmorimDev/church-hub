@@ -241,6 +241,19 @@ describe('RadioGroup', () => {
     )
   })
 
+  it('platform tokens F44: the checked card keeps its neutral border', () => {
+    render(<Visitors value="primeira" variant="card" />)
+    const radio = screen.getByRole('radio', { name: /^Primeira vez/ })
+    const card = rowOf(radio)
+
+    expect(radio).toHaveClass('checked:border-action-primary')
+    expect(card).toHaveClass('border-neutral-999', 'inset-ring-neutral-999')
+    expect(card).not.toHaveClass(
+      'border-action-primary',
+      'inset-ring-action-primary'
+    )
+  })
+
   it('card states (C37)', () => {
     render(<Visitors value="primeira" variant="card" />)
     const checkedRow = rowOf(

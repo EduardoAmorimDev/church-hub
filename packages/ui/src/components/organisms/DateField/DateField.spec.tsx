@@ -4,7 +4,8 @@ import { renderToString } from 'react-dom/server'
 import { useForm } from 'react-hook-form'
 import { toISO } from '@church/ui/molecules/DatePicker'
 import { Dialog } from '@church/ui/organisms/Dialog'
-import { APP_MEDIA_QUERY } from '@church/ui/utils'
+import { APP_MEDIA_QUERY, LAYER } from '@church/ui/utils'
+import { layer } from '@church/tokens'
 import { DateField, DateFieldProps } from '.'
 
 // why: jsdom loads no Tailwind CSS and has no layout, so these specs assert
@@ -351,6 +352,16 @@ describe('DateField', () => {
     ).toHaveAttribute('tabindex', '0')
   })
 
+  it('calendar popover sits on the floating layer F11', async () => {
+    const user = userEvent.setup()
+    renderField()
+
+    await user.click(buttonOf())
+
+    expect(popoverOf()).toHaveClass(LAYER.floating)
+    expect(LAYER.floating).toBe(`z-${layer.floating}`)
+  })
+
   it('calendar popover (C31)', async () => {
     const user = userEvent.setup()
     const { unmount } = renderField({
@@ -371,7 +382,7 @@ describe('DateField', () => {
       'top-full',
       'left-0',
       'mt-1',
-      'z-30',
+      'z-52',
       'p-4',
       'rounded-2xl',
       'bg-surface',

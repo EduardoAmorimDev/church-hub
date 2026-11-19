@@ -101,7 +101,7 @@ describe('FilterBar', () => {
     const withPanel = renderBar({ panel: PANEL })
     const button = filtersButton()
 
-    expect(button).toHaveClass('bg-neutral-alpha/10', 'text-primary', 'h-8')
+    expect(button).toHaveClass('bg-neutral-alpha/10', 'text-action', 'h-8')
     expect(button).toHaveAttribute('aria-haspopup', 'dialog')
     expect(button).toHaveAttribute('aria-expanded', 'false')
     expect(button).toHaveTextContent('Filtros')
@@ -238,7 +238,7 @@ describe('FilterBar', () => {
     const two = renderBar({ filters: FILTERS.slice(0, 2), onClear })
     const clear = screen.getByRole('button', { name: 'Limpar tudo' })
 
-    expect(clear).toHaveClass('bg-transparent', 'text-primary', 'h-8')
+    expect(clear).toHaveClass('bg-transparent', 'text-action', 'h-8')
     expect(chipList().nextElementSibling).toBe(clear)
     await user.click(clear)
     expect(onClear).toHaveBeenCalledTimes(1)
@@ -307,8 +307,8 @@ describe('FilterBar', () => {
 
     const clear = within(drawer).getByRole('button', { name: 'Limpar' })
     const apply = within(drawer).getByRole('button', { name: 'Ver resultados' })
-    expect(clear).toHaveClass('bg-neutral-alpha/10', 'text-primary', 'h-12')
-    expect(apply).toHaveClass('bg-neutral-999', 'text-neutral-00', 'h-12')
+    expect(clear).toHaveClass('bg-neutral-alpha/10', 'text-action', 'h-12')
+    expect(apply).toHaveClass('bg-action-primary', 'text-on-primary', 'h-12')
 
     await user.click(clear)
     expect(onClear).toHaveBeenCalledTimes(1)

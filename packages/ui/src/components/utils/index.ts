@@ -1,5 +1,6 @@
 export * from './fieldControl'
 export * from './getClonedIcons'
+export * from './layers'
 export * from './mergeRefs'
 export * from './resolveViewport'
 export * from './useModalLayer'
