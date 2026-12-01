@@ -46,8 +46,8 @@ describe('Tabs', () => {
     expect(visitors).toHaveClass(
       'h-7',
       'text-size-25',
-      'border-neutral-999',
-      'bg-hover',
+      'border-action-primary',
+      'bg-selected',
       'text-primary'
     )
     expect(members).toHaveClass('h-7', 'border-default', 'text-secondary')

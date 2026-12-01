@@ -13,12 +13,14 @@ describe('Tag', () => {
     expect(screen.getByText('Ativa')).toHaveClass(...expected)
   })
 
-  it('applies the colour variant', () => {
-    render(<Tag color="green">Ativa</Tag>)
+  it('A26 neutral is the outlined surface tag', () => {
+    render(<Tag color="neutral">Ativa</Tag>)
 
     expect(screen.getByText('Ativa')).toHaveClass(
-      'bg-green-alpha/10',
-      'text-green-100'
+      'border',
+      'border-default',
+      'bg-surface',
+      'text-secondary'
     )
   })
 
@@ -32,25 +34,23 @@ describe('Tag', () => {
     expect(screen.getByText('Ativa')).toHaveTextContent('checkAtivaclose')
   })
 
+  // invariant: criterion 27 of `.tasks/figma-audit-atoms.md` (Figma Tag
+  // 13354:6094, read 19/11/2026): fill and label per hue.
   it.each([
-    'neutral',
-    'red',
-    'orange',
-    'yellow',
-    'lime',
-    'green',
-    'cyan',
-    'blue',
-    'indigo',
-    'purple',
-    'pink'
-  ] as const)('low colors: %s uses its alpha/10 fill and 100 text', color => {
+    ['red', 'bg-red-alpha/20', 'text-red-67'],
+    ['orange', 'bg-orange-alpha/20', 'text-orange-50'],
+    ['yellow', 'bg-yellow-alpha/20', 'text-yellow-50'],
+    ['lime', 'bg-lime-alpha/20', 'text-lime-50'],
+    ['green', 'bg-green-alpha/20', 'text-green-67'],
+    ['cyan', 'bg-cyan-alpha/20', 'text-cyan-50'],
+    ['blue', 'bg-blue-alpha/10', 'text-blue-67'],
+    ['indigo', 'bg-indigo-alpha/10', 'text-indigo-83'],
+    ['purple', 'bg-purple-alpha/10', 'text-purple-67'],
+    ['pink', 'bg-pink-alpha/10', 'text-pink-67']
+  ] as const)('A27 %s uses %s and %s', (color, fill, label) => {
     render(<Tag color={color}>Ativa</Tag>)
 
-    expect(screen.getByText('Ativa')).toHaveClass(
-      `bg-${color}-alpha/10`,
-      `text-${color}-100`
-    )
+    expect(screen.getByText('Ativa')).toHaveClass(fill, label)
   })
 
   it.each([
@@ -71,7 +71,7 @@ describe('Tag', () => {
     }
   )
 
-  it('defaults to a small blue inline span that does not wrap', () => {
+  it('A88 defaults to a small neutral inline span that does not wrap', () => {
     render(<Tag>Louvor</Tag>)
     const tag = screen.getByText('Louvor')
 
@@ -81,8 +81,9 @@ describe('Tag', () => {
       'whitespace-nowrap',
       'h-5',
       'text-size-25',
-      'bg-blue-alpha/10',
-      'text-blue-100'
+      'bg-surface',
+      'border-default',
+      'text-secondary'
     )
   })
 })

@@ -18,7 +18,6 @@ import {
 } from './components/atoms/Radio/data'
 import { AUTO_GAP } from './components/atoms/Stack/data'
 import { TYPOGRAPHY_VARIANTS } from './components/atoms/Typography/data'
-import { TOGGLE_TOUCH_ROW } from './components/atoms/Toggle/data'
 import { DAY_SIZE } from './components/molecules/DatePicker/data'
 import { OPTIONS_GAP } from './components/molecules/RadioGroup/data'
 import {
@@ -39,7 +38,6 @@ import {
 } from './components/organisms/FilterBar/data'
 import { SKELETON_PULSE } from './components/organisms/List/data'
 import { LAYER } from './components/utils/layers'
-import { twMerge } from './lib/tailwind-merge'
 
 // why: jsdom has no cascade and no var() resolution, so these specs compile
 // the real `styles.css` with Tailwind and resolve each utility's var() chain
@@ -452,12 +450,13 @@ beforeAll(async () => {
     ...ELEVATION.map(([name]) => `shadow-elevation-${name}`),
     'font-sans',
     'animate-spinner',
+    'animate-pulse-ring',
+    'scrollbar',
     ...Object.values(AUTO_GAP).flatMap(classes => classes.split(' ')),
     ...[
       RADIO_TOUCH_ROW,
       RADIO_TOUCH_ROW_LARGE,
-      ...Object.values(OPTIONS_GAP),
-      TOGGLE_TOUCH_ROW
+      ...Object.values(OPTIONS_GAP)
     ].flatMap(classes => classes.split(' ')),
     'after:h-11',
     'after:w-11',
@@ -621,17 +620,62 @@ const expectAutoDensity = (
 // [App px, Painel px], written apart from the class tables they check.
 const TOUCH_DENSITY_PX: ReadonlyArray<
   [string, () => string, string, [number, number]]
-> = [
-  ['radio row min-height', () => RADIO_TOUCH_ROW, 'min-height', [44, 0]],
-  ['radio row padding', () => RADIO_TOUCH_ROW, 'padding-block', [10, 0]],
-  [
-    'large radio row padding',
-    () => twMerge(RADIO_TOUCH_ROW, RADIO_TOUCH_ROW_LARGE),
-    'padding-block',
-    [6, 0]
-  ],
-  ['default options gap', () => OPTIONS_GAP.default, 'row-gap', [0, 12]]
-]
+> = [['default options gap', () => OPTIONS_GAP.default, 'row-gap', [0, 12]]]
+
+const STAGE_2_SOURCES = [
+  'components/atoms/Avatar/Avatar.tsx',
+  'components/atoms/Badge/Badge.tsx',
+  'components/atoms/Button/Button.tsx',
+  'components/atoms/Checkbox/Checkbox.tsx',
+  'components/atoms/Chip/Chip.tsx',
+  'components/atoms/CircularButton/CircularButton.tsx',
+  'components/atoms/CountBadge/CountBadge.tsx',
+  'components/atoms/Filter/Filter.tsx',
+  'components/atoms/FilterChip/FilterChip.tsx',
+  'components/atoms/FloatingButton/FloatingButton.tsx',
+  'components/atoms/IconButton/IconButton.tsx',
+  'components/atoms/IconItem/IconItem.tsx',
+  'components/atoms/PageIndicator/PageIndicator.tsx',
+  'components/atoms/Progress/Progress.tsx',
+  'components/atoms/PulseDot/PulseDot.tsx',
+  'components/atoms/Radio/Radio.tsx',
+  'components/atoms/Radio/data/index.ts',
+  'components/atoms/Spinner/Spinner.tsx',
+  'components/atoms/Tag/Tag.tsx',
+  'components/atoms/Toggle/Toggle.tsx',
+  'components/atoms/Tooltip/Tooltip.tsx'
+] as const
+
+// why: utility-looking tokens inside string literals; prose, ids and props do
+// not start with these families, so the list stays the classes themselves.
+const UTILITY =
+  /^(?:[\w-]+(?:\/[\w-]+)?:)*!?-?(?:bg|text|border|inset-ring|ring|shadow|size|h|w|min-h|min-w|max-w|gap|p[xytrbl]?|m[xytrbl]?|rounded|animate|stroke|fill|opacity|translate|top|left|right|bottom|inset|z|font|leading|scale|outline|items|justify|self|shrink|grow|flex|inline|grid|duration|ease|transition|whitespace|cursor|pointer-events|appearance|overflow|place|absolute|relative|fixed|hidden|block|uppercase|align|sr-only|w|-rotate|rotate)(?:-[\w./-]+)?!?$/
+
+const STANDALONE = new Set([
+  'absolute',
+  'relative',
+  'fixed',
+  'hidden',
+  'block',
+  'uppercase',
+  'border',
+  'rounded',
+  'grow',
+  'shrink',
+  'inset-ring'
+])
+
+const classLiteralsOf = (source: string) => {
+  const literals = source.match(/'[^'\n]*'|`[^`\n]*`|"[^"\n]*"/g) ?? []
+  const tokens = literals
+    .filter(literal => !literal.includes('${') && !/^['"`]@/.test(literal))
+    .flatMap(literal => literal.slice(1, -1).split(/\s+/))
+    .filter(
+      token =>
+        UTILITY.test(token) && (/[-:]/.test(token) || STANDALONE.has(token))
+    )
+  return [...new Set(tokens)]
+}
 
 describe('styles.css', () => {
   const MODES = [
@@ -840,7 +884,7 @@ describe('styles.css', () => {
     expect(disabledCursors.every(value => value === 'not-allowed')).toBe(true)
   })
 
-  it('spinner spins in 0.8s (C5)', () => {
+  it('A40 spinner turns once per second (C5)', () => {
     const animation = declOf(css, '.animate-spinner', 'animation')
     let rotate: string | undefined
     css.walkAtRules('keyframes', keyframes => {
@@ -851,12 +895,12 @@ describe('styles.css', () => {
     })
 
     expect(resolveValue(animation, scopes.light)).toBe(
-      'spinner 0.8s linear infinite'
+      'spinner 1s linear infinite'
     )
     expect(rotate).toBe('rotate(360deg)')
   })
 
-  it('spinner keeps turning under reduced motion (C7)', () => {
+  it('A40 spinner keeps turning, 2s per turn, under reduced motion (C7)', () => {
     const decls: Record<string, { value: string; important: boolean }> = {}
     let globalIndex = -1
     let spinnerIndex = -1
@@ -876,7 +920,7 @@ describe('styles.css', () => {
     })
 
     expect(decls['animation-duration']).toEqual({
-      value: '2.4s',
+      value: '2s',
       important: true
     })
     expect(decls['animation-iteration-count']).toEqual({
@@ -945,9 +989,24 @@ describe('styles.css', () => {
     expect(card.desktop).toBeUndefined()
   })
 
-  it('toggle row height resolves in CSS (C44)', () => {
-    expectAutoDensity(densityOf(TOGGLE_TOUCH_ROW, 'min-height'), [44, 0])
-  })
+  // invariant: criterion 18 of `.tasks/figma-audit-atoms.md`: Figma Radio
+  // rows keep 44px (10px padding) and 52px (6px) on both platforms.
+  it.each([
+    ['row min-height', RADIO_TOUCH_ROW, 'min-height', 44],
+    ['row padding', RADIO_TOUCH_ROW, 'padding-block', 10],
+    ['large row min-height', RADIO_TOUCH_ROW_LARGE, 'min-height', 52],
+    ['large row padding', RADIO_TOUCH_ROW_LARGE, 'padding-block', 6]
+  ] as const)(
+    'A18 radio %s resolves to one value in every density',
+    (_name, classes, prop, px) => {
+      const density = densityOf(classes, prop)
+
+      expect(density.appPx).toBe(px)
+      expect(enclosingMedia(density.app)).toBeUndefined()
+      expect(density.panel).toBeUndefined()
+      expect(density.desktop).toBeUndefined()
+    }
+  )
 
   it.each([
     ['after:h-11', 'height', 44],
@@ -1604,4 +1663,312 @@ describe('foundations (figma-audit-foundations)', () => {
       expect(declIn(ruleFor(css, className), 'z-index')).toBe(`${token}`)
     }
   })
+
+  // invariant: criteria 58, 82 and 83 of `.tasks/figma-audit-atoms.md`
+  // (Figma Pulse dot 14287:2328, Scroll bar 154:2022).
+  it('A58 the pulse ring grows 0.4 to 1.25 and fades in 2s cycles', () => {
+    const animation = declOf(css, '.animate-pulse-ring', 'animation')
+    const frames: Record<string, Record<string, string>> = {}
+    css.walkAtRules('keyframes', keyframes => {
+      if (keyframes.params !== 'pulse-ring') return
+      keyframes.walkRules(rule => {
+        const decls: Record<string, string> = {}
+        rule.walkDecls(decl => {
+          decls[decl.prop] = decl.value
+        })
+        frames[rule.selector.replace(/\s+/g, '')] = decls
+      })
+    })
+
+    expect(resolveValue(animation, scopes.light)).toBe(
+      'pulse-ring 2s ease-out infinite'
+    )
+    expect(frames['0%']).toEqual({ transform: 'scale(0.4)', opacity: '0.5' })
+    expect(frames['80%,100%']).toEqual({
+      transform: 'scale(1.25)',
+      opacity: '0'
+    })
+  })
+
+  it('A58 the pulse ring rests at 24% under reduced motion', () => {
+    const decls: Record<string, string> = {}
+    css.walkAtRules('media', media => {
+      if (!/prefers-reduced-motion:\s*reduce/.test(media.params)) return
+      media.walkRules(rule => {
+        if (!rule.selectors.includes('[data-pulse-ring]')) return
+        rule.walkDecls(decl => {
+          decls[decl.prop] = decl.value
+        })
+      })
+    })
+
+    expect(decls).toEqual({ animation: 'none', opacity: '0.24' })
+  })
+
+  it.each([
+    ['light', '#F0F0F2'],
+    ['dark', '#101015'],
+    ['appLight', '#F0F0F2'],
+    ['appDark', '#101015']
+  ] as const)('A82 surface-002 resolves in %s to %s', (mode, hex) => {
+    expect(
+      resolveValue('var(--color-surface-002)', scopes[mode]).toUpperCase()
+    ).toBe(hex)
+  })
+
+  it('A83 the scrollbar utility styles a 12px track and a hover thumb', () => {
+    const rules = new Map<string, Record<string, string>>()
+    css.walkRules(rule => {
+      if (!rule.selector.includes('.scrollbar')) return
+      const decls: Record<string, string> = {}
+      rule.each(node => {
+        if (node.type === 'decl')
+          decls[node.prop] = node.value.replace(/\s+/g, '')
+      })
+      rules.set(rule.selector.replace(/\s+/g, ' '), decls)
+    })
+    const exact = (selector: string) => rules.get(selector) ?? {}
+
+    expect(exact('.scrollbar::-webkit-scrollbar')).toEqual({
+      width: 'calc(var(--spacing)*3)',
+      height: 'calc(var(--spacing)*3)'
+    })
+    expect(resolveValue('var(--spacing)', scopes.light)).toBe('0.25rem')
+    expect(exact('.scrollbar::-webkit-scrollbar-track')).toEqual({
+      background: 'var(--color-surface-002)',
+      'border-radius': 'calc(infinity*1px)'
+    })
+    expect(exact('.scrollbar::-webkit-scrollbar-thumb')).toEqual({
+      background: 'transparent',
+      'border-radius': 'calc(infinity*1px)'
+    })
+    expect(
+      exact(
+        '.scrollbar:hover::-webkit-scrollbar-thumb, .scrollbar:focus-within::-webkit-scrollbar-thumb'
+      ).background
+    ).toBe('var(--color-neutral-33)')
+  })
+
+  it('A83 Firefox gets the thin standard scrollbar in the same colours', () => {
+    let standard: Record<string, string> = {}
+    css.walkAtRules('supports', supports => {
+      if (!/not selector\(::-webkit-scrollbar\)/.test(supports.params)) return
+      supports.walkDecls(decl => {
+        standard = {
+          ...standard,
+          [decl.prop +
+          '@' +
+          (decl.parent && 'selector' in decl.parent
+            ? String(decl.parent.selector)
+            : '')]: decl.value
+        }
+      })
+    })
+    const values = Object.entries(standard)
+
+    expect(values.find(([key]) => key.startsWith('scrollbar-width'))?.[1]).toBe(
+      'thin'
+    )
+    expect(
+      values
+        .filter(([key]) => key.startsWith('scrollbar-color'))
+        .map(([, value]) => value)
+    ).toEqual(
+      expect.arrayContaining([
+        'transparent var(--color-surface-002)',
+        'var(--color-neutral-33) var(--color-surface-002)'
+      ])
+    )
+  })
+
+  // invariant: criterion 31 of `.tasks/figma-audit-atoms.md` - the off thumb
+  // carries Figma `elevation/low/bottom` (Toggle 14291:327, read 19/11/2026:
+  // y1 blur2 #1018280A + y4 blur12 #1018280F), which is `low-bottom-24`.
+  it('A31 the toggle thumb shadow compiles to the Figma low elevation', async () => {
+    const source = fs.readFileSync(
+      path.join(__dirname, 'components/atoms/Toggle/Toggle.tsx'),
+      'utf8'
+    )
+    const thumbShadow = classLiteralsOf(source).find(name =>
+      name.startsWith('shadow-elevation-')
+    )
+    const root = await buildCss([thumbShadow ?? ''])
+    const selector = `.${thumbShadow ?? ''}`
+
+    expect(thumbShadow).toBe('shadow-elevation-low-bottom-24')
+    expect(declOf(root, selector, 'box-shadow')).toContain('var(--tw-shadow)')
+    expect(
+      resolveValue(declOf(root, selector, '--tw-shadow'), scopes.light)
+    ).toBe('0px 1px 2px 0 #1018280A, 0px 4px 12px 0 #1018280F')
+  })
+
+  // invariant: criteria 91 and 92 of `.tasks/figma-audit-atoms.md` - the
+  // pressed rule has the hover rule's specificity, so it wins on press only
+  // when it comes later in the CSS; both classes must exist in the source.
+  it.each([
+    [
+      'A91',
+      'components/atoms/Radio/Radio.tsx',
+      'not-disabled:not-checked:group-hover:border-neutral-83',
+      'not-disabled:not-checked:group-active:border-control',
+      'var(--border-color-control)'
+    ],
+    [
+      'A92',
+      'components/atoms/Radio/Radio.tsx',
+      'hover:border-neutral-33',
+      'active:border-default',
+      'var(--border-color-default)'
+    ],
+    [
+      'A92',
+      'components/atoms/Checkbox/Checkbox.tsx',
+      'hover:border-neutral-33',
+      'active:border-default',
+      'var(--border-color-default)'
+    ]
+  ] as const)(
+    '%s %s: the pressed border compiles after the hover border',
+    async (_tag, file, hover, pressed, color) => {
+      const source = fs.readFileSync(path.join(__dirname, file), 'utf8')
+      const root = await buildCss([hover, pressed])
+      const order: Rule[] = []
+      root.walkRules(rule => {
+        order.push(rule)
+      })
+      const pressedRule = ruleFor(root, pressed)
+
+      expect(classLiteralsOf(source)).toEqual(
+        expect.arrayContaining([hover, pressed])
+      )
+      expect(declOf(root, pressedRule.selector, 'border-color')).toBe(color)
+      expect(order.indexOf(pressedRule)).toBeGreaterThan(
+        order.indexOf(ruleFor(root, hover))
+      )
+    }
+  )
+
+  // invariant: criterion 93 - the user kept `elevation/high/bottom` over the
+  // loose black two-layer shadow of Figma node 12967:2756 (task, Decided).
+  it('A93 the tooltip shadow compiles to the high bottom elevation', async () => {
+    const source = fs.readFileSync(
+      path.join(__dirname, 'components/atoms/Tooltip/Tooltip.tsx'),
+      'utf8'
+    )
+    const shadow = classLiteralsOf(source).find(name =>
+      name.startsWith('shadow-')
+    )
+    const root = await buildCss([shadow ?? ''])
+    const selector = `.${shadow ?? ''}`
+
+    expect(shadow).toBe('shadow-elevation-high-bottom')
+    expect(declOf(root, selector, 'box-shadow')).toContain('var(--tw-shadow)')
+    expect(
+      resolveValue(declOf(root, selector, '--tw-shadow'), scopes.light)
+    ).toBe('0px 2px 4px 0 #1018280A, 0px 10px 28px 0 #10182814')
+  })
+
+  // invariant: criterion 97 - the FilterChip presses to Figma `neutral/a40`
+  // through the `neutral-a40` alias, #A3ACBD at 40% in the four modes.
+  it('A97 the FilterChip pressed fill compiles to the neutral/a40 alias', async () => {
+    const source = fs.readFileSync(
+      path.join(__dirname, 'components/atoms/FilterChip/FilterChip.tsx'),
+      'utf8'
+    )
+    const pressed = [
+      'not-disabled:active:bg-neutral-a40',
+      'active:bg-neutral-a40'
+    ]
+    const root = await buildCss(pressed)
+    const modes = collectScopes(root)
+    const fills = pressed.map(className => {
+      let fill: string | undefined
+      ruleFor(root, className).walkDecls('background-color', decl => {
+        fill = decl.value
+      })
+      return fill
+    })
+
+    expect(classLiteralsOf(source)).toEqual(expect.arrayContaining(pressed))
+    expect(source).not.toContain('neutral-alpha/40')
+    expect(fills).toEqual([
+      'var(--color-neutral-a40)',
+      'var(--color-neutral-a40)'
+    ])
+    // hazard: Tailwind declares a theme colour that uses color-mix twice:
+    // an opaque fallback and, under `@supports`, the value browsers apply.
+    let mixed = ''
+    root.walkDecls('--color-neutral-a40', decl => {
+      const parent = decl.parent
+      if (parent?.type === 'atrule' && 'params' in parent)
+        if (String(parent.params).includes('color-mix')) mixed = decl.value
+    })
+    expect(mixed).toBe('color-mix(in srgb, var(--grey-alpha) 40%, transparent)')
+    expect(
+      (['light', 'dark', 'appLight', 'appDark'] as const).map(key =>
+        resolveValue(mixed, modes[key])
+      )
+    ).toEqual(Array(4).fill('color-mix(in srgb, #A3ACBD 40%, transparent)'))
+  })
+
+  // invariant: criterion 102 - the large labels of Checkbox, Radio and
+  // Toggle take `f1` and drop `leading-8`; f1 compiles to 18px over 28px.
+  it('A102 the large label style compiles to 18/28', async () => {
+    const sources = [
+      'components/atoms/Checkbox/Checkbox.tsx',
+      'components/atoms/Radio/Radio.tsx',
+      'components/atoms/Toggle/Toggle.tsx'
+    ].map(file => fs.readFileSync(path.join(__dirname, file), 'utf8'))
+    const f1 = TYPOGRAPHY_VARIANTS.f1.split(' ')
+    const root = await buildCss(f1)
+    const modes = collectScopes(root)
+    const declOfClass = (className: string, prop: string) => {
+      let value = ''
+      ruleFor(root, className).walkDecls(prop, decl => {
+        value = decl.value
+      })
+      return value
+    }
+
+    sources.forEach(source => {
+      expect(source).toContain('TYPOGRAPHY_VARIANTS.f1')
+      expect(classLiteralsOf(source)).not.toContain('leading-8')
+    })
+    expect(f1).toEqual(['font-sans', 'font-medium', 'text-size-100'])
+    expect(
+      resolveValue(declOfClass('text-size-100', 'font-size'), modes.light)
+    ).toBe('18px')
+    expect(
+      resolveValue(declOfClass('text-size-100', 'line-height'), modes.light)
+    ).toBe('28px')
+  })
+
+  // invariant: criterion 89 of `.tasks/figma-audit-atoms.md` - every utility
+  // class the stage-2 atoms write compiles against the real `styles.css`, so
+  // a class with no rule (a token name that does not exist) fails here.
+  it.each(STAGE_2_SOURCES)(
+    'A89 every class literal in %s generates CSS',
+    async file => {
+      const source = fs.readFileSync(path.join(__dirname, file), 'utf8')
+      const classes = classLiteralsOf(source)
+      const root = await buildCss(classes)
+      const missing = classes.filter(className => {
+        // invariant: the escaped class must end where the selector's class
+        // ends, so a missing class that prefixes a real one still fails.
+        const escaped = `.${escapeClass(className).replace(/!/g, '\\!')}`
+        const exact = new RegExp(
+          `(^|[\\s,>+~(])${escaped.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?![\\w\\\\-])`
+        )
+        let found = false
+        root.walkRules(rule => {
+          if (rule.selectors.some(selector => exact.test(selector)))
+            found = true
+        })
+        return !found
+      })
+
+      expect(classes.length).toBeGreaterThan(0)
+      expect(missing).toEqual([])
+    }
+  )
 })

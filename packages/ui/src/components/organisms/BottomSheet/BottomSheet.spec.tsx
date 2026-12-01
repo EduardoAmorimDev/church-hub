@@ -242,7 +242,7 @@ describe('BottomSheet', () => {
     )
     expect(headingOf().tagName).toBe('H2')
     expect(headingOf()).toHaveClass('flex-1', 'text-size-75', 'font-semibold')
-    expect(close).toHaveClass('bg-neutral-alpha/10', 'text-action', 'size-12')
+    expect(close).toHaveClass('bg-subtle', 'text-action', 'size-12')
     expect(close).toHaveTextContent('close')
 
     await user.click(close)

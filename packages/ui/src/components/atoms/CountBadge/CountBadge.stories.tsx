@@ -5,10 +5,14 @@ export default {
   title: 'atoms/CountBadge',
   component: CountBadge,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14165-205'
+    },
     docs: {
       description: {
         component:
-          'The Lamb DS `CountBadge` (the legacy Badge used by the Nav item count). The Figma node the artifact cites (13354:6056) does not open, so this story has no design link.'
+          'Figma `atom_core_count_badge`: a round counter beside a label (tab, menu item, segmented control). Up to 99, then 99+; it disappears at zero.'
       }
     }
   },

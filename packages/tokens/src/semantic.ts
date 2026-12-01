@@ -15,6 +15,10 @@ const alpha92 = 'EB'
 // both point to it since the 13/11/2026 decision of a single white background.
 const surface001 = { light: '#FEFEFE', dark: colors.grey999 } as const
 
+// invariant: Figma generic `surface/002` (light, dark); no semantic points to
+// it, only the Scrollbar track reads it (atom_core_scrollbar, 154:2022).
+const surface002 = { light: '#F0F0F2', dark: '#101015' } as const
+
 const white = colors.grey00
 
 const light = {
@@ -40,6 +44,7 @@ const light = {
   background: {
     page: surface001.light,
     surface: surface001.light,
+    surface002: surface002.light,
     subtle: `${colors.grey_alpha}${alpha10}`,
     subtleHover: `${colors.grey_alpha}${alpha20}`,
     hover: `${colors.grey_alpha}${alpha10}`,
@@ -116,6 +121,7 @@ const dark: ThemeShape<typeof light> = {
     ...light.background,
     page: surface001.dark,
     surface: surface001.dark,
+    surface002: surface002.dark,
     disabled: colors.grey100,
     accentSolid: colors.blue50,
     accentSolidHover: colors.blue33,

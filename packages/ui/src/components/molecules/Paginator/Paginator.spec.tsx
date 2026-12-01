@@ -129,7 +129,7 @@ describe('Paginator', () => {
 
     navIcons.forEach(([name, icon]) => {
       const button = screen.getByRole('button', { name })
-      expect(button).toHaveClass('p-2', 'rounded-lg', 'bg-neutral-alpha/10')
+      expect(button).toHaveClass('p-2', 'rounded-lg', 'bg-subtle')
       expect(button).toHaveTextContent(icon)
       expect(within(button).getByText(icon)).toHaveClass('text-icon-18!')
     })
@@ -413,8 +413,8 @@ describe('Paginator', () => {
 
       const enabled = screen.getByRole('button', { name: 'Próxima página' })
       expect(enabled).toHaveClass(
-        'bg-neutral-alpha/10',
-        'not-disabled:hover:bg-neutral-alpha/20'
+        'bg-subtle',
+        'not-disabled:hover:bg-subtle-hover'
       )
       expect(within(enabled).getByText('chevron_right')).toHaveClass(
         'text-icon-18!'

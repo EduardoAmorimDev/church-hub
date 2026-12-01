@@ -283,4 +283,18 @@ describe('MemberFormDialog — C29: save failure', () => {
     expect(onSaved).not.toHaveBeenCalled()
     expect(toast.success).not.toHaveBeenCalled()
   })
+
+  // invariant: criterion 42 of `.tasks/figma-audit-atoms.md` - the wrapper
+  // already announces "Carregando membro", so the spinner stays silent.
+  it('A42 the loading spinner does not announce a second status', () => {
+    mockGet.mockReturnValue(new Promise<PersonDetail>(() => undefined))
+    renderDialog({ kind: 'edit', id: 'id-001' })
+
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+    expect(
+      screen
+        .getByRole('status', { name: 'Carregando membro' })
+        .querySelector('[data-spinner]')
+    ).toHaveAttribute('aria-hidden', 'true')
+  })
 })

@@ -1,4 +1,5 @@
 import { Meta, StoryObj } from '@storybook/nextjs'
+import { Icon } from '../Icon'
 import { Avatar, AvatarProps } from './Avatar'
 
 const sizes = ['xSmall', 'small', 'medium', 'large', 'xLarge']
@@ -15,7 +16,7 @@ export default {
   },
   args: {
     alt: 'Pessoa Fictícia Exemplo',
-    size: 'small',
+    size: 'xSmall',
     src: 'https://imgs.search.brave.com/9fFZhGzGRaZuCAATXmPf8SBLFBtqScRqzGZ7Sik80Ec/rs:fit:860:0:0:0/g:ce/aHR0cHM6Ly9zdGF0/aWMud2lraWEubm9j/b29raWUubmV0L2ph/bWVzY2FtZXJvbnNh/dmF0YXIvaW1hZ2Vz/LzYvNjMvQW5zb25f/YXZhdGFyLnBuZy9y/ZXZpc2lvbi9sYXRl/c3Q_Y2I9MjAyMjEw/MTQxMzQxMzk'
   },
   argTypes: {
@@ -23,7 +24,7 @@ export default {
       description: 'The size of the avatar',
       table: {
         type: { summary: sizes.join(' | ') },
-        defaultValue: { summary: 'small' }
+        defaultValue: { summary: 'xSmall' }
       },
       control: 'select',
       options: sizes
@@ -49,4 +50,12 @@ export const WithoutPhoto: StoryObj<AvatarProps> = {
 
 export const BrokenPhoto: StoryObj<AvatarProps> = {
   args: { src: '/avatar-que-nao-existe.png' }
+}
+
+export const WithBadge: StoryObj<AvatarProps> = {
+  args: { badge: <Icon name="cake" />, size: 'medium', src: '' }
+}
+
+export const Skeleton: StoryObj<AvatarProps> = {
+  args: { loading: true, size: 'medium' }
 }

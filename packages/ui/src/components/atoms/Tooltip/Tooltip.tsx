@@ -9,6 +9,7 @@ import {
   useState
 } from 'react'
 import { tv, VariantProps } from '@church/ui/lib/tailwind-variants'
+import { LAYER } from '@church/ui/utils'
 
 // why: `visibility` transitions with the opacity so the 120ms fade also
 // plays on close before the panel leaves the accessibility tree.
@@ -16,7 +17,10 @@ const tooltip = tv({
   slots: {
     wrapper: 'relative inline-flex',
     panel: [
-      'pointer-events-none absolute z-50 w-max whitespace-nowrap rounded-lg',
+      'pointer-events-none absolute w-max whitespace-nowrap rounded-lg',
+      LAYER.floating,
+      // why: Figma 12967:2756 uses a loose black two-layer shadow off the
+      // elevation scale; the user kept elevation/high/bottom (task, C93).
       'bg-neutral-999 px-2 py-1 font-medium text-inverse shadow-elevation-high-bottom',
       'invisible opacity-0 transition-[opacity,visibility] duration-120 ease-out',
       'data-[open=true]:visible data-[open=true]:opacity-100'
@@ -36,7 +40,7 @@ const tooltip = tv({
   },
   defaultVariants: {
     placement: 'top',
-    size: 'medium'
+    size: 'large'
   }
 })
 

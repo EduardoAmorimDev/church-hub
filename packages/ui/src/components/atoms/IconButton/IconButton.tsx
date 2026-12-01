@@ -7,7 +7,12 @@ import {
 } from 'react'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { tv, VariantProps } from '@church/ui/lib/tailwind-variants'
-import { BUTTON_ICON_COLOR, buttonBase, SMALL_HIT_AREA } from '../Button'
+import {
+  BUTTON_ICON_COLOR,
+  BUTTON_ICON_SIZE,
+  buttonBase,
+  SMALL_HIT_AREA
+} from '../Button'
 import { IconProps } from '../Icon'
 
 const iconButton = tv({
@@ -16,7 +21,7 @@ const iconButton = tv({
     size: {
       large: 'size-14 p-3.5 rounded-2xl',
       medium: 'size-12 p-3 rounded-xl',
-      small: ['size-8 p-2 rounded-lg', SMALL_HIT_AREA]
+      small: ['size-10 p-2 rounded-lg', SMALL_HIT_AREA]
     }
   },
   defaultVariants: { size: 'medium' }
@@ -53,7 +58,7 @@ export const IconButton = forwardRef<ElementRef<'button'>, IconButtonProps>(
       >
         {cloneElement(children, {
           className: twMerge(BUTTON_ICON_COLOR, children.props.className),
-          size
+          size: BUTTON_ICON_SIZE[size]
         })}
       </button>
     )

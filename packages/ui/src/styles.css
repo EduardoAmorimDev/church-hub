@@ -54,6 +54,9 @@
   --color-neutral-100: var(--grey-100);
   --color-neutral-999: var(--grey-999);
   --color-neutral-alpha: var(--grey-alpha);
+  /* why: Figma `neutral/a40` (FilterChip pressed) is a named variable, so it
+     gets an alias rather than the raw `neutral-alpha/40` ramp modifier. */
+  --color-neutral-a40: color-mix(in srgb, var(--grey-alpha) 40%, transparent);
   --color-orange-17: var(--orange-17);
   --color-orange-33: var(--orange-33);
   --color-orange-50: var(--orange-50);
@@ -226,6 +229,15 @@
   --border-color-glass-divider: var(--semantic-light-border-glass-divider);
   --color-focus-ring: var(--platform-panel-light-primary);
   --color-action-primary: var(--platform-panel-light-primary);
+  /* why: rings and borders read the `--color-*` namespace; these mirror the
+     semantics the atoms outline with (Button Active, Radio card, Scrollbar). */
+  --color-accent-solid: var(--semantic-light-background-accent-solid);
+  --color-positive-solid: var(--semantic-light-background-positive-solid);
+  --color-attention-solid: var(--semantic-light-background-attention-solid);
+  --color-danger-solid: var(--semantic-light-background-danger-solid);
+  --color-border-default: var(--semantic-light-border-default);
+  --color-border-strong: var(--semantic-light-border-strong);
+  --color-surface-002: var(--semantic-light-background-surface-002);
   --color-chart-series-1: var(--semantic-light-chart-series-1);
   --color-chart-series-2: var(--semantic-light-chart-series-2);
   --color-chart-series-3: var(--semantic-light-chart-series-3);
@@ -319,7 +331,22 @@
   --spacing-text-gap-default: var(--text-gap-default);
   --spacing-text-gap-small: var(--text-gap-small);
 
-  --animate-spinner: spinner 0.8s linear infinite;
+  --animate-spinner: spinner 1s linear infinite;
+  /* why: Figma Pulse dot Motion (14287:2328): the ring grows from 0.4 to 1.25
+     and fades in 1.6s ease-out, then rests 0.4s of the 2s cycle. */
+  --animate-pulse-ring: pulse-ring 2s ease-out infinite;
+
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.4);
+      opacity: 0.5;
+    }
+    80%,
+    100% {
+      transform: scale(1.25);
+      opacity: 0;
+    }
+  }
 
   @keyframes spinner {
     to {
@@ -362,6 +389,42 @@
   @keyframes skeleton-pulse {
     50% {
       opacity: 0.5;
+    }
+  }
+}
+
+/* why: Figma Scroll bar (154:2022): a 12px track in surface/002 with a
+   round neutral/33 thumb, shown on hover or keyboard focus inside the area.
+   hazard: Chromium ignores `::-webkit-scrollbar` once `scrollbar-color` is
+   set, so the standard properties apply only where that selector fails. */
+@utility scrollbar {
+  &::-webkit-scrollbar {
+    width: calc(var(--spacing) * 3);
+    height: calc(var(--spacing) * 3);
+  }
+
+  &::-webkit-scrollbar-track {
+    background: var(--color-surface-002);
+    border-radius: calc(infinity* 1px);
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: calc(infinity* 1px);
+  }
+
+  &:hover::-webkit-scrollbar-thumb,
+  &:focus-within::-webkit-scrollbar-thumb {
+    background: var(--color-neutral-33);
+  }
+
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent var(--color-surface-002);
+
+    &:hover,
+    &:focus-within {
+      scrollbar-color: var(--color-neutral-33) var(--color-surface-002);
     }
   }
 }
@@ -547,6 +610,13 @@
   --border-color-glass-divider: var(--semantic-dark-border-glass-divider);
   --color-focus-ring: var(--platform-panel-dark-primary);
   --color-action-primary: var(--platform-panel-dark-primary);
+  --color-accent-solid: var(--semantic-dark-background-accent-solid);
+  --color-positive-solid: var(--semantic-dark-background-positive-solid);
+  --color-attention-solid: var(--semantic-dark-background-attention-solid);
+  --color-danger-solid: var(--semantic-dark-background-danger-solid);
+  --color-border-default: var(--semantic-dark-border-default);
+  --color-border-strong: var(--semantic-dark-border-strong);
+  --color-surface-002: var(--semantic-dark-background-surface-002);
   --color-chart-series-1: var(--semantic-dark-chart-series-1);
   --color-chart-series-2: var(--semantic-dark-chart-series-2);
   --color-chart-series-3: var(--semantic-dark-chart-series-3);
@@ -666,10 +736,16 @@ body {
       scroll-behavior: auto !important;
     }
 
-    /* why: Lamb slows the Spinner instead of stopping it, so a pending
-       action still reads as busy; same layer, so this `!important` wins. */
+    /* why: Figma Spinner Motion keeps the spin, 2s per turn, because it is
+       the only loading cue; same layer, so this `!important` wins. */
+    /* why: Figma Pulse dot: "sem pulso, anel fixo a 24%" under reduced motion. */
+    [data-pulse-ring] {
+      animation: none !important;
+      opacity: 0.24 !important;
+    }
+
     [data-spinner] {
-      animation-duration: 2.4s !important;
+      animation-duration: 2s !important;
       animation-iteration-count: infinite !important;
     }
   }

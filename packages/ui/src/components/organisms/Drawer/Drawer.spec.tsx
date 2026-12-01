@@ -137,7 +137,7 @@ describe('Drawer', () => {
       close
     ])
     ;[back, close].forEach(button =>
-      expect(button).toHaveClass('bg-transparent', 'text-action', 'size-8')
+      expect(button).toHaveClass('bg-transparent', 'text-action', 'size-10')
     )
     expect(back).toHaveTextContent('arrow_back')
     expect(close).toHaveTextContent('close')

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Radio } from './Radio'
+import { RadioGroupContext, RadioGroupContextValue } from './Radio.context'
 
 // why: jsdom loads no Tailwind CSS, so these specs assert the utility classes
 // requested and the real DOM state, not computed styles.
@@ -27,30 +28,24 @@ describe('Radio', () => {
     expect(dot).toHaveClass('bg-current', 'text-action-primary')
   })
 
-  it('native radio in a label (C23)', async () => {
+  it('A18 native radio in a label (C23)', async () => {
     const user = userEvent.setup()
     render(<Radio label="Primeira vez" name="tipo" value="primeira" />)
     const radio = screen.getByRole('radio', { name: 'Primeira vez' })
 
     expect(radio).toHaveAttribute('type', 'radio')
     expect(radio).toHaveAttribute('value', 'primeira')
-    // invariant: the 44px row is App density only (lote 2, criterion 43);
-    // the compiled cascade is proven in styles.spec (C42).
-    expect(rowOf(radio)).toHaveClass(
-      'min-h-11',
-      'py-2.5',
-      'panel:not-in-data-[viewport=mobile]:min-h-0',
-      'panel:not-in-data-[viewport=mobile]:py-0',
-      'in-data-[viewport=desktop]:min-h-0',
-      'in-data-[viewport=desktop]:py-0'
-    )
+    // invariant: criterion 18 of `.tasks/figma-audit-atoms.md` keeps the
+    // 44px row on both platforms (Figma Radio 167:1944).
+    expect(rowOf(radio)).toHaveClass('min-h-11', 'py-2.5')
+    expect(rowOf(radio)?.className).not.toMatch(/panel:|in-data-\[viewport/)
 
     await user.click(screen.getByText('Primeira vez'))
     expect(radio).toBeChecked()
   })
 
   it('medium size (C24)', () => {
-    render(<Radio label="Primeira vez" value="primeira" />)
+    render(<Radio label="Primeira vez" size="medium" value="primeira" />)
     const radio = circleOf()
 
     expect(boxOf(radio)).toHaveClass('size-6')
@@ -70,9 +65,9 @@ describe('Radio', () => {
 
   it.each([
     ['small', 'size-4', 'size-4', ['text-size-50']],
-    ['large', 'size-8', 'size-7', ['text-size-100', 'leading-8']]
+    ['large', 'size-10', 'size-9', ['text-size-100']]
   ] as const)(
-    'small and large sizes (C25): %s',
+    'A15 small and large sizes (C25): %s',
     (size, box, circle, labelClasses) => {
       render(<Radio label="Voltou" size={size} value="retorno" />)
       const radio = circleOf()
@@ -86,8 +81,8 @@ describe('Radio', () => {
   it.each([
     ['small', 'size-2'],
     ['medium', 'size-2.5'],
-    ['large', 'size-3.5']
-  ] as const)('checked dot (C26): %s', (size, dot) => {
+    ['large', 'size-4.5']
+  ] as const)('A15 checked dot (C26): %s', (size, dot) => {
     const { rerender } = render(
       <Radio
         checked={false}
@@ -155,6 +150,41 @@ describe('Radio', () => {
     expect(dotOf(radio)).toHaveClass('duration-150', 'ease-out')
   })
 
+  // invariant: criterion 91 of `.tasks/figma-audit-atoms.md` - pressing an
+  // unchecked radio turns its circle border/control (Figma Radio 167:1944).
+  it('A91 an unchecked valid radio turns border-control while pressed', () => {
+    render(<Radio label="Voltou" value="retorno" />)
+
+    expect(circleOf()).toHaveClass(
+      'not-disabled:not-checked:group-active:border-control'
+    )
+  })
+
+  it('A91 an invalid radio keeps its red border while pressed', () => {
+    const invalidGroup: RadioGroupContextValue = {
+      disabled: false,
+      invalid: true,
+      name: 'grupo-ficticio',
+      select: jest.fn(),
+      size: 'small',
+      value: null,
+      variant: 'default'
+    }
+    render(
+      <RadioGroupContext.Provider value={invalidGroup}>
+        <Radio label="Voltou" value="retorno" />
+      </RadioGroupContext.Provider>
+    )
+
+    expect(circleOf()).toHaveClass(
+      'border-red-67',
+      'not-disabled:not-checked:group-hover:border-red-67'
+    )
+    expect(circleOf()).not.toHaveClass(
+      'not-disabled:not-checked:group-active:border-control'
+    )
+  })
+
   it('focus ring on the circle (C29)', async () => {
     const user = userEvent.setup()
     render(<Radio label="Voltou" value="retorno" />)
@@ -215,5 +245,18 @@ describe('Radio', () => {
     expect(radio).not.toHaveFocus()
     await user.click(screen.getByText('Primeira vez'))
     expect(radio).not.toBeChecked()
+  })
+
+  // invariant: criterion 102 - the large label is Figma Functional/Large
+  // 18/28 (`f1`, node 14168:378), not the 18/32 of the old artifact.
+  it('A102 the large label uses the f1 text style', () => {
+    render(<Radio label="Voltou" size="large" value="retorno" />)
+
+    expect(screen.getByText('Voltou')).toHaveClass(
+      'font-sans',
+      'font-medium',
+      'text-size-100'
+    )
+    expect(screen.getByText('Voltou')).not.toHaveClass('leading-8')
   })
 })

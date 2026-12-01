@@ -822,7 +822,7 @@ describe('Select', () => {
       'font-normal',
       'text-secondary'
     )
-    expect(clear).toHaveClass('bg-transparent', 'text-action', 'h-8')
+    expect(clear).toHaveClass('bg-transparent', 'text-action', 'h-10')
 
     await user.click(clear)
     expect(searchOf()).toHaveValue('')

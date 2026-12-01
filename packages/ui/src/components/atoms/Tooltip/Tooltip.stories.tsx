@@ -11,6 +11,10 @@ export default {
   title: 'atoms/Tooltip',
   component: Tooltip,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=12967-2750'
+    },
     docs: {
       description: {
         component:

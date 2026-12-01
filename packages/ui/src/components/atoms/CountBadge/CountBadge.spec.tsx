@@ -4,7 +4,7 @@ import { CountBadge } from './CountBadge'
 const pillOf = (container: HTMLElement) => container.firstElementChild
 
 describe('CountBadge', () => {
-  it('pill values (C8)', () => {
+  it('A24 pill values (C8)', () => {
     const { container } = render(<CountBadge count={12} />)
 
     expect(screen.getByText('12')).toBeInTheDocument()
@@ -13,7 +13,7 @@ describe('CountBadge', () => {
       'h-4.5',
       'py-px',
       'px-1',
-      'rounded-sm',
+      'rounded-full',
       'bg-danger-solid',
       'text-on-danger',
       'text-size-25',
@@ -46,5 +46,11 @@ describe('CountBadge', () => {
 
     expect(screen.getByText('3 mensagens não lidas')).toHaveClass('sr-only')
     expect(screen.queryByText('3 novos')).not.toBeInTheDocument()
+  })
+
+  it.each([0, -3])('A25 renders nothing for count %i', count => {
+    const { container } = render(<CountBadge count={count} />)
+
+    expect(container).toBeEmptyDOMElement()
   })
 })

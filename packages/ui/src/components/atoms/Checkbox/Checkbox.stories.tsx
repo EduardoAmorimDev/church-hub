@@ -7,18 +7,10 @@ const meta: Meta<CheckboxProps> = {
   title: 'atoms/Checkbox',
   component: Checkbox,
   parameters: {
-    design: [
-      {
-        name: 'atom-checkbox',
-        type: 'figma',
-        url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13628-1215&m=dev'
-      },
-      {
-        name: 'Checkbox Item',
-        type: 'figma',
-        url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13628-1586&m=dev'
-      }
-    ],
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=167-1943'
+    },
     docs: { description: { component: 'The Lamb Checkbox component' } }
   },
   args: {
@@ -184,4 +176,23 @@ export const SelectAllGroup: StoryFn<CheckboxProps> = () => {
       </div>
     </div>
   )
+}
+
+export const Rounded: StoryObj<CheckboxProps> = {
+  args: { label: 'Pessoa Fictícia', size: 'large', variant: 'rounded' }
+}
+
+export const Card: StoryObj<CheckboxProps> = {
+  args: {
+    description: 'Texto de apoio da opção',
+    label: 'Participa do louvor',
+    variant: 'card'
+  }
+}
+
+export const WithDescription: StoryObj<CheckboxProps> = {
+  args: {
+    description: 'Lembretes do encontro na véspera',
+    label: 'Recebe lembretes por WhatsApp'
+  }
 }

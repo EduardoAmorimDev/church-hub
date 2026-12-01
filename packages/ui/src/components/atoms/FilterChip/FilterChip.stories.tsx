@@ -3,9 +3,13 @@ import { useState } from 'react'
 import { FilterChip, FilterChipProps } from './FilterChip'
 
 export default {
-  title: 'molecules/FilterChip',
+  title: 'atoms/FilterChip',
   component: FilterChip,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14165-206'
+    },
     docs: {
       description: {
         component:

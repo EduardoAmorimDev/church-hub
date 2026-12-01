@@ -1,32 +1,68 @@
 'use client'
 
 import Image, { ImageProps } from 'next/image'
-import { ComponentProps, useState } from 'react'
+import { cloneElement, ComponentProps, ReactElement, useState } from 'react'
+import { IconProps } from '../Icon'
+import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { tv, VariantProps } from '@church/ui/lib/tailwind-variants'
 
-// why: Lamb outlines the avatar with an inset 1px `border-default`, which is
-// neutral-17 in both themes; `inset-ring` paints it without taking space.
+// why: Figma Avatar (47:342) outlines the circle with an inset 1px
+// `border/default`; `inset-ring` paints it without taking space. The badge
+// overhangs the circle by 2px, so the root does not clip and the photo
+// rounds itself.
 export const avatar = tv({
   slots: {
     root: [
-      'relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full',
-      'bg-neutral-17 font-semibold text-neutral-100 inset-ring inset-ring-neutral-17'
+      'relative inline-flex shrink-0 items-center justify-center rounded-full',
+      'bg-subtle text-neutral-50 inset-ring inset-ring-border-default'
     ],
-    photo: 'size-full object-cover'
+    photo: 'size-full rounded-full object-cover',
+    badge: [
+      'absolute -right-0.5 -bottom-0.5 inline-flex items-center justify-center',
+      'rounded-full bg-attention-subtle text-attention'
+    ]
   },
   variants: {
     size: {
-      xSmall: { root: 'size-6 text-size-25' },
-      small: { root: 'size-8 text-size-25' },
-      medium: { root: 'size-12 text-size-100' },
-      large: { root: 'size-14 text-size-200' },
-      xLarge: { root: 'size-20 text-size-400' }
+      xSmall: {
+        root: 'size-6 text-size-25 font-medium',
+        badge: 'size-4'
+      },
+      small: {
+        root: 'size-8 text-size-25 font-medium',
+        badge: 'size-4'
+      },
+      medium: {
+        root: 'size-12 text-size-100 font-medium',
+        badge: 'size-5'
+      },
+      large: {
+        root: 'size-14 text-size-200 font-semibold',
+        badge: 'size-5'
+      },
+      xLarge: {
+        root: 'size-20 text-size-400 font-semibold',
+        badge: 'size-6'
+      }
+    },
+    loading: {
+      true: { root: 'animate-skeleton-pulse bg-hover' }
     }
   },
   defaultVariants: {
-    size: 'small'
+    size: 'xSmall'
   }
 })
+
+// invariant: Figma badge glyphs are 12/14/14/16px for 24-32/48/56/80px
+// avatars; 14 has no named `Icon` size, so xSmall is overridden.
+const BADGE_ICON = {
+  xSmall: { size: 'xSmall', className: '' },
+  small: { size: 'xSmall', className: '' },
+  medium: { size: 'xSmall', className: 'text-icon-14!' },
+  large: { size: 'xSmall', className: 'text-icon-14!' },
+  xLarge: { size: 'small', className: '' }
+} as const
 
 type AvatarImageProps = Pick<
   ImageProps,
@@ -51,6 +87,10 @@ export type AvatarProps = Omit<
     /** why: when something beside it already names the person, the avatar
      * leaves the accessibility tree; initials and photo stay visible. */
     decorative?: boolean
+    /** invariant: decorative (`aria-hidden`); the name beside the avatar
+     * carries the meaning (user decision, 19/11/2026). */
+    badge?: ReactElement<IconProps>
+    loading?: boolean
   }
 
 const getInitials = (name: string) => {
@@ -62,10 +102,12 @@ const getInitials = (name: string) => {
 
 export const Avatar = ({
   alt,
+  badge,
   blurDataURL,
   className,
   decorative = false,
   loader,
+  loading = false,
   placeholder,
   priority,
   quality,
@@ -76,7 +118,8 @@ export const Avatar = ({
   ...props
 }: AvatarProps) => {
   const [failedSrc, setFailedSrc] = useState<AvatarImageProps['src']>()
-  const slots = avatar({ size })
+  const slots = avatar({ loading, size })
+  const badgeIcon = BADGE_ICON[size ?? 'xSmall']
   const showPhoto = Boolean(src) && failedSrc !== src
 
   return (
@@ -85,9 +128,10 @@ export const Avatar = ({
       {...(decorative
         ? { 'aria-hidden': true }
         : { 'aria-label': alt, role: 'img' })}
+      aria-busy={loading || undefined}
       className={slots.root({ className })}
     >
-      {showPhoto ? (
+      {loading ? null : showPhoto ? (
         <Image
           alt=""
           blurDataURL={blurDataURL}
@@ -105,6 +149,18 @@ export const Avatar = ({
         />
       ) : (
         <span aria-hidden="true">{getInitials(alt)}</span>
+      )}
+      {badge && !loading && (
+        <span aria-hidden="true" className={slots.badge()}>
+          {cloneElement(badge, {
+            className: twMerge(
+              'text-current',
+              badgeIcon.className,
+              badge.props.className
+            ),
+            size: badgeIcon.size
+          })}
+        </span>
       )}
     </div>
   )

@@ -8,6 +8,7 @@ import {
 } from 'react'
 import { RADIO_TOUCH_ROW, RADIO_TOUCH_ROW_LARGE } from './data'
 import { RadioSize, useRadioGroup } from './Radio.context'
+import { TYPOGRAPHY_VARIANTS } from '../Typography/data'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { tv } from '@church/ui/lib/tailwind-variants'
 
@@ -49,10 +50,10 @@ const radio = tv({
         label: 'text-size-75'
       },
       large: {
-        box: 'size-8',
-        control: 'size-7',
-        dot: 'size-3.5',
-        label: 'text-size-100 leading-8'
+        box: 'size-10',
+        control: 'size-9',
+        dot: 'size-4.5',
+        label: TYPOGRAPHY_VARIANTS.f1
       }
     },
     // why: a card draws the keyboard ring around the whole card (Lamb
@@ -75,7 +76,11 @@ const radio = tv({
         control:
           'border-red-67 checked:border-red-67 not-disabled:not-checked:group-hover:border-red-67'
       },
-      false: {}
+      // why: Figma Radio pressed (167:1944) is border/control, as the
+      // Checkbox; kept off `invalid` so an invalid radio stays red on press.
+      false: {
+        control: 'not-disabled:not-checked:group-active:border-control'
+      }
     },
     disabled: {
       true: {
@@ -95,7 +100,10 @@ const radio = tv({
       variant: 'card',
       checked: true,
       disabled: false,
-      class: { row: 'border-neutral-999 inset-ring inset-ring-neutral-999' }
+      invalid: false,
+      class: {
+        row: 'border-action-primary inset-ring inset-ring-action-primary'
+      }
     },
     {
       variant: 'card',
@@ -107,9 +115,17 @@ const radio = tv({
       checked: false,
       disabled: false,
       invalid: false,
-      class: { row: 'hover:border-neutral-33' }
+      // why: a pressed card is bg/selected with border/default (167:1944),
+      // not the hover neutral-33 outline.
+      class: { row: 'hover:border-neutral-33 active:border-default' }
     },
-    { variant: 'card', invalid: true, class: { row: 'border-red-67' } },
+    { variant: 'card', invalid: true, class: { row: 'border-danger-solid' } },
+    {
+      variant: 'card',
+      invalid: true,
+      checked: true,
+      class: { row: 'inset-ring inset-ring-danger-solid' }
+    },
     {
       variant: 'card',
       disabled: true,
@@ -166,7 +182,7 @@ export const Radio = forwardRef<ElementRef<'input'>, RadioProps>(
       checked: Boolean(isChecked),
       disabled: isDisabled,
       invalid: group?.invalid ?? false,
-      size: size ?? group?.size ?? 'medium',
+      size: size ?? group?.size ?? 'small',
       variant: group?.variant ?? 'default'
     })
     const describedBy =

@@ -1,5 +1,9 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { Icon } from '../Icon'
 import { Avatar } from './Avatar'
+import story from './Avatar.stories'
 
 describe('Avatar', () => {
   it('shows the initials when there is no image', () => {
@@ -40,18 +44,19 @@ describe('Avatar', () => {
     expect(screen.getByRole('img')).toHaveClass(...expected)
   })
 
-  it('sizes: defaults to small with the Lamb colours and an inset outline', () => {
+  it('A43 sizes: defaults to xSmall with the Figma colours and an inset outline', () => {
     render(<Avatar alt="Pessoa Fictícia" src="" />)
 
     expect(screen.getByRole('img')).toHaveClass(
-      'size-8',
+      'size-6',
       'rounded-full',
-      'bg-neutral-17',
-      'text-neutral-100',
-      'font-semibold',
+      'bg-subtle',
+      'text-neutral-50',
       'inset-ring',
-      'inset-ring-neutral-17'
+      'inset-ring-border-default'
     )
+    expect(screen.getByRole('img')).not.toHaveClass('bg-neutral-17')
+    expect(screen.getByRole('img')).not.toHaveClass('inset-ring-neutral-17')
   })
 
   it('sizes: forwards className and other attributes to the wrapper', () => {
@@ -66,7 +71,7 @@ describe('Avatar', () => {
     const wrapper = screen.getByTestId('avatar')
 
     expect(wrapper).toHaveAttribute('role', 'img')
-    expect(wrapper).toHaveClass('shrink-0', 'size-8')
+    expect(wrapper).toHaveClass('shrink-0', 'size-6')
   })
 
   it.each([
@@ -137,5 +142,110 @@ describe('Avatar', () => {
     )
 
     expect(screen.getByTestId('avatar').querySelector('img')).not.toBeNull()
+  })
+
+  // invariant: criteria 44, 53 and 54 of `.tasks/figma-audit-atoms.md`
+  // (Figma Avatar 47:342); tags A44, A53 and A54 are the checklist proofs.
+  it.each([
+    ['xSmall', ['text-size-25', 'font-medium']],
+    ['small', ['text-size-25', 'font-medium']],
+    ['medium', ['text-size-100', 'font-medium']],
+    ['large', ['text-size-200', 'font-semibold']],
+    ['xLarge', ['text-size-400', 'font-semibold']]
+  ] as const)('A44 %s initials use the Figma text style', (size, classes) => {
+    render(<Avatar alt="Pessoa Fictícia" size={size} src="" />)
+
+    expect(screen.getByRole('img')).toHaveClass(...classes)
+  })
+
+  it.each([
+    ['xSmall', 'size-4', 'text-icon-12!'],
+    ['small', 'size-4', 'text-icon-12!'],
+    ['medium', 'size-5', 'text-icon-14!'],
+    ['large', 'size-5', 'text-icon-14!'],
+    ['xLarge', 'size-6', 'text-icon-16!']
+  ] as const)(
+    'A53 the %s badge is a %s attention circle with a %s glyph',
+    (size, badgeSize, iconClass) => {
+      render(
+        <Avatar
+          alt="Pessoa Fictícia"
+          badge={<Icon name="cake" />}
+          size={size}
+          src=""
+        />
+      )
+      const glyph = screen.getByText('cake')
+      const badge = glyph.parentElement
+
+      expect(badge).toHaveClass(
+        badgeSize,
+        'rounded-full',
+        'bg-attention-subtle',
+        'text-attention',
+        'absolute',
+        '-right-0.5',
+        '-bottom-0.5'
+      )
+      expect(badge).toHaveAttribute('aria-hidden', 'true')
+      expect(glyph).toHaveClass(iconClass, 'text-current')
+      expect(
+        screen.getByRole('img', { name: 'Pessoa Fictícia' })
+      ).toBeInTheDocument()
+    }
+  )
+
+  it('A54 loading shows only the pulsing circle', () => {
+    render(
+      <Avatar
+        alt="Pessoa Fictícia"
+        badge={<Icon name="cake" />}
+        loading
+        src=""
+      />
+    )
+    const avatar = screen.getByRole('img')
+
+    expect(avatar).toHaveClass('bg-hover', 'animate-skeleton-pulse')
+    expect(avatar).toHaveAttribute('aria-busy', 'true')
+    expect(avatar).toBeEmptyDOMElement()
+  })
+
+  // invariant: criterion 99 - with no `size` the Avatar is Figma's Default,
+  // xSmall (24px), and every production consumer passes its own size.
+  it('A99 the default size is xSmall with its 16px badge', () => {
+    render(<Avatar alt="Pessoa Fictícia" badge={<Icon name="cake" />} src="" />)
+    const glyph = screen.getByText('cake')
+
+    expect(screen.getByRole('img')).toHaveClass(
+      'size-6',
+      'text-size-25',
+      'font-medium'
+    )
+    expect(screen.getByRole('img')).not.toHaveClass('size-8')
+    expect(glyph.parentElement).toHaveClass('size-4')
+    expect(glyph).toHaveClass('text-icon-12!')
+  })
+
+  it('A99 the story shows xSmall as the default', () => {
+    expect(story.args?.size).toBe('xSmall')
+    expect(story.argTypes?.size?.table?.defaultValue?.summary).toBe('xSmall')
+  })
+
+  it.each([
+    'packages/ui/src/components/molecules/AvatarContent/AvatarContent.tsx',
+    'packages/ui/src/components/organisms/SideMenu/components/ProfileButton.tsx',
+    'apps/backoffice/app/(panel)/people/MemberDrawer.tsx',
+    'packages/ui/src/components/atoms/Cell/Cell.tsx',
+    'packages/ui/src/components/atoms/AvatarGroup/AvatarGroup.tsx'
+  ])('A99 the production consumer %s passes a size', file => {
+    const source = fs.readFileSync(
+      path.resolve(__dirname, '../../../../../..', file),
+      'utf8'
+    )
+    const usages = source.match(/<Avatar\s[^>]*?\/>/g) ?? []
+
+    expect(usages.length).toBeGreaterThan(0)
+    usages.forEach(usage => expect(usage).toMatch(/\ssize=/))
   })
 })

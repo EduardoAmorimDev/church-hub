@@ -7,6 +7,10 @@ export default {
   title: 'atoms/Toggle',
   component: Toggle,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=47-346'
+    },
     docs: {
       description: {
         component:

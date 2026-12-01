@@ -310,7 +310,7 @@ describe('Page', () => {
       fullArt.viewBox
     )
     // invariant: IconButton ghost + neutral + medium (Lamb `low`/`md`).
-    expect(opener).toHaveClass('bg-neutral-alpha/10', 'text-action', 'size-12')
+    expect(opener).toHaveClass('bg-subtle', 'text-action', 'size-12')
     expect(opener).toHaveTextContent('menu')
     expect(opener).toHaveAttribute('aria-expanded', 'false')
     expect(container.innerHTML).not.toMatch(/(^|[\s"])lg:/)

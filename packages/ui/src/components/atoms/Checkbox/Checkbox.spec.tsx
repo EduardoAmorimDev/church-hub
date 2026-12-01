@@ -51,11 +51,11 @@ describe('Checkbox', () => {
 
   describe('sizes (FR-001, FR-004)', () => {
     it.each([
-      ['small', 'size-4', 'rounded-md', 'text-size-50'],
-      ['medium', 'size-6', 'rounded-lg', 'text-size-75'],
-      ['large', 'size-8', 'rounded-10', 'text-size-100']
+      ['small', 'size-4', 'rounded-sm', 'text-size-50'],
+      ['medium', 'size-5', 'rounded-md', 'text-size-75'],
+      ['large', 'size-9', 'rounded-md', 'text-size-100']
     ] as const)(
-      'size=%s renders a %s box with %s corners and %s label text',
+      'A09 size=%s renders a %s box with %s corners and %s label text',
       (size, boxClass, radiusClass, labelTextClass) => {
         render(<Checkbox label="Aceito os termos" size={size} />)
         const control = screen.getByRole('checkbox')
@@ -343,16 +343,11 @@ describe('Checkbox', () => {
     })
 
     it.each([
-      ['small', ['size-4', 'rounded-md'], 'text-icon-14!', ['text-size-50']],
-      ['medium', ['size-6', 'rounded-lg'], 'text-icon-20!', ['text-size-75']],
-      [
-        'large',
-        ['size-8', 'rounded-10'],
-        'text-icon-26!',
-        ['text-size-100', 'leading-8']
-      ]
+      ['small', ['size-4', 'rounded-sm'], 'text-icon-14!', ['text-size-50']],
+      ['medium', ['size-5', 'rounded-md'], 'text-icon-16!', ['text-size-75']],
+      ['large', ['size-9', 'rounded-md'], 'text-icon-28!', ['text-size-100']]
     ] as const)(
-      'states: %s box, radius, glyph and label',
+      'A10 states: %s box, radius, glyph and label',
       (size, boxClasses, glyphClass, labelClasses) => {
         render(<Checkbox checked label="Termos" size={size} />)
 
@@ -462,5 +457,310 @@ describe('Checkbox', () => {
 
       expect(control).not.toBeChecked()
     })
+  })
+})
+
+// invariant: criteria 9-14, 50-52 and 88 of `.tasks/figma-audit-atoms.md`
+// (Figma Checkbox 167:1943); the tags A09-A88 are the checklist proofs.
+describe('Checkbox (Figma 167:1943)', () => {
+  it('A11 an unchecked box turns bg-selected while pressed', () => {
+    render(<Checkbox label="Termos" />)
+
+    expect(screen.getByRole('checkbox')).toHaveClass(
+      'not-disabled:data-[state=unchecked]:group-active:bg-selected',
+      'not-disabled:data-[state=unchecked]:group-active:border-control'
+    )
+  })
+
+  it.each(['checked', 'indeterminate'] as const)(
+    'A12 a disabled %s box drops its border and keeps the disabled glyph',
+    form => {
+      render(
+        <Checkbox
+          checked={form === 'checked'}
+          disabled
+          indeterminate={form === 'indeterminate'}
+          label="Termos"
+        />
+      )
+
+      expect(screen.getByRole('checkbox')).toHaveClass(
+        'bg-disabled',
+        `data-[state=${form}]:border-transparent`
+      )
+      expect(
+        screen.getByText(form === 'checked' ? 'check' : 'remove')
+      ).toHaveClass('text-disabled')
+    }
+  )
+
+  it.each(['checked', 'indeterminate'] as const)(
+    'A13 an invalid %s box paints its glyph text-on-danger',
+    form => {
+      render(
+        <Checkbox
+          checked={form === 'checked'}
+          indeterminate={form === 'indeterminate'}
+          label="Termos"
+          state="error"
+        />
+      )
+
+      expect(
+        screen.getByText(form === 'checked' ? 'check' : 'remove')
+      ).toHaveClass('text-on-danger')
+    }
+  )
+
+  it.each([
+    ['small', 'min-h-11'],
+    ['medium', 'min-h-11'],
+    ['large', 'min-h-13']
+  ] as const)('A14 the %s row is at least %s tall', (size, height) => {
+    render(<Checkbox label="Termos" size={size} />)
+
+    expect(screen.getByText('Termos').closest('label')).toHaveClass(
+      height,
+      'gap-2'
+    )
+  })
+
+  it('A50 the rounded variant draws a circle', () => {
+    render(<Checkbox label="Pessoa Fictícia" variant="rounded" />)
+
+    expect(screen.getByRole('checkbox')).toHaveClass('rounded-full', 'size-4')
+  })
+
+  it('A51 the card variant wraps the option in a medium card', () => {
+    const { rerender } = render(
+      <Checkbox label="Participa do louvor" variant="card" />
+    )
+    const card = () => screen.getByText('Participa do louvor').closest('label')
+
+    expect(card()).toHaveClass(
+      'p-4',
+      'rounded-xl',
+      'border',
+      'border-default',
+      'bg-surface',
+      'hover:bg-hover',
+      'hover:border-neutral-33'
+    )
+    expect(screen.getByRole('checkbox')).toHaveClass('size-5')
+
+    rerender(<Checkbox checked label="Participa do louvor" variant="card" />)
+    expect(card()).toHaveClass(
+      'border-action-primary',
+      'inset-ring',
+      'inset-ring-action-primary',
+      'hover:bg-hover'
+    )
+    // invariant: hovering a checked card keeps its action/primary outline.
+    expect(card()?.className).not.toMatch(/hover:border-|hover:inset-ring/)
+
+    rerender(<Checkbox disabled label="Participa do louvor" variant="card" />)
+    expect(card()).toHaveClass('bg-hover', 'border-default')
+
+    rerender(
+      <Checkbox
+        checked
+        label="Participa do louvor"
+        state="error"
+        variant="card"
+      />
+    )
+    expect(card()).toHaveClass('border-danger-solid', 'inset-ring-danger-solid')
+
+    rerender(
+      <Checkbox label="Participa do louvor" state="error" variant="card" />
+    )
+    expect(card()).toHaveClass('border-danger-solid')
+    expect(card()).not.toHaveClass('inset-ring-danger-solid')
+  })
+
+  // invariant: criterion 92 - a pressed unchecked card is bg/selected with a
+  // border/default outline, not the hover neutral-33 (Figma 167:1943).
+  it.each(['default', 'success'] as const)(
+    'A92 a pressed unchecked %s card turns bg-selected with border-default',
+    state => {
+      render(<Checkbox label="Opção fictícia" state={state} variant="card" />)
+
+      expect(screen.getByText('Opção fictícia').closest('label')).toHaveClass(
+        'active:bg-selected',
+        'active:border-default'
+      )
+    }
+  )
+
+  it('A92 checked, error and disabled cards do not take the pressed outline', () => {
+    const card = () => screen.getByText('Opção fictícia').closest('label')
+    const { rerender } = render(
+      <Checkbox checked label="Opção fictícia" variant="card" />
+    )
+
+    expect(card()).not.toHaveClass('active:border-default')
+
+    rerender(<Checkbox label="Opção fictícia" state="error" variant="card" />)
+    expect(card()).not.toHaveClass('active:border-default')
+
+    rerender(<Checkbox disabled label="Opção fictícia" variant="card" />)
+    expect(card()).not.toHaveClass('active:border-default')
+    expect(card()).not.toHaveClass('active:bg-selected')
+  })
+
+  it('A51 clicking anywhere on the card toggles it', async () => {
+    const user = userEvent.setup()
+    render(<ControlledCheckbox label="Participa do louvor" variant="card" />)
+
+    await user.click(screen.getByText('Participa do louvor'))
+
+    expect(screen.getByRole('checkbox')).toBeChecked()
+  })
+
+  it('A52 the description sits under the label and describes the input', () => {
+    const { rerender } = render(
+      <Checkbox description="Texto de apoio da opção" label="Opção" />
+    )
+    const description = screen.getByText('Texto de apoio da opção')
+
+    expect(description).toHaveClass('text-secondary')
+    expect(description.parentElement).toHaveClass('flex-col', 'gap-0.5')
+    expect(screen.getByRole('checkbox')).toHaveAccessibleDescription(
+      'Texto de apoio da opção'
+    )
+
+    rerender(
+      <Checkbox description="Texto de apoio da opção" disabled label="Opção" />
+    )
+    expect(screen.getByText('Texto de apoio da opção')).toHaveClass(
+      'text-disabled'
+    )
+  })
+
+  it('A88 defaults to the small size', () => {
+    render(<Checkbox label="Termos" />)
+
+    expect(screen.getByRole('checkbox')).toHaveClass('size-4', 'rounded-sm')
+  })
+
+  // invariant: criterion 98 - with a description and no label the row is
+  // still a <label>, so a click anywhere on the row or card toggles.
+  it.each(['default', 'card'] as const)(
+    'A98 a %s checkbox with only a description toggles from its text',
+    async variant => {
+      const user = userEvent.setup()
+      render(
+        <Checkbox
+          aria-label="Opção fictícia"
+          description="Descrição fictícia"
+          variant={variant}
+        />
+      )
+      const row = screen.getByText('Descrição fictícia').closest('label')
+
+      expect(row).not.toBeNull()
+      expect(row).toContainElement(screen.getByRole('checkbox'))
+      expect(screen.getByRole('checkbox')).toHaveAccessibleDescription(
+        'Descrição fictícia'
+      )
+
+      await user.click(screen.getByText('Descrição fictícia'))
+      expect(screen.getByRole('checkbox')).toBeChecked()
+    }
+  )
+
+  it('A98 clicking the card itself toggles a description-only card', async () => {
+    const user = userEvent.setup()
+    render(
+      <Checkbox
+        aria-label="Opção fictícia"
+        description="Descrição fictícia"
+        variant="card"
+      />
+    )
+    const card = screen.getByText('Descrição fictícia').closest('label')
+
+    expect(card).toHaveClass('p-4', 'rounded-xl')
+    if (!card) throw new Error('the card is not a label')
+    await user.click(card)
+    expect(screen.getByRole('checkbox')).toBeChecked()
+    await user.click(card)
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
+  })
+
+  // invariant: criterion 102 - the large label is Figma Functional/Large
+  // 18/28 (`f1`, node 14289:825), not the 18/32 of the old artifact.
+  it('A102 the large label uses the f1 text style', () => {
+    render(<Checkbox label="Termos" size="large" />)
+
+    expect(screen.getByText('Termos')).toHaveClass(
+      'font-sans',
+      'font-medium',
+      'text-size-100'
+    )
+    expect(screen.getByText('Termos')).not.toHaveClass('leading-8')
+  })
+
+  // invariant: criterion 104 - the card description is Body/Small Long
+  // 14/20 (node 14289:1066), as the Radio card; the default row keeps 14/16.
+  it('A104 a card description is 14/20 and a default one is not', () => {
+    const { rerender } = render(
+      <Checkbox
+        description="Descrição fictícia"
+        label="Opção fictícia"
+        variant="card"
+      />
+    )
+
+    expect(screen.getByText('Descrição fictícia')).toHaveClass(
+      'text-size-50',
+      'font-normal',
+      'leading-5'
+    )
+
+    rerender(
+      <Checkbox description="Descrição fictícia" label="Opção fictícia" />
+    )
+    expect(screen.getByText('Descrição fictícia')).not.toHaveClass('leading-5')
+  })
+
+  // invariant: criterion 105 - the visible box sits centred in a larger
+  // area (Figma 20 in 24, 36 in 40); small keeps its 16px area.
+  it.each([
+    ['medium', 'default', 'size-6', 'size-5'],
+    ['small', 'card', 'size-6', 'size-5'],
+    ['large', 'default', 'size-10', 'size-9']
+  ] as const)(
+    'A105 a %s %s box is a centred %s area around a %s box',
+    (size, variant, area, box) => {
+      render(
+        <Checkbox
+          checked
+          label="Opção fictícia"
+          size={size}
+          variant={variant}
+        />
+      )
+      const control = screen.getByRole('checkbox')
+      const glyph = screen.getByText('check')
+
+      expect(control).toHaveClass(box)
+      expect(control.parentElement).toHaveClass(
+        area,
+        'items-center',
+        'justify-center'
+      )
+      expect(glyph).toHaveClass('left-1/2', '-translate-1/2')
+      expect(glyph).not.toHaveClass('left-0')
+    }
+  )
+
+  it('A105 a small box keeps its 16px area', () => {
+    render(<Checkbox checked label="Opção fictícia" size="small" />)
+    const area = screen.getByRole('checkbox').parentElement
+
+    expect(area).not.toHaveClass('size-6')
+    expect(area).not.toHaveClass('size-10')
+    expect(screen.getByRole('checkbox')).toHaveClass('size-4')
   })
 })

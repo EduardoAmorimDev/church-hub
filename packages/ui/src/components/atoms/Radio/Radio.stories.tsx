@@ -6,6 +6,10 @@ export default {
   title: 'atoms/Radio',
   component: Radio,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=167-1944'
+    },
     docs: {
       description: {
         component:

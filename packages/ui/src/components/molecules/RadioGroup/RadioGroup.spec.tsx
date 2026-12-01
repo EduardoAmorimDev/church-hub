@@ -60,7 +60,7 @@ describe('RadioGroup', () => {
     optionsOf().forEach(radio => {
       expect(radio).toHaveAttribute('name', 'tipo')
       expect(radio).toBeDisabled()
-      expect(radio).toHaveClass('size-7')
+      expect(radio).toHaveClass('size-9')
     })
     expect(screen.getByRole('radio', { name: 'Voltou' })).toBeChecked()
     expect(
@@ -241,17 +241,21 @@ describe('RadioGroup', () => {
     )
   })
 
-  it('platform tokens F44: the checked card keeps its neutral border', () => {
+  // invariant: criterion 16 of `.tasks/figma-audit-atoms.md` moves the
+  // checked card to action/primary (Figma Radio card, 167:1944).
+  it('A16 platform tokens F44: the checked card follows action/primary', () => {
     render(<Visitors value="primeira" variant="card" />)
     const radio = screen.getByRole('radio', { name: /^Primeira vez/ })
     const card = rowOf(radio)
 
     expect(radio).toHaveClass('checked:border-action-primary')
-    expect(card).toHaveClass('border-neutral-999', 'inset-ring-neutral-999')
-    expect(card).not.toHaveClass(
+    expect(card).toHaveClass(
       'border-action-primary',
+      'inset-ring',
       'inset-ring-action-primary'
     )
+    expect(card).not.toHaveClass('border-neutral-999')
+    expect(card).not.toHaveClass('inset-ring-neutral-999')
   })
 
   it('card states (C37)', () => {
@@ -262,17 +266,46 @@ describe('RadioGroup', () => {
     const idleRow = rowOf(screen.getByRole('radio', { name: 'Voltou' }))
 
     expect(checkedRow).toHaveClass(
-      'border-neutral-999',
+      'border-action-primary',
       'inset-ring',
-      'inset-ring-neutral-999'
+      'inset-ring-action-primary'
     )
     expect(checkedRow).not.toHaveClass('border-default')
-    expect(idleRow).not.toHaveClass('inset-ring', 'border-neutral-999')
+    expect(idleRow).not.toHaveClass('inset-ring')
+    expect(idleRow).not.toHaveClass('border-action-primary')
     ;[checkedRow, idleRow].forEach(row =>
       expect(row).toHaveClass('hover:bg-hover', 'active:bg-selected')
     )
     expect(idleRow).toHaveClass('hover:border-neutral-33')
     expect(checkedRow).not.toHaveClass('hover:border-neutral-33')
+  })
+
+  // invariant: criterion 92 - a pressed unchecked card is bg/selected with a
+  // border/default outline, not the hover neutral-33 (Figma Radio 167:1944).
+  it('A92 a pressed unchecked card turns bg-selected with border-default', () => {
+    render(<Visitors value="primeira" variant="card" />)
+    const idleRow = rowOf(screen.getByRole('radio', { name: 'Voltou' }))
+    const checkedRow = rowOf(
+      screen.getByRole('radio', { name: /^Primeira vez/ })
+    )
+
+    expect(idleRow).toHaveClass('active:bg-selected', 'active:border-default')
+    expect(checkedRow).not.toHaveClass('active:border-default')
+  })
+
+  it('A92 invalid and disabled cards do not take the pressed outline', () => {
+    const { unmount } = render(<Visitors error="Responda." variant="card" />)
+
+    optionsOf().forEach(radio =>
+      expect(rowOf(radio)).not.toHaveClass('active:border-default')
+    )
+    unmount()
+
+    render(<Visitors disabled variant="card" />)
+    optionsOf().forEach(radio => {
+      expect(rowOf(radio)).not.toHaveClass('active:border-default')
+      expect(rowOf(radio)).not.toHaveClass('active:bg-selected')
+    })
   })
 
   it('card focus ring (C38)', async () => {
@@ -295,14 +328,24 @@ describe('RadioGroup', () => {
     expect(rowOf(optionsOf()[0])?.className).not.toMatch(/has-focus-visible/)
   })
 
-  it('card error and disabled (C39)', () => {
+  it('A17 card error and disabled (C39)', () => {
     const { unmount } = render(
       <Visitors error="Responda." value="primeira" variant="card" />
     )
 
     optionsOf().forEach(radio =>
-      expect(rowOf(radio)).toHaveClass('border-red-67')
+      expect(rowOf(radio)).toHaveClass('border-danger-solid')
     )
+    // invariant: criterion 17 - the checked invalid card is 2px danger.
+    expect(
+      rowOf(screen.getByRole('radio', { name: /^Primeira vez/ }))
+    ).toHaveClass('inset-ring', 'inset-ring-danger-solid')
+    expect(
+      rowOf(screen.getByRole('radio', { name: 'Voltou' }))
+    ).not.toHaveClass('inset-ring-danger-solid')
+    expect(
+      rowOf(screen.getByRole('radio', { name: 'Voltou' }))
+    ).not.toHaveClass('inset-ring-action-primary')
     unmount()
 
     render(
@@ -314,12 +357,10 @@ describe('RadioGroup', () => {
     const disabledRow = rowOf(screen.getByRole('radio', { name: 'Voltou' }))
 
     expect(disabledRow).toHaveClass('bg-hover', 'border-default')
-    expect(disabledRow).not.toHaveClass(
-      'bg-surface',
-      'inset-ring',
-      'border-neutral-999',
-      'hover:bg-hover'
-    )
+    expect(disabledRow).not.toHaveClass('bg-surface')
+    expect(disabledRow).not.toHaveClass('inset-ring')
+    expect(disabledRow).not.toHaveClass('border-neutral-999')
+    expect(disabledRow).not.toHaveClass('hover:bg-hover')
   })
 
   it('card grid (C40)', () => {
@@ -346,7 +387,7 @@ describe('RadioGroup', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('density classes (C42)', () => {
+  it('A18 density classes (C42)', () => {
     const { unmount } = render(
       <RadioGroup legend="Tipo de visitante">
         <Radio label="Primeira vez" value="primeira" />
@@ -360,19 +401,8 @@ describe('RadioGroup', () => {
       'panel:not-in-data-[viewport=mobile]:gap-y-3',
       'in-data-[viewport=desktop]:gap-y-3'
     )
-    expect(rowOf(medium)).toHaveClass(
-      'min-h-11',
-      'py-2.5',
-      'panel:not-in-data-[viewport=mobile]:min-h-0',
-      'panel:not-in-data-[viewport=mobile]:py-0',
-      'in-data-[viewport=desktop]:min-h-0',
-      'in-data-[viewport=desktop]:py-0'
-    )
-    expect(rowOf(large)).toHaveClass(
-      'min-h-11',
-      'py-1.5',
-      'panel:not-in-data-[viewport=mobile]:py-0'
-    )
+    expect(rowOf(medium)).toHaveClass('min-h-11', 'py-2.5')
+    expect(rowOf(large)).toHaveClass('min-h-13', 'py-1.5')
     expect(rowOf(large)).not.toHaveClass('py-2.5')
     unmount()
 
@@ -380,9 +410,22 @@ describe('RadioGroup', () => {
     expect(optionsBoxOf()).toHaveClass('gap-2')
     expect(optionsBoxOf()?.className).not.toMatch(/panel:|data-\[viewport/)
     optionsOf().forEach(radio => {
-      expect(rowOf(radio)).not.toHaveClass('min-h-11', 'py-2.5')
+      expect(rowOf(radio)).not.toHaveClass('min-h-11')
+      expect(rowOf(radio)).not.toHaveClass('py-2.5')
       expect(rowOf(radio)?.className).not.toMatch(/panel:|data-\[viewport/)
     })
     expect(within(groupOf()).getAllByRole('radio')).toHaveLength(3)
+  })
+})
+
+describe('RadioGroup defaults (Figma 167:1944)', () => {
+  it('A88 options default to the small size', () => {
+    render(
+      <RadioGroup legend="Frequência">
+        <Radio label="Semanal" value="semanal" />
+      </RadioGroup>
+    )
+
+    expect(screen.getByRole('radio', { name: 'Semanal' })).toHaveClass('size-4')
   })
 })

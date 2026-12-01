@@ -1,55 +1,47 @@
 'use client'
 
 import { ReactNode, useId, useState } from 'react'
-import { Icon } from '../Icon'
 import { Spinner } from '../Spinner'
-import { TOGGLE_TOUCH_ROW } from './data'
+import { TYPOGRAPHY_VARIANTS } from '../Typography/data'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { tv, VariantProps } from '@church/ui/lib/tailwind-variants'
 
-// why: Lamb glyphs sit 2px inside the thumb; 14 has no named `Icon` size, so
-// the medium thumb overrides the xSmall glyph with the icon token.
-const GLYPH_BY_SIZE = {
-  small: { size: 'xSmall', className: '' },
-  medium: { size: 'xSmall', className: 'text-icon-14!' },
-  large: { size: 'medium', className: '' }
-} as const
-
-// invariant: the thumb sits 2px inside the 2px border; "on" slides it to 2px
-// from the right edge (track - thumb - 8px) and pressing widens it by 4px.
+// invariant: Figma Toggle (47:346): a borderless track with the thumb 2px
+// inside it; "on" slides the thumb to 2px from the right edge (track - thumb
+// - 4px). The thumb keeps its size while pressed and carries no glyph.
 const toggle = tv({
   slots: {
-    row: ['inline-flex items-center gap-3 text-primary', TOGGLE_TOUCH_ROW],
+    row: 'inline-flex items-center gap-2 text-primary',
     track: [
-      'relative m-0 shrink-0 cursor-pointer rounded-full border-2 p-0',
-      'transition-[background-color,border-color] duration-200 ease-out',
+      'relative m-0 shrink-0 cursor-pointer rounded-full p-0',
+      'transition-[background-color] duration-200 ease-out',
       'after:absolute after:top-1/2 after:left-1/2 after:h-11 after:-translate-1/2'
     ],
     thumb: [
       'pointer-events-none absolute top-0.5 left-0.5 inline-flex items-center justify-center rounded-full',
-      'transition-[translate,width,background-color] duration-200 ease-out'
+      'transition-[translate,background-color] duration-200 ease-out'
     ],
     text: 'flex min-w-0 flex-col gap-0.5',
-    label: 'cursor-pointer font-medium',
+    label: 'cursor-pointer font-normal',
     description: 'text-size-50 font-normal text-secondary',
     stateText: 'min-w-16 self-center text-size-50 font-medium text-secondary'
   },
   variants: {
     size: {
       small: {
-        track: 'h-5 w-8 after:w-11',
-        thumb: 'size-3 group-active/track:w-4',
-        label: 'text-size-50 leading-5'
+        track: 'h-4.5 w-8 after:w-11',
+        thumb: 'size-3.5',
+        label: 'text-size-50'
       },
       medium: {
         track: 'h-6 w-10 after:w-11',
-        thumb: 'size-4 group-active/track:w-5',
+        thumb: 'size-5',
         label: 'text-size-75'
       },
       large: {
         track: 'h-8 w-13 after:w-13',
-        thumb: 'size-6 group-active/track:w-7',
-        label: 'text-size-100 leading-8'
+        thumb: 'size-7',
+        label: TYPOGRAPHY_VARIANTS.f1
       }
     },
     color: {
@@ -57,10 +49,10 @@ const toggle = tv({
       accent: {}
     },
     on: {
-      true: { thumb: 'bg-neutral-00' },
+      true: { thumb: 'bg-current text-on-primary' },
       false: {
-        track: 'border-control bg-surface',
-        thumb: 'translate-x-0 bg-neutral-67'
+        track: 'bg-neutral-alpha/20',
+        thumb: 'translate-x-0 bg-surface shadow-elevation-low-bottom-24'
       }
     },
     labelPosition: {
@@ -68,62 +60,49 @@ const toggle = tv({
       left: { row: 'flex w-full justify-between' }
     },
     busy: {
-      true: { track: 'cursor-progress', thumb: 'text-primary' }
+      true: { track: 'cursor-progress' }
     },
     disabled: {
       true: {
-        track: 'cursor-not-allowed border-neutral-33 bg-disabled',
-        thumb: 'bg-neutral-33 text-disabled',
+        track: 'cursor-not-allowed bg-disabled',
+        thumb: 'bg-surface text-disabled shadow-none',
         label: 'cursor-not-allowed text-disabled',
         description: 'text-disabled'
       }
     }
   },
   compoundVariants: [
-    {
-      on: true,
-      size: 'small',
-      class: { thumb: 'translate-x-3 group-active/track:translate-x-2' }
-    },
-    {
-      on: true,
-      size: 'medium',
-      class: { thumb: 'translate-x-4 group-active/track:translate-x-3' }
-    },
-    {
-      on: true,
-      size: 'large',
-      class: { thumb: 'translate-x-5 group-active/track:translate-x-4' }
-    },
+    { on: true, size: 'small', class: { thumb: 'translate-x-3.5' } },
+    { on: true, size: 'medium', class: { thumb: 'translate-x-4' } },
+    { on: true, size: 'large', class: { thumb: 'translate-x-5' } },
     {
       on: true,
       color: 'neutral',
+      disabled: false,
       class: {
-        track:
-          'border-neutral-999 bg-action-primary not-disabled:hover:border-neutral-100 not-disabled:hover:bg-neutral-100',
-        thumb: 'text-neutral-999'
+        track: [
+          'bg-action-primary',
+          'not-disabled:hover:bg-action-primary-hover not-disabled:active:bg-action-primary-pressed'
+        ]
       }
     },
     {
       on: true,
       color: 'accent',
+      disabled: false,
       class: {
-        track:
-          'border-blue-67 bg-accent-solid not-disabled:hover:border-blue-83 not-disabled:hover:bg-blue-83',
-        thumb: 'text-accent'
+        track: [
+          'bg-accent-solid',
+          'not-disabled:hover:bg-accent-solid-hover not-disabled:active:bg-accent-solid-pressed'
+        ],
+        thumb: 'text-on-accent'
       }
     },
     {
       on: false,
       disabled: false,
-      class: { track: 'hover:border-neutral-83 hover:bg-hover' }
-    },
-    {
-      on: true,
-      disabled: true,
       class: {
-        track: 'border-neutral-33 bg-disabled',
-        thumb: 'bg-neutral-50 text-neutral-17'
+        track: 'hover:bg-subtle-hover active:bg-selected'
       }
     }
   ],
@@ -131,7 +110,7 @@ const toggle = tv({
     color: 'neutral',
     disabled: false,
     labelPosition: 'right',
-    size: 'medium'
+    size: 'small'
   }
 })
 
@@ -169,7 +148,7 @@ export const Toggle = ({
   loading = false,
   onCheckedChange,
   showStateText = false,
-  size = 'medium'
+  size = 'small'
 }: ToggleProps) => {
   const generatedId = useId()
   const switchId = id ?? generatedId
@@ -180,7 +159,6 @@ export const Toggle = ({
   const isOn = checked ?? uncontrolledOn
   const busy = loading || pending
   const slots = toggle({ busy, color, disabled, labelPosition, on: isOn, size })
-  const glyph = GLYPH_BY_SIZE[size]
 
   const commit = (next: boolean) => {
     if (checked === undefined) setUncontrolledOn(next)
@@ -234,25 +212,18 @@ export const Toggle = ({
         type="button"
       >
         <span className={slots.thumb()}>
-          {busy ? (
+          {busy && (
             <Spinner
-              className={
+              aria-hidden
+              className={twMerge(
+                'text-primary',
                 size === 'small'
-                  ? 'size-2'
+                  ? 'size-2.5'
                   : size === 'medium'
-                    ? 'size-3'
+                    ? 'size-3.5'
                     : 'size-5'
-              }
+              )}
             />
-          ) : (
-            isOn && (
-              <Icon
-                className={twMerge('text-current', glyph.className)}
-                name="check"
-                size={glyph.size}
-                weight={700}
-              />
-            )
           )}
         </span>
       </button>

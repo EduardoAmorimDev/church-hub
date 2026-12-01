@@ -34,35 +34,26 @@ describe('Toggle', () => {
     expect(control).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('medium size (C33)', () => {
+  // invariant: criteria 30-37, 42 and 88 of `.tasks/figma-audit-atoms.md`
+  // (Figma Toggle 47:346); tags A30-A88 are the checklist proofs.
+  it('A30 A36 A88 small size by default (C33)', () => {
     render(<Toggle label="Lembrete" />)
 
-    expect(switchOf()).toHaveClass(
-      'w-10',
-      'h-6',
-      'border-2',
-      'border-control',
-      'bg-surface',
-      'rounded-full'
-    )
-    expect(thumbOf()).toHaveClass(
-      'size-4',
-      'top-0.5',
-      'left-0.5',
-      'bg-neutral-67'
-    )
+    expect(switchOf()).toHaveClass('w-8', 'h-4.5', 'rounded-full')
+    expect(switchOf().className).not.toMatch(/(^|\s)border/)
+    expect(thumbOf()).toHaveClass('size-3.5', 'top-0.5', 'left-0.5')
     expect(screen.getByText('Lembrete')).toHaveClass(
-      'text-size-75',
-      'font-medium'
+      'text-size-50',
+      'font-normal'
     )
-    expect(rowOf()).toHaveClass('gap-3')
+    expect(rowOf()).toHaveClass('gap-2')
   })
 
   it.each([
-    ['small', ['w-8', 'h-5'], 'size-3', ['text-size-50', 'leading-5']],
-    ['large', ['w-13', 'h-8'], 'size-6', ['text-size-100', 'leading-8']]
+    ['medium', ['w-10', 'h-6'], 'size-5', ['text-size-75', 'font-normal']],
+    ['large', ['w-13', 'h-8'], 'size-7', ['text-size-100', 'font-medium']]
   ] as const)(
-    'small and large sizes (C34): %s',
+    'A30 A36 medium and large sizes (C34): %s',
     (size, track, thumb, labelClasses) => {
       render(<Toggle label="Lembrete" size={size} />)
 
@@ -72,25 +63,47 @@ describe('Toggle', () => {
     }
   )
 
+  it('A31 off track and thumb', () => {
+    render(<Toggle label="Lembrete" />)
+
+    expect(switchOf()).toHaveClass(
+      'bg-neutral-alpha/20',
+      'hover:bg-subtle-hover',
+      'active:bg-selected'
+    )
+    expect(thumbOf()).toHaveClass(
+      'bg-surface',
+      'shadow-elevation-low-bottom-24'
+    )
+  })
+
   it.each([
-    ['small', 'translate-x-3'],
+    ['small', 'translate-x-3.5'],
     ['medium', 'translate-x-4'],
     ['large', 'translate-x-5']
-  ] as const)('on state (C35): %s', (size, shift) => {
+  ] as const)('A32 A35 on state (C35): %s', (size, shift) => {
     render(<Toggle defaultChecked label="Lembrete" size={size} />)
 
     expect(switchOf()).toHaveAttribute('aria-checked', 'true')
-    expect(switchOf()).toHaveClass('bg-action-primary', 'border-neutral-999')
-    expect(thumbOf()).toHaveClass('bg-neutral-00', 'text-neutral-999', shift)
-    expect(screen.getByText('check')).toBeInTheDocument()
+    expect(switchOf()).toHaveClass(
+      'bg-action-primary',
+      'not-disabled:hover:bg-action-primary-hover',
+      'not-disabled:active:bg-action-primary-pressed'
+    )
+    expect(switchOf().className).not.toMatch(/neutral-999|neutral-100/)
+    expect(thumbOf()).toHaveClass('bg-current', 'text-on-primary', shift)
+    expect(thumbOf()).not.toHaveClass('shadow-elevation-low-bottom-24')
+    expect(thumbOf()).toBeEmptyDOMElement()
   })
 
   it('accent on state (C36)', () => {
     render(<Toggle color="accent" defaultChecked label="Lembrete" />)
 
-    expect(switchOf()).toHaveClass('bg-accent-solid', 'border-blue-67')
-    expect(thumbOf()).toHaveClass('bg-neutral-00', 'text-accent')
-    expect(screen.getByText('check')).toBeInTheDocument()
+    expect(switchOf()).toHaveClass(
+      'bg-accent-solid',
+      'not-disabled:hover:bg-accent-solid-hover'
+    )
+    expect(thumbOf()).toHaveClass('bg-current', 'text-on-accent')
   })
 
   it('toggles by click, Space and Enter (C37)', async () => {
@@ -133,22 +146,12 @@ describe('Toggle', () => {
     expect(switchOf()).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('hover and pressed (C38)', () => {
+  it('A34 pressing keeps the thumb size (C38)', () => {
     const { rerender } = render(<Toggle label="Lembrete" />)
-    expect(switchOf()).toHaveClass('hover:border-neutral-83', 'hover:bg-hover')
-    expect(thumbOf()).toHaveClass('group-active/track:w-5')
+    expect(thumbOf()?.className).not.toMatch(/active/)
 
     rerender(<Toggle checked label="Lembrete" />)
-    expect(switchOf()).toHaveClass(
-      'not-disabled:hover:border-neutral-100',
-      'not-disabled:hover:bg-neutral-100'
-    )
-
-    rerender(<Toggle checked color="accent" label="Lembrete" />)
-    expect(switchOf()).toHaveClass(
-      'not-disabled:hover:border-blue-83',
-      'not-disabled:hover:bg-blue-83'
-    )
+    expect(thumbOf()?.className).not.toMatch(/active/)
   })
 
   it('description (C39)', () => {
@@ -205,20 +208,16 @@ describe('Toggle', () => {
     ['small', 'after:w-11'],
     ['medium', 'after:w-11'],
     ['large', 'after:w-13']
-  ] as const)('44px hit area (C42): %s', (size, width) => {
+  ] as const)('A37 44px hit area (C42): %s', (size, width) => {
     render(<Toggle label="Lembrete" size={size} />)
 
     expect(switchOf()).toHaveClass('after:absolute', 'after:h-11', width)
-    // invariant: the track's touch area is always on; the 44px row is App
-    // density only (lote 2, criterion 44), compiled in styles.spec (C44).
-    expect(rowOf()).toHaveClass(
-      'min-h-11',
-      'panel:not-in-data-[viewport=mobile]:min-h-0',
-      'in-data-[viewport=desktop]:min-h-0'
-    )
+    // invariant: criterion 37 - the row is as tall as the track (Figma
+    // Toggle rows are 18/24px); only the track keeps the 44px touch area.
+    expect(rowOf()?.className).not.toMatch(/min-h-/)
   })
 
-  it('disabled (C43)', async () => {
+  it('A33 disabled (C43)', async () => {
     const user = userEvent.setup()
     const onCheckedChange = jest.fn()
     const { rerender } = render(
@@ -231,12 +230,8 @@ describe('Toggle', () => {
     )
 
     expect(switchOf()).toBeDisabled()
-    expect(switchOf()).toHaveClass(
-      'border-neutral-33',
-      'bg-disabled',
-      'cursor-not-allowed'
-    )
-    expect(thumbOf()).toHaveClass('bg-neutral-33')
+    expect(switchOf()).toHaveClass('bg-disabled', 'cursor-not-allowed')
+    expect(thumbOf()).toHaveClass('bg-surface', 'shadow-none')
     expect(screen.getByText('Lembrete')).toHaveClass('text-disabled')
     expect(screen.getByText('Ajuda')).toHaveClass('text-disabled')
 
@@ -249,7 +244,9 @@ describe('Toggle', () => {
     expect(onCheckedChange).not.toHaveBeenCalled()
 
     rerender(<Toggle checked disabled label="Lembrete" />)
-    expect(thumbOf()).toHaveClass('bg-neutral-50')
+    expect(switchOf()).toHaveClass('bg-disabled')
+    expect(switchOf()).not.toHaveClass('bg-action-primary')
+    expect(thumbOf()).toHaveClass('bg-surface')
   })
 
   it('pending promise keeps the previous state (C44)', async () => {
@@ -323,5 +320,28 @@ describe('Toggle', () => {
     await user.keyboard(' ')
     await user.keyboard('{Enter}')
     expect(onCheckedChange).not.toHaveBeenCalled()
+  })
+
+  it('A42 the busy thumb spinner stays silent beside the status text', () => {
+    render(<Toggle label="Lembrete" loading />)
+    const spinner = thumbOf()?.querySelector('[data-spinner]')
+
+    expect(spinner).toHaveAttribute('aria-hidden', 'true')
+    expect(spinner).not.toHaveAttribute('role')
+    expect(screen.getAllByRole('status')).toHaveLength(1)
+  })
+
+  // invariant: criterion 102 - the code-only large Toggle follows the
+  // Checkbox and Radio large label, `f1` (user decision, cycle 4).
+  it('A102 the large label uses the f1 text style', () => {
+    render(<Toggle label="Lembrete" size="large" />)
+
+    expect(screen.getByText('Lembrete')).toHaveClass(
+      'font-sans',
+      'font-medium',
+      'text-size-100'
+    )
+    expect(screen.getByText('Lembrete')).not.toHaveClass('leading-8')
+    expect(screen.getByText('Lembrete')).not.toHaveClass('font-normal')
   })
 })

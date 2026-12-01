@@ -1,7 +1,6 @@
-// invariant: Lamb's 44px touch target applies in App density only. The base
-// classes are App; `panel:` (960px) and an ancestor `[data-viewport]` switch
-// to Painel, the Stack `auto` pattern. Literal so Tailwind sees every class.
-export const RADIO_TOUCH_ROW =
-  'min-h-11 py-2.5 panel:not-in-data-[viewport=mobile]:min-h-0 panel:not-in-data-[viewport=mobile]:py-0 in-data-[viewport=desktop]:min-h-0 in-data-[viewport=desktop]:py-0'
+// invariant: Figma Radio rows are 44px (Small, Medium) and 52px (Large) on
+// both platforms (167:1944: p10 and p6 around the label); the old App-only
+// density switch is gone. Literal so Tailwind sees every class.
+export const RADIO_TOUCH_ROW = 'min-h-11 py-2.5'
 
-export const RADIO_TOUCH_ROW_LARGE = 'py-1.5'
+export const RADIO_TOUCH_ROW_LARGE = 'min-h-13 py-1.5'

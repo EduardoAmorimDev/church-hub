@@ -155,7 +155,7 @@ describe('MenuDrawer', () => {
       fullArt.viewBox
     )
     // invariant: IconButton ghost + neutral + medium (Lamb `low`/`md`).
-    expect(close).toHaveClass('bg-neutral-alpha/10', 'text-action', 'size-12')
+    expect(close).toHaveClass('bg-subtle', 'text-action', 'size-12')
     expect(close).toHaveAttribute('type', 'button')
     expect(close).toHaveTextContent('close')
   })

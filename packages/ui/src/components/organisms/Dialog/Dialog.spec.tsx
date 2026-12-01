@@ -190,7 +190,7 @@ describe('Dialog', () => {
     expect(close).toHaveClass(
       'bg-transparent',
       'text-action',
-      'size-8',
+      'size-10',
       'self-start'
     )
     expect(close).toHaveTextContent('close')
@@ -303,7 +303,7 @@ describe('Dialog', () => {
       ...panel('pt-4', 'px-6', 'pb-6', 'flex-row')
     )
     expect(Array.from(footer?.children ?? [])).toEqual([secondary, primary])
-    expect(secondary).toHaveClass('bg-neutral-alpha/10', 'text-action', 'h-12')
+    expect(secondary).toHaveClass('bg-subtle', 'text-action', 'h-12')
     expect(primary).toHaveClass('bg-action-primary', 'text-on-primary', 'h-12')
     expect(primary.firstElementChild).toHaveTextContent('send')
 
@@ -401,7 +401,7 @@ describe('Dialog', () => {
     expect(onClose).toHaveBeenCalledTimes(3)
   })
 
-  it('loading locks the dialog (C16)', async () => {
+  it('A42 loading locks the dialog (C16)', async () => {
     const user = userEvent.setup()
     const onClose = jest.fn()
     const { rerender } = renderDialog({
@@ -418,6 +418,11 @@ describe('Dialog', () => {
     expect(footer).toHaveAttribute('inert')
     expect(footer).toHaveClass('opacity-80')
     expect(primary.querySelector('[data-spinner]')).not.toBe(null)
+    // invariant: criterion 42 - the busy dialog already announces the wait.
+    expect(primary.querySelector('[data-spinner]')).toHaveAttribute(
+      'aria-hidden',
+      'true'
+    )
     expect(primary).not.toHaveTextContent('send')
     expect(buttonOf('Fechar')).toBeDisabled()
     expect(screen.getByRole('status')).toHaveTextContent('Processando…')

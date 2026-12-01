@@ -2,19 +2,22 @@ import { ComponentWithIconProps } from '../Icon'
 import { getClonedResizedIcons } from '@church/ui/utils'
 import { tv } from '@church/ui/lib/tailwind-variants'
 
-// why: the `::after` box adds 6px above and below, so the 32px chip keeps a
-// 44px hit area without growing.
+// why: Figma Chips (47:352) move only the outline to action/primary on hover
+// and press, fill bg/selected when Active and fade the resting chip to 50%
+// when Disabled; the `::after` box adds 6px above and below, so the 32px chip
+// keeps a 44px hit area without growing.
 export const chip = tv({
   base: [
     'relative inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1',
-    'border border-default bg-surface font-medium whitespace-nowrap text-primary',
+    'border border-default bg-surface font-medium whitespace-nowrap text-secondary',
     'transition-[background-color,border-color] duration-150 ease-out',
     'after:absolute after:inset-x-0 after:-inset-y-1.5',
-    'not-disabled:hover:bg-hover not-disabled:active:bg-hover disabled:text-disabled'
+    'not-disabled:hover:border-action-primary not-disabled:active:border-action-primary',
+    'disabled:opacity-50'
   ],
   variants: {
     highlighted: {
-      true: 'border-neutral-999 bg-hover'
+      true: 'border-action-primary bg-selected text-primary'
     },
     // invariant: `small` is the 28px Tab of the Backoffice header (141-4446).
     size: {
@@ -45,9 +48,8 @@ export const Chip = ({
 }: ChipProps) => {
   const [start, end] = getClonedResizedIcons({
     className: 'text-current',
-    disabled,
     icons: [startIcon, endIcon],
-    size: 'small'
+    size: 'medium'
   })
 
   return (

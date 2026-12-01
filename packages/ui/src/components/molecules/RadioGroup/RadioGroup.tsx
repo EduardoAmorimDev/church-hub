@@ -91,7 +91,7 @@ export const RadioGroup = ({
   onChange,
   optional = false,
   orientation = 'vertical',
-  size = 'medium',
+  size = 'small',
   value,
   variant = 'default',
   ...props

@@ -1,25 +1,54 @@
 import { ComponentProps } from 'react'
-import { twMerge } from '@church/ui/lib/tailwind-merge'
+import { tv, VariantProps } from '@church/ui/lib/tailwind-variants'
 
-export type SpinnerProps = Omit<ComponentProps<'span'>, 'children'> & {
-  /** invariant: set only when nothing else announces the pending state. */
-  label?: string
-}
-
-// invariant: `size-em` follows the surrounding font size, so the caller
-// sizes the ring with a `text-*` class; `data-spinner` is the hook
+// invariant: without `size` the ring follows the surrounding font size
+// (`size-em`) and without `color` the current colour, as before the Figma
+// Spinner (14165:207) sizes and colours; `data-spinner` is the hook
 // `styles.css` slows under reduced motion.
-export const Spinner = ({ className, label, ...props }: SpinnerProps) => (
+const spinner = tv({
+  base: [
+    'inline-block shrink-0 animate-spinner rounded-full',
+    'border-2 border-current border-r-transparent'
+  ],
+  variants: {
+    size: {
+      small: 'size-4',
+      medium: 'size-5',
+      large: 'size-6'
+    },
+    color: {
+      neutral: 'text-primary',
+      accent: 'text-accent-solid',
+      inverse: 'text-inverse'
+    }
+  }
+})
+
+export type SpinnerProps = Omit<ComponentProps<'span'>, 'children' | 'color'> &
+  VariantProps<typeof spinner> & {
+    label?: string
+  }
+
+// why: Figma "Sempre com rótulo acessível (aria-label 'Carregando')"; a
+// consumer whose surroundings already announce the wait passes `aria-hidden`.
+export const Spinner = ({
+  'aria-hidden': ariaHidden,
+  className,
+  color,
+  label = 'Carregando',
+  size,
+  ...props
+}: SpinnerProps) => (
   <span
     {...props}
-    {...(label
-      ? { 'aria-label': label, role: 'status' }
-      : { 'aria-hidden': true })}
-    className={twMerge(
-      'size-em animate-spinner inline-block shrink-0 rounded-full',
-      'border-2 border-current border-r-transparent',
-      className
-    )}
+    {...(ariaHidden === true || ariaHidden === 'true'
+      ? { 'aria-hidden': true }
+      : { 'aria-label': label, role: 'status' })}
+    className={spinner({
+      className: [size === undefined && 'size-em', className],
+      color,
+      size
+    })}
     data-spinner=""
   />
 )

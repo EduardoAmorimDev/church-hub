@@ -206,7 +206,7 @@ describe('Toast', () => {
     }
   )
 
-  it("action button: the story's action is a 32px Button with padding 8/12, radius 8, action/primary with on/primary", () => {
+  it("action button: the story's action is a 40px Button with padding 8/12, radius 8, action/primary with on/primary", () => {
     const action = meta.args?.action
 
     expect(action).toBeDefined()
@@ -215,7 +215,7 @@ describe('Toast', () => {
     const button = screen.getByRole('button', { name: 'Desfazer' })
 
     expect(button).toHaveClass(
-      'h-8',
+      'h-10',
       'py-2',
       'px-3',
       'rounded-lg',

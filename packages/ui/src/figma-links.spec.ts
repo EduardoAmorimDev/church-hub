@@ -1,6 +1,20 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import avatarMeta from './components/atoms/Avatar/Avatar.stories'
 import badgeMeta from './components/atoms/Badge/Badge.stories'
+import circularButtonMeta from './components/atoms/CircularButton/CircularButton.stories'
+import countBadgeMeta from './components/atoms/CountBadge/CountBadge.stories'
+import filterChipMeta from './components/atoms/FilterChip/FilterChip.stories'
+import filterMeta from './components/atoms/Filter/Filter.stories'
+import floatingButtonMeta from './components/atoms/FloatingButton/FloatingButton.stories'
+import iconItemMeta from './components/atoms/IconItem/IconItem.stories'
+import pageIndicatorMeta from './components/atoms/PageIndicator/PageIndicator.stories'
+import progressMeta from './components/atoms/Progress/Progress.stories'
+import pulseDotMeta from './components/atoms/PulseDot/PulseDot.stories'
+import radioMeta from './components/atoms/Radio/Radio.stories'
+import spinnerMeta from './components/atoms/Spinner/Spinner.stories'
+import toggleMeta from './components/atoms/Toggle/Toggle.stories'
+import tooltipMeta from './components/atoms/Tooltip/Tooltip.stories'
 import buttonMeta from './components/atoms/Button/Button.stories'
 import cellMeta from './components/atoms/Cell/Cell.stories'
 import checkboxMeta from './components/atoms/Checkbox/Checkbox.stories'
@@ -39,11 +53,27 @@ type StoryMeta = { parameters?: { design?: unknown } }
 
 // invariant: the Figma nodes of the task's Sources table, one row per component.
 const NODES: ReadonlyArray<[string, StoryMeta, ReadonlyArray<string>]> = [
-  ['Button', buttonMeta, ['12968:2661']],
-  ['IconButton', iconButtonMeta, ['13465:1130']],
-  ['Badge', badgeMeta, ['13803:5494']],
-  ['Tag', tagMeta, ['13596:406']],
-  ['Checkbox', checkboxMeta, ['13628:1215', '13628:1586']],
+  // invariant: criterion 84 of `.tasks/figma-audit-atoms.md`: the atoms point
+  // at the Figma page the user gave for each one.
+  ['Avatar', avatarMeta, ['47:342']],
+  ['Button', buttonMeta, ['6:151']],
+  ['IconButton', iconButtonMeta, ['6:151']],
+  ['Badge', badgeMeta, ['12971:17488']],
+  ['Tag', tagMeta, ['13354:6094']],
+  ['Checkbox', checkboxMeta, ['167:1943']],
+  ['CircularButton', circularButtonMeta, ['14291:723']],
+  ['CountBadge', countBadgeMeta, ['14165:205']],
+  ['FloatingButton', floatingButtonMeta, ['14238:2541']],
+  ['Filter', filterMeta, ['14421:205']],
+  ['FilterChip', filterChipMeta, ['14165:206']],
+  ['IconItem', iconItemMeta, ['14287:1015']],
+  ['PageIndicator', pageIndicatorMeta, ['14287:1018']],
+  ['Progress', progressMeta, ['47:345']],
+  ['PulseDot', pulseDotMeta, ['14287:2328']],
+  ['Radio', radioMeta, ['167:1944']],
+  ['Spinner', spinnerMeta, ['14165:207']],
+  ['Toggle', toggleMeta, ['47:346']],
+  ['Tooltip', tooltipMeta, ['12967:2750']],
   ['TextField', textFieldMeta, ['13607:2966']],
   ['TextArea', textAreaMeta, ['13607:3107']],
   ['SearchField', searchFieldMeta, ['13607:3072']],
@@ -53,11 +83,11 @@ const NODES: ReadonlyArray<[string, StoryMeta, ReadonlyArray<string>]> = [
   ['Cell', cellMeta, ['13615:5291']],
   ['Paginator', paginatorMeta, ['13607:2572']],
   ['Toast', toastMeta, ['13805:425']],
-  ['Divider', dividerMeta, ['13628:935']],
+  ['Divider', dividerMeta, ['47:351']],
   ['Logo', logoMeta, ['14079:205']],
   ['Typography', typographyMeta, ['14069:223']],
   ['Icon', iconMeta, ['14288:34306']],
-  ['Chip', chipMeta, ['13596:6864']],
+  ['Chip', chipMeta, ['47:352']],
   ['Breadcrumb', breadcrumbMeta, ['13601:3774']],
   ['Alert', alertMeta, ['13792:9332']],
   ['StatCard', statCardMeta, ['13619:2165']],
@@ -124,7 +154,7 @@ describe('lamb atoms (lote 1)', () => {
 const BATCH_2 = [
   'atoms/AvatarGroup',
   'molecules/Breadcrumb',
-  'molecules/FilterChip',
+  'atoms/FilterChip',
   'molecules/Alert',
   'molecules/RadioGroup',
   'molecules/EmptyState',
@@ -448,7 +478,7 @@ const nodeUrl = (id: string) => `${FIGMA_FILE}?node-id=${id.replace(':', '-')}`
 
 describe('figma links (C44)', () => {
   it.each(NODES)(
-    'story design links: %s points to its Figma node(s)',
+    'A84 story design links: %s points to its Figma node(s)',
     (_name, meta, ids) => {
       const urls = designUrls(meta)
 
@@ -474,7 +504,7 @@ describe('figma links (C44)', () => {
       lines.find(line => parts.every(part => line.includes(part)))
 
     it.each(NODES)(
-      'figma-components doc lists %s with its node(s)',
+      'A85 figma-components doc lists %s with its node(s)',
       (name, _meta, ids) => {
         const row = lines.find(line => line.startsWith(`| ${name} (`))
 
@@ -710,5 +740,213 @@ describe('foundations docs (figma-audit-foundations)', () => {
     expect(doc).toContain('data-theme="dark"')
     expect(doc).toContain('@church/tokens/styles/root.css')
     expect(doc).not.toContain('colors.css')
+  })
+})
+
+// invariant: criteria 49, 85-87 and 89 of `.tasks/figma-audit-atoms.md`
+// (stage 2, Atoms); the tags are the checklist proofs.
+const STAGE_2_NEW = [
+  'PulseDot',
+  'CircularButton',
+  'FloatingButton',
+  'Filter',
+  'IconItem',
+  'PageIndicator',
+  'Progress'
+] as const
+
+const STAGE_2_PAGES: ReadonlyArray<[string, string]> = [
+  ['Avatar', '47-342'],
+  ['Badge', '12971-17488'],
+  ['Button', '6-151'],
+  ['Checkbox', '167-1943'],
+  ['Chips', '47-352'],
+  ['CircularButton', '14291-723'],
+  ['CountBadge', '14165-205'],
+  ['Divider', '47-351'],
+  ['FloatingButton', '14238-2541'],
+  ['Filter', '14421-205'],
+  ['FilterChip', '14165-206'],
+  ['IconItem', '14287-1015'],
+  ['PageIndicator', '14287-1018'],
+  ['Progress', '47-345'],
+  ['PulseDot', '14287-2328'],
+  ['Radio', '167-1944'],
+  ['Scrollbar', '154-2022'],
+  ['Spinner', '14165-207'],
+  ['Tag', '13354-6094'],
+  ['Toggle', '47-346'],
+  ['Tooltip', '12967-2750']
+]
+
+describe('figma audit, stage 2 (atoms)', () => {
+  const docsDir = path.resolve(__dirname, '../../docs')
+  const repoRoot = path.resolve(__dirname, '../../..')
+  const mapping = fs.readFileSync(
+    path.join(docsDir, 'figma-components.md'),
+    'utf8'
+  )
+  const links = fs.readFileSync(
+    path.join(repoRoot, 'docs/figma/links.md'),
+    'utf8'
+  )
+
+  it('A49 FilterChip lives in atoms and no longer in molecules', async () => {
+    const exported: Record<string, unknown> =
+      await import('@church/ui/atoms/FilterChip')
+
+    expect(exported.FilterChip).toBeDefined()
+    expect(
+      fs.existsSync(path.join(__dirname, 'components/molecules/FilterChip'))
+    ).toBe(false)
+    expect(mapping).not.toContain('@church/ui/molecules/FilterChip')
+  })
+
+  it.each(STAGE_2_NEW)(
+    'A89 new atom %s is exported, specced, storied and mapped',
+    async name => {
+      const dir = path.join(__dirname, 'components/atoms', name)
+      const exported: Record<string, unknown> = await import(
+        `@church/ui/atoms/${name}`
+      )
+      const story: { default: { title?: string } } = await import(
+        `./components/atoms/${name}/${name}.stories`
+      )
+
+      expect(exported[name]).toBeDefined()
+      ;[
+        `${name}.tsx`,
+        `${name}.spec.tsx`,
+        `${name}.stories.tsx`,
+        'index.ts'
+      ].forEach(file => expect(fs.existsSync(path.join(dir, file))).toBe(true))
+      expect(story.default.title).toBe(`atoms/${name}`)
+      expect(mapping).toContain(`\`@church/ui/atoms/${name}\``)
+    }
+  )
+
+  it.each(STAGE_2_PAGES)(
+    'A85 docs/figma/links.md links %s to its page %s',
+    (name, node) => {
+      const row = links.split('\n').find(line => line.startsWith(`| ${name} `))
+
+      expect(row).toBeDefined()
+      expect(row).toContain(`node-id=${node}`)
+    }
+  )
+
+  it('A85 the Scrollbar page maps to the scrollbar utility', () => {
+    const row = mapping
+      .split('\n')
+      .find(line => line.startsWith('| Scrollbar ('))
+
+    expect(row).toContain('`154:2022`')
+    expect(row).toContain('`scrollbar`')
+  })
+
+  it.each([
+    ['Chip', 'atom_core_chip'],
+    ['FloatingButton', 'atom_core_fab'],
+    ['IconButton', 'Icon only'],
+    ['CircularButton', 'Priority'],
+    ['Badge', 'Low/High'],
+    ['Filter', 'Icon only'],
+    ['Progress', 'Status'],
+    ['PulseDot', 'Danger'],
+    ['Toggle', 'size="large"'],
+    ['Tooltip', 'size="medium"'],
+    ['Checkbox', '`state="success"`']
+  ] as const)(
+    'A86 figma-components records the Figma name and accepted gap of %s',
+    (name, text) => {
+      const row = mapping
+        .split('\n')
+        .find(line => line.startsWith(`| ${name} (`))
+
+      expect(row).toBeDefined()
+      expect(row).toContain(text)
+    }
+  )
+
+  it('A87 the designer notes carry the stage-2 contradictions', () => {
+    const notes = fs.readFileSync(
+      path.join(repoRoot, '.tasks/lamb-notas-para-o-designer.md'),
+      'utf8'
+    )
+    const section = notes.slice(notes.indexOf('auditoria dos atoms'))
+
+    expect(notes).toContain('auditoria dos atoms')
+    ;['Spinner', 'Button', 'Badge e Tag', 'Avatar'].forEach(name =>
+      expect(section).toContain(`| ${name}`)
+    )
+  })
+
+  // invariant: criterion 94 - the Tooltip shadow divergence kept by the user
+  // in cycle 2 is recorded for the designer in the stage-2 table.
+  it('A94 the designer notes record the loose Tooltip shadow', () => {
+    const notes = fs.readFileSync(
+      path.join(repoRoot, '.tasks/lamb-notas-para-o-designer.md'),
+      'utf8'
+    )
+    const row = notes
+      .slice(notes.indexOf('auditoria dos atoms'))
+      .split('\n')
+      .find(
+        line => line.startsWith('|') && line.includes('Tooltip `12967:2756`')
+      )
+
+    expect(row).toBeDefined()
+    ;[
+      'preta',
+      'solta',
+      'fora da escala',
+      '2 camadas',
+      '`#101828`',
+      '`shadow-elevation-high-bottom`'
+    ].forEach(fragment => expect(row).toContain(fragment))
+  })
+  // invariant: criterion 100 - the user kept `label` required on the Radio,
+  // against Figma's "Show label: No"; the mapping records the gap.
+  it('A100 figma-components records the required Radio label', () => {
+    const row = mapping
+      .split('\n')
+      .find(line => line.startsWith('| Radio (`167:1944`)'))
+
+    expect(row).toBeDefined()
+    expect(row).toContain('"Show label: No"')
+    expect(row).toContain('`label` is required')
+  })
+
+  // invariant: criterion 101 - two cycle-3 contradictions of the Figma file
+  // with itself, in the stage-2 table of the designer notes.
+  it.each([
+    ['CountBadge `14166:225`', ['"radius/2xs"', '"radius/full"', '`full`']],
+    ['Spinner `14166:223`', ['"Carregando…"', '"Carregando"']]
+  ] as const)('A101 the designer notes record %s', (where, fragments) => {
+    const notes = fs.readFileSync(
+      path.join(repoRoot, '.tasks/lamb-notas-para-o-designer.md'),
+      'utf8'
+    )
+    const row = notes
+      .slice(notes.indexOf('auditoria dos atoms'))
+      .split('\n')
+      .find(line => line.startsWith('|') && line.includes(where))
+
+    expect(row).toBeDefined()
+    fragments.forEach(fragment => expect(row).toContain(fragment))
+  })
+
+  // invariant: criterion 103 - note 13 assumed 18/32 for the large label;
+  // the November Figma resolved it to Functional/Large 18/28.
+  it('A103 designer note 13 records the 18/28 large label', () => {
+    const notes = fs.readFileSync(
+      path.join(repoRoot, '.tasks/lamb-notas-para-o-designer.md'),
+      'utf8'
+    )
+    const row = notes.split('\n').find(line => line.startsWith('| 13 '))
+
+    expect(row).toBeDefined()
+    expect(row).toContain('18/28')
+    expect(row).toContain('`f1`')
   })
 })

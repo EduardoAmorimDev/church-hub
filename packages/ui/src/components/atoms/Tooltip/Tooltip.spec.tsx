@@ -10,13 +10,20 @@ const renderTooltip = (props: Partial<Parameters<typeof Tooltip>[0]> = {}) =>
   )
 
 describe('Tooltip', () => {
+  it('A39 the panel floats on the LAYER.floating layer', () => {
+    renderTooltip()
+
+    expect(screen.getByRole('tooltip')).toHaveClass('z-52')
+    expect(screen.getByRole('tooltip')).not.toHaveClass('z-50')
+  })
+
   it.each([
     ['top', 'mb-2'],
     ['bottom', 'mt-2'],
     ['left', 'mr-2'],
     ['right', 'ml-2']
   ] as const)(
-    'appearance: %s placement keeps the Lamb panel 8px from the trigger',
+    'A38 appearance: %s placement keeps the panel 8px from the trigger',
     (placement, distance) => {
       renderTooltip({ placement })
       const panel = screen.getByRole('tooltip')
@@ -39,10 +46,10 @@ describe('Tooltip', () => {
   )
 
   it.each([
-    [undefined, ['font-medium', 'text-size-50', 'leading-5']],
+    [undefined, ['font-medium', 'text-size-100']],
     ['medium', ['font-medium', 'text-size-50', 'leading-5']],
     ['large', ['font-medium', 'text-size-100']]
-  ] as const)('size %s sets the Lamb typography', (size, expected) => {
+  ] as const)('A38 size %s sets the Figma typography', (size, expected) => {
     renderTooltip({ size })
 
     expect(screen.getByRole('tooltip')).toHaveClass(...expected)

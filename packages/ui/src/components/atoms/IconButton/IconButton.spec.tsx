@@ -4,11 +4,11 @@ import { IconButton } from './IconButton'
 
 describe('IconButton', () => {
   it.each([
-    ['small', ['size-8', 'p-2', 'rounded-lg'], 'text-icon-16!'],
-    ['medium', ['size-12', 'p-3', 'rounded-xl'], 'text-icon-20!'],
-    ['large', ['size-14', 'p-3.5', 'rounded-2xl'], 'text-icon-24!']
+    ['small', ['size-10', 'p-2', 'rounded-lg'], 'text-icon-16!'],
+    ['medium', ['size-12', 'p-3', 'rounded-xl'], 'text-icon-24!'],
+    ['large', ['size-14', 'p-3.5', 'rounded-2xl'], 'text-icon-28!']
   ] as const)(
-    'square sizes: %s is a fixed square with its icon size',
+    'A03 square sizes: %s is a fixed square with its icon size',
     (size, boxClasses, iconClass) => {
       render(
         <IconButton aria-label="Editar" size={size}>
@@ -38,6 +38,8 @@ describe('IconButton', () => {
     )
   })
 
+  // invariant: criterion 3 of `.tasks/figma-audit-atoms.md` moves the medium
+  // icon from 20 to 24px (Figma Icon only 48px, 6:151); F51 keeps its tag.
   it('without size the icon follows the medium button F51', () => {
     render(
       <IconButton aria-label="Editar">
@@ -48,64 +50,30 @@ describe('IconButton', () => {
     expect(screen.getByRole('button', { name: 'Editar' })).toHaveClass(
       'size-12'
     )
-    expect(screen.getByText('edit')).toHaveClass('text-icon-20!')
+    expect(screen.getByText('edit')).toHaveClass('text-icon-24!')
   })
 
   it.each([
-    ['filled', 'accent', ['bg-accent-solid', 'text-on-accent'], 'blue-83'],
     [
       'filled',
-      'positive',
-      ['bg-positive-solid', 'text-on-positive'],
-      'green-100'
-    ],
-    ['filled', 'destructive', ['bg-danger-solid', 'text-on-danger'], 'red-83'],
-    [
-      'ghost',
-      'neutral',
-      ['bg-neutral-alpha/10', 'text-action'],
-      'neutral-alpha/20'
-    ],
-    ['ghost', 'accent', ['bg-blue-alpha/10', 'text-blue-83'], 'blue-alpha/20'],
-    [
-      'ghost',
-      'positive',
-      ['bg-green-alpha/10', 'text-green-83'],
-      'green-alpha/20'
-    ],
-    [
-      'ghost',
-      'destructive',
-      ['bg-red-alpha/10', 'text-red-83'],
-      'red-alpha/20'
-    ],
-    [
-      'transparent',
-      'neutral',
-      ['bg-transparent', 'text-action'],
-      'action-subtle'
-    ],
-    [
-      'transparent',
       'accent',
-      ['bg-transparent', 'text-blue-83'],
-      'blue-alpha/10'
+      ['bg-accent-solid', 'not-disabled:hover:bg-accent-solid-hover']
     ],
+    [
+      'filled',
+      'destructive',
+      ['bg-danger-solid', 'not-disabled:active:bg-danger-solid-pressed']
+    ],
+    ['ghost', 'accent', ['bg-subtle', 'text-accent']],
+    ['ghost', 'neutral', ['bg-subtle', 'text-action']],
     [
       'transparent',
       'positive',
-      ['bg-transparent', 'text-green-83'],
-      'green-alpha/10'
-    ],
-    [
-      'transparent',
-      'destructive',
-      ['bg-transparent', 'text-red-83'],
-      'red-alpha/10'
+      ['bg-transparent', 'not-disabled:hover:bg-hover']
     ]
   ] as const)(
     'shares the button matrix: %s + %s',
-    (variant, color, restClasses, hoverBackground) => {
+    (variant, color, classes) => {
       const { rerender } = render(
         <IconButton aria-label="Editar" color={color} variant={variant}>
           <Icon name="edit" />
@@ -113,11 +81,7 @@ describe('IconButton', () => {
       )
       const button = screen.getByRole('button', { name: 'Editar' })
 
-      expect(button).toHaveClass(
-        ...restClasses,
-        `not-disabled:hover:bg-${hoverBackground}`,
-        `not-disabled:active:bg-${hoverBackground}`
-      )
+      expect(button).toHaveClass(...classes)
       expect(screen.getByText('edit')).toHaveClass('text-current')
 
       rerender(
@@ -132,13 +96,13 @@ describe('IconButton', () => {
       )
 
       expect(button).toHaveClass('disabled:text-disabled')
-      if (variant === 'transparent')
-        expect(button).not.toHaveClass('disabled:bg-disabled')
-      else expect(button).toHaveClass('disabled:bg-disabled')
+      if (variant === 'filled')
+        expect(button).toHaveClass('disabled:bg-disabled')
+      else expect(button).not.toHaveClass('disabled:bg-disabled')
     }
   )
 
-  it('small hit area extends 6px above and below to reach 44px', () => {
+  it('A01 small hit area extends 2px above and below to reach 44px', () => {
     render(
       <IconButton aria-label="Editar" size="small">
         <Icon name="edit" />
@@ -149,7 +113,7 @@ describe('IconButton', () => {
       'relative',
       'after:absolute',
       'after:inset-x-0',
-      'after:-inset-y-1.5'
+      'after:-inset-y-0.5'
     )
   })
 

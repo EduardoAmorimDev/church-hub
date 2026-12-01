@@ -1,21 +1,33 @@
 import { tv, VariantProps } from '@church/ui/lib/tailwind-variants'
-import { getTagIcons, Tag, tag, TagProps } from '../Tag'
+import { getTagIcons, tag, TagProps } from '../Tag'
 
-const badge = tv({
+// invariant: Figma Badge (12971:17488). Low reuses the Tag hues, but its
+// neutral is the plain `bg/subtle` pill; High fills with the ramp step the
+// Figma binds and writes on it in on/danger, on/accent or text/inverse.
+const badgeLow = tv({
   extend: tag,
   variants: {
     color: {
-      neutral: 'bg-action-primary text-inverse',
-      red: 'bg-red-83 text-on-accent',
-      orange: 'bg-orange-83 text-on-accent',
-      yellow: 'bg-yellow-83 text-on-accent',
-      lime: 'bg-lime-83 text-on-accent',
-      green: 'bg-green-83 text-on-accent',
-      cyan: 'bg-cyan-83 text-on-accent',
-      blue: 'bg-blue-83 text-on-accent',
-      indigo: 'bg-indigo-83 text-on-accent',
-      purple: 'bg-purple-83 text-on-accent',
-      pink: 'bg-pink-83 text-on-accent'
+      neutral: 'border-0 bg-subtle text-secondary'
+    }
+  }
+})
+
+const badgeHigh = tv({
+  extend: tag,
+  variants: {
+    color: {
+      neutral: 'border border-default bg-surface text-secondary',
+      red: 'bg-red-67 text-on-danger',
+      orange: 'bg-orange-50 text-inverse',
+      yellow: 'bg-yellow-33 text-inverse',
+      lime: 'bg-lime-33 text-inverse',
+      green: 'bg-green-67 text-inverse',
+      cyan: 'bg-cyan-67 text-inverse',
+      blue: 'bg-blue-67 text-on-accent',
+      indigo: 'bg-indigo-67 text-inverse',
+      purple: 'bg-purple-67 text-inverse',
+      pink: 'bg-pink-67 text-inverse'
     }
   },
   defaultVariants: {
@@ -25,25 +37,28 @@ const badge = tv({
 })
 
 export type BadgeProps = TagProps &
-  VariantProps<typeof badge> & {
+  VariantProps<typeof badgeHigh> & {
     variant?: 'low' | 'high'
   }
 
 export const Badge = ({
+  children,
+  className,
   color = 'neutral',
+  endIcon,
+  size,
+  startIcon,
   variant = 'low',
   ...props
 }: BadgeProps) => {
-  if (variant === 'low') return <Tag color={color} {...props} />
-
-  const { children, className, endIcon, startIcon, size, ...rest } = props
   const [clonedStartIcon, clonedEndIcon] = getTagIcons(
     [startIcon, endIcon],
     size
   )
+  const styles = variant === 'low' ? badgeLow : badgeHigh
 
   return (
-    <span className={badge({ className, color, size })} {...rest}>
+    <span className={styles({ className, color, size })} {...props}>
       {clonedStartIcon}
       {children}
       {clonedEndIcon}

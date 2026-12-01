@@ -18,26 +18,30 @@ describe('FilterChip', () => {
     expect(rootOf()).not.toHaveClass('border-neutral-999')
   })
 
-  it('removable chip (C13)', async () => {
+  it('A45 A46 A47 removable chip (C13)', async () => {
     const user = userEvent.setup()
     const onRemove = jest.fn()
     render(<FilterChip label="Rede" onRemove={onRemove} value="Jovens" />)
 
     expect(rootOf()).toHaveClass(
-      'h-8',
+      'h-10',
       'border',
       'border-action-primary',
       'rounded-lg',
-      'bg-hover',
-      'text-size-50',
-      'font-medium'
+      'bg-hover'
     )
     expect(screen.getByText('Rede:')).toHaveClass(
+      'text-size-50',
       'font-normal',
       'text-secondary'
     )
-    expect(screen.getByText('Jovens')).toHaveClass('font-semibold')
-    expect(removeButton()).toHaveClass('w-8')
+    expect(screen.getByText('Jovens')).toHaveClass(
+      'text-size-50',
+      'font-semibold',
+      'text-primary'
+    )
+    expect(removeButton()).toHaveClass('w-10')
+    expect(glyphOf(removeButton())).toHaveClass('text-icon-16!')
     expect(removeButton()).toHaveAttribute('type', 'button')
     expect(glyphOf(removeButton())).toHaveTextContent('close')
 
@@ -69,7 +73,7 @@ describe('FilterChip', () => {
     expect(screen.getByText('Jovens').closest('button')).toBeNull()
   })
 
-  it('hover and pressed (C15)', () => {
+  it('A47 hover and pressed (C15)', () => {
     render(
       <FilterChip
         label="Rede"
@@ -83,13 +87,113 @@ describe('FilterChip', () => {
     })
 
     expect(body).toHaveClass('not-disabled:hover:bg-selected')
-    expect(removeButton()).toHaveClass(
-      'not-disabled:hover:bg-selected',
-      'not-disabled:active:bg-neutral-alpha/40'
-    )
+    expect(removeButton()).toHaveClass('not-disabled:active:bg-neutral-a40')
   })
 
-  it('44px hit area (C16)', () => {
+  // invariant: criterion 97 - on hover only the editable body paints
+  // bg/selected; the remove target changes only when pressed, to neutral/a40.
+  it('A97 the remove target has no hover fill and presses to neutral/a40', () => {
+    render(
+      <FilterChip
+        label="Rede"
+        onClick={jest.fn()}
+        onRemove={jest.fn()}
+        value="Jovens"
+      />
+    )
+    const body = screen.getByRole('button', {
+      name: 'Editar filtro Rede: Jovens'
+    })
+
+    expect(removeButton()).not.toHaveClass('not-disabled:hover:bg-selected')
+    expect(removeButton().className).not.toMatch(/hover:bg-/)
+    expect(removeButton()).toHaveClass('not-disabled:active:bg-neutral-a40')
+    expect(body).toHaveClass('not-disabled:hover:bg-selected')
+  })
+
+  it('A97 no FilterChip class uses the raw neutral-alpha/40 ramp', () => {
+    const { rerender } = render(
+      <FilterChip
+        label="Rede"
+        onClick={jest.fn()}
+        onRemove={jest.fn()}
+        value="Jovens"
+      />
+    )
+    const classesOf = () =>
+      [...document.body.querySelectorAll('*')]
+        .map(element => element.getAttribute('class') ?? '')
+        .join(' ')
+
+    expect(classesOf()).not.toMatch(/neutral-alpha\/40/)
+
+    rerender(<FilterChip label="Membros" onClick={jest.fn()} selected />)
+    expect(screen.getByRole('button')).toHaveClass('active:bg-neutral-a40')
+    expect(classesOf()).not.toMatch(/neutral-alpha\/40/)
+  })
+
+  // invariant: criterion 96 - Figma Filter chip (14167:315) paints the Close
+  // glyph text/primary, and text/disabled when disabled; glyphs inherit it.
+  it('A96 an enabled removable chip colours its glyphs text-primary', () => {
+    render(
+      <FilterChip
+        iconName="group"
+        label="Rede"
+        onRemove={jest.fn()}
+        value="Jovens"
+      />
+    )
+
+    expect(rootOf()).toHaveClass('text-primary')
+    expect(rootOf()).not.toHaveClass('text-disabled')
+    expect(glyphOf(removeButton())).toHaveClass('text-current')
+    expect(screen.getByText('group')).toHaveClass('text-current')
+  })
+
+  it('A96 a disabled removable chip colours its glyphs text-disabled', () => {
+    render(
+      <FilterChip disabled label="Rede" onRemove={jest.fn()} value="Jovens" />
+    )
+
+    expect(rootOf()).toHaveClass('text-disabled')
+    expect(rootOf()).not.toHaveClass('text-primary')
+    expect(glyphOf(removeButton())).toHaveClass('text-current')
+  })
+
+  it.each([false, true])(
+    'A96 a toggle chip (selected %s) colours its glyph text-primary',
+    selected => {
+      render(
+        <FilterChip
+          iconName="group"
+          label="Membros"
+          onClick={jest.fn()}
+          selected={selected}
+        />
+      )
+
+      expect(screen.getByRole('button')).toHaveClass('text-primary')
+      expect(screen.getByRole('button')).not.toHaveClass('text-disabled')
+      expect(glyphOf(screen.getByRole('button'))).toHaveClass('text-current')
+    }
+  )
+
+  it('A96 a disabled toggle chip colours its glyph text-disabled', () => {
+    render(
+      <FilterChip
+        disabled
+        iconName="group"
+        label="Membros"
+        onClick={jest.fn()}
+      />
+    )
+
+    expect(screen.getByRole('button')).toHaveClass('text-disabled')
+    expect(screen.getByRole('button')).not.toHaveClass('text-primary')
+    expect(glyphOf(screen.getByRole('button'))).toHaveClass('text-current')
+  })
+
+  it('A45 44px hit area (C16)', () => {
     render(
       <FilterChip
         label="Rede"
@@ -99,7 +203,7 @@ describe('FilterChip', () => {
       />
     )
 
-    expect(rootOf()).toHaveClass('h-8')
+    expect(rootOf()).toHaveClass('h-10')
     screen
       .getAllByRole('button')
       .forEach(button =>
@@ -107,12 +211,12 @@ describe('FilterChip', () => {
           'relative',
           'after:absolute',
           'after:inset-x-0',
-          'after:-inset-y-1.5'
+          'after:-inset-y-0.5'
         )
       )
   })
 
-  it('disabled (C17)', async () => {
+  it('A47 disabled (C17)', async () => {
     const user = userEvent.setup()
     const onClick = jest.fn()
     const onRemove = jest.fn()
@@ -129,12 +233,10 @@ describe('FilterChip', () => {
       name: 'Editar filtro Rede: Jovens'
     })
 
-    expect(rootOf()).toHaveClass(
-      'border-default',
-      'bg-transparent',
-      'text-disabled'
-    )
-    expect(rootOf()).not.toHaveClass('border-action-primary', 'bg-hover')
+    expect(rootOf()).toHaveClass('border-default', 'bg-transparent')
+    expect(screen.getByText('Jovens')).toHaveClass('text-disabled')
+    expect(rootOf()).not.toHaveClass('border-action-primary')
+    expect(rootOf()).not.toHaveClass('bg-hover')
     expect(screen.getByText('Rede:')).toHaveClass('text-disabled')
     expect(screen.getByText('Rede:')).not.toHaveClass('text-secondary')
     expect(body).toBeDisabled()
@@ -146,7 +248,7 @@ describe('FilterChip', () => {
     expect(onRemove).not.toHaveBeenCalled()
   })
 
-  it('toggle chip (C18)', async () => {
+  it('A48 toggle chip (C18)', async () => {
     const user = userEvent.setup()
     const onClick = jest.fn()
     const { rerender } = render(
@@ -155,7 +257,15 @@ describe('FilterChip', () => {
     const chip = screen.getByRole('button', { name: /Membros/ })
 
     expect(chip).toHaveAttribute('aria-pressed', 'false')
-    expect(chip).toHaveClass('h-8', 'border-default')
+    expect(chip).toHaveClass(
+      'h-10',
+      'px-3',
+      'border-default',
+      'bg-surface',
+      'hover:bg-hover',
+      'active:bg-selected'
+    )
+    expect(chip.className).not.toMatch(/(^|\s)h-8/)
     expect(glyphOf(chip)).toHaveTextContent('group')
 
     await user.click(chip)
@@ -165,7 +275,14 @@ describe('FilterChip', () => {
       <FilterChip iconName="group" label="Membros" onClick={onClick} selected />
     )
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true')
-    expect(glyphOf(screen.getByRole('button'))).toHaveTextContent('check')
+    expect(screen.getByRole('button')).toHaveClass(
+      'border-action-primary',
+      'bg-hover',
+      'hover:bg-selected',
+      'active:bg-neutral-a40'
+    )
+    expect(glyphOf(screen.getByRole('button'))).toHaveTextContent('group')
+    expect(screen.queryByText('check')).not.toBeInTheDocument()
 
     rerender(<FilterChip label="Membros" onClick={onClick} variant="toggle" />)
     expect(glyphOf(screen.getByRole('button'))).toBeNull()

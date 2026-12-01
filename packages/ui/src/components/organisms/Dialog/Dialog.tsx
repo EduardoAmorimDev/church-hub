@@ -119,7 +119,7 @@ export const Dialog = ({
           size="medium"
           startIcon={
             loading ? (
-              <Spinner className="text-icon-18" />
+              <Spinner aria-hidden className="text-icon-18" />
             ) : primaryAction.iconName ? (
               <Icon name={primaryAction.iconName} />
             ) : undefined

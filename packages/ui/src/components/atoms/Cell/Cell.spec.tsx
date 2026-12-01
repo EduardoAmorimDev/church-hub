@@ -31,9 +31,9 @@ describe('Cell', () => {
     })
 
     it.each([[true], [false]])(
-      'renders a check cell as a 32px box when heading=%s',
+      'A105 renders a check cell as a 32px box when heading=%s',
       heading => {
-        render(
+        const { container: host } = render(
           <Cell
             aria-label="Selecionar"
             checked={false}
@@ -41,11 +41,10 @@ describe('Cell', () => {
             type="check"
           />
         )
-        const container = containerOf(
-          screen.getByRole('checkbox').parentElement as HTMLElement
-        )?.parentElement
+        const cellRoot = host.firstElementChild
 
-        expect(container?.className).toContain('size-8')
+        expect(cellRoot).toHaveClass('size-8')
+        expect(cellRoot).toContainElement(screen.getByRole('checkbox'))
       }
     )
 
@@ -320,7 +319,7 @@ describe('Cell', () => {
       const button = screen.getByRole('button', { name: 'Editar' })
 
       expect(button).toHaveClass(
-        'size-8',
+        'size-10',
         'bg-transparent',
         'text-action',
         'not-disabled:hover:bg-action-subtle'

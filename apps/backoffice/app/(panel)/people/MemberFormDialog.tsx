@@ -152,7 +152,7 @@ export function MemberFormDialog({ target, onClose, onSaved }: Props) {
           className="flex justify-center p-6"
           role="status"
         >
-          <Spinner />
+          <Spinner aria-hidden />
         </div>
       ) : (
         <form
