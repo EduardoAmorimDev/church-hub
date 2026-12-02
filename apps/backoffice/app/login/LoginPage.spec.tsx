@@ -7,13 +7,13 @@ jest.mock('~/app/actions/auth', () => ({
   login: jest.fn()
 }))
 
-jest.mock('react-toastify', () => ({
-  ...jest.requireActual('react-toastify'),
+jest.mock('@church/ui/molecules/Toast', () => ({
+  ...jest.requireActual('@church/ui/molecules/Toast'),
   toast: { error: jest.fn(), info: jest.fn() }
 }))
 
 import { login } from '~/app/actions/auth'
-import { toast } from 'react-toastify'
+import { toast } from '@church/ui/molecules/Toast'
 
 const mockLogin = jest.mocked(login)
 
@@ -74,14 +74,16 @@ describe('LoginPage — valid credentials → login action', () => {
 })
 
 describe('LoginPage — C7: action failure → toast.error(message)', () => {
-  it('shows the message the action returns', async () => {
+  it('M042 shows the message the action returns through the DS toast', async () => {
     mockLogin.mockResolvedValue({ message: 'E-mail ou senha inválidos.' })
     render(<LoginPage />)
 
     await submit('x@example.test', 'SenhaErrada123')
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith('E-mail ou senha inválidos.')
+      expect(toast.error).toHaveBeenCalledWith({
+        title: 'E-mail ou senha inválidos.'
+      })
     )
   })
 
@@ -92,21 +94,22 @@ describe('LoginPage — C7: action failure → toast.error(message)', () => {
     await submit('x@example.test', 'SenhaFake123')
 
     await waitFor(() =>
-      expect(toast.error).toHaveBeenCalledWith(
-        'Algo deu errado. Tente novamente em instantes.'
-      )
+      expect(toast.error).toHaveBeenCalledWith({
+        title: 'Algo deu errado. Tente novamente em instantes.'
+      })
     )
   })
 })
 
 describe('LoginPage — C30: expired session notice', () => {
-  it('shows the info toast once with a fixed toastId', () => {
+  it('M042 shows the DS info toast once with the fixed id', () => {
     render(<LoginPage sessionExpired />)
 
-    expect(toast.info).toHaveBeenCalledWith(
-      'Sua sessão expirou. Entre novamente.',
-      { toastId: 'session-expired' }
-    )
+    expect(toast.info).toHaveBeenCalledTimes(1)
+    expect(toast.info).toHaveBeenCalledWith({
+      id: 'session-expired',
+      title: 'Sua sessão expirou. Entre novamente.'
+    })
   })
 
   it('shows nothing on a normal visit', () => {

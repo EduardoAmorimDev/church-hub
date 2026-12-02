@@ -54,26 +54,90 @@ describe('Breadcrumb', () => {
     expect(entries[2].lastElementChild).toHaveTextContent('Pessoa Exemplo')
   })
 
-  it('styles (C9)', () => {
+  it('M066 every item is f3 text-secondary on a 4/8 radius-10 shape, the current one too', () => {
     render(<Breadcrumb items={ITEMS} />)
     const nav = screen.getByRole('navigation')
     const list = within(nav).getByRole('list')
     const entries = within(nav).getAllByRole('listitem')
-    const link = within(nav).getByRole('link', { name: 'Início' })
+    const current = screen.getByText('Pessoa Exemplo')
 
-    expect(list).toHaveClass('text-size-50', 'font-medium', 'gap-2')
-    entries.forEach(entry =>
-      expect(entry).toHaveClass('gap-2', 'text-secondary')
+    expect(list).toHaveClass(
+      'text-size-50',
+      'font-medium',
+      'gap-2',
+      'text-secondary'
     )
-    expect(link).toHaveClass(
-      'text-secondary',
-      'hover:text-primary',
-      'hover:underline'
+    entries.forEach(entry => expect(entry).toHaveClass('gap-2'))
+    ;[
+      within(nav).getByRole('link', { name: 'Início' }),
+      within(nav).getByRole('link', { name: 'Pessoas' }),
+      current
+    ].forEach(item =>
+      expect(item).toHaveClass('px-2', 'py-1', 'rounded-10', 'text-secondary')
     )
-    expect(screen.getByText('Pessoa Exemplo')).toHaveClass('text-primary')
+    expect(current).not.toHaveClass('text-primary')
     separatorsOf(nav).forEach(separator =>
       expect(separator).toHaveClass('text-secondary')
     )
+  })
+
+  it('M067 hovering a link only adds bg-hover: no underline, same colour', () => {
+    render(<Breadcrumb items={ITEMS} />)
+    const link = screen.getByRole('link', { name: 'Início' })
+
+    expect(link).toHaveClass('hover:bg-hover', 'no-underline')
+    expect(link).not.toHaveClass('hover:underline')
+    expect(link).not.toHaveClass('hover:text-primary')
+    expect(screen.getByText('Pessoa Exemplo')).not.toHaveClass('hover:bg-hover')
+  })
+
+  it('M086 above 4 levels the middle collapses into an "…" button that shows the full path', async () => {
+    const user = userEvent.setup()
+    render(
+      <Breadcrumb
+        items={[
+          { label: 'Início', href: '/' },
+          { label: 'Grupos', href: '/grupos' },
+          { label: 'Grupo Exemplo', href: '/grupos/1' },
+          { label: 'Encontros', href: '/grupos/1/encontros' },
+          { label: 'Encontro Fictício' }
+        ]}
+      />
+    )
+    const nav = screen.getByRole('navigation')
+    const more = within(nav).getByRole('button', {
+      name: 'Mostrar caminho completo'
+    })
+
+    expect(
+      within(nav)
+        .getAllByRole('listitem')
+        .map(entry => entry.textContent)
+    ).toEqual(['Início/', '…/', 'Encontros/', 'Encontro Fictício'])
+    expect(more).toHaveTextContent('…')
+    expect(more).toHaveClass('text-size-50', 'font-medium', 'text-secondary')
+    expect(within(nav).queryByText('Grupos')).not.toBeInTheDocument()
+
+    await user.click(more)
+    expect(within(nav).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(nav).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Grupos' })).toBeVisible()
+  })
+
+  it('M086 four levels stay whole', () => {
+    render(
+      <Breadcrumb
+        items={[
+          { label: 'Início', href: '/' },
+          { label: 'Grupos', href: '/grupos' },
+          { label: 'Grupo Exemplo', href: '/grupos/1' },
+          { label: 'Encontro Fictício' }
+        ]}
+      />
+    )
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(4)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('items without href and onClick (C10)', async () => {

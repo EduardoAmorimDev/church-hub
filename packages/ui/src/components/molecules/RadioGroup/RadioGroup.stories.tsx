@@ -26,10 +26,14 @@ export default {
   title: 'molecules/RadioGroup',
   component: RadioGroup,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14171-207&m=dev'
+    },
     docs: {
       description: {
         component:
-          'The Lamb DS `RadioGroup`: one choice among 2 to 5 options, with legend, helper text and error. It has no Figma node: the Lamb artifact created it.'
+          'The Lamb DS `RadioGroup`: one choice among 2 to 5 options, with legend, helper text and error. Figma `mol_core_radio_group` (`14171:207`).'
       }
     }
   },
@@ -97,3 +101,5 @@ export const AppDensity: StoryObj<RadioGroupProps> = {
     </div>
   )
 }
+
+export const Disabled: StoryObj<RadioGroupProps> = { args: { disabled: true } }

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { ToastContainer } from '@church/ui/molecules/Toast'
 import { apiFetch } from './http'
 
@@ -27,14 +27,16 @@ describe('apiFetch — C34: rendered toasts', () => {
       .mockResolvedValueOnce(jsonResponse({}, 503))
     render(<ToastContainer />)
 
-    await Promise.allSettled([
-      apiFetch('/api/members?limit=1'),
-      apiFetch('/api/members?limit=1&status=ativo'),
-      apiFetch('/api/members?limit=1&status=inativo')
-    ])
+    await act(() =>
+      Promise.allSettled([
+        apiFetch('/api/members?limit=1'),
+        apiFetch('/api/members?limit=1&status=ativo'),
+        apiFetch('/api/members?limit=1&status=inativo')
+      ])
+    )
 
     await screen.findByText(GENERIC)
-    await new Promise(resolve => setTimeout(resolve, 50))
+    await act(() => new Promise(resolve => setTimeout(resolve, 50)))
     expect(screen.getAllByText(GENERIC)).toHaveLength(1)
   })
 
@@ -49,10 +51,12 @@ describe('apiFetch — C34: rendered toasts', () => {
       )
     render(<ToastContainer />)
 
-    await Promise.allSettled([
-      apiFetch('/api/members?a'),
-      apiFetch('/api/members?b')
-    ])
+    await act(() =>
+      Promise.allSettled([
+        apiFetch('/api/members?a'),
+        apiFetch('/api/members?b')
+      ])
+    )
 
     await waitFor(() => {
       expect(screen.getAllByText('Falha fictícia A.')).toHaveLength(1)

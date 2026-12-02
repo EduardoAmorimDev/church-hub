@@ -1,15 +1,8 @@
 import { Meta, StoryFn } from '@storybook/nextjs'
 import { Button } from '@church/ui/atoms/Button'
 import { Toast, toast, ToastContainer, ToastProps } from './Toast'
-import { TypeOptions } from 'react-toastify'
 
-const typeOptions: TypeOptions[] = [
-  'info',
-  'success',
-  'warning',
-  'error',
-  'default'
-]
+const typeOptions = ['info', 'success', 'warning', 'error']
 
 const meta: Meta<ToastProps> = {
   title: 'molecules/Toast',
@@ -25,16 +18,20 @@ const meta: Meta<ToastProps> = {
   parameters: {
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13805-425&m=dev'
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=47-343&m=dev'
     },
-    docs: { description: { component: 'The Lamb Toast component' } }
+    docs: {
+      description: {
+        component:
+          'The Lamb DS `Toast`: an opaque surface box with an outlined status icon (none on `info`); at most 2 on screen, the rest queue.'
+      }
+    }
   },
   args: {
     variant: 'info',
-    title: 'Add your alert title here!',
-    description:
-      'Lorem ipsum dolor sit amet consectetur. Est sed nam nibh eu tortor velit vestibulum lorem. Aliquet vitae elementum.',
-    action: <Button size="small">Desfazer</Button>
+    title: 'Relatório de exemplo enviado',
+    description: 'O líder do grupo de exemplo foi avisado.',
+    action: { label: 'Desfazer', onClick: () => undefined }
   },
   argTypes: {
     variant: {
@@ -60,7 +57,9 @@ const meta: Meta<ToastProps> = {
       }
     },
     action: {
-      description: 'The action of toast'
+      control: false,
+      description:
+        'One Secondary feedback button; with it the toast closes in 8 s, without it in 5 s'
     }
   }
 }
@@ -92,3 +91,12 @@ export const Default: StoryFn<ToastProps> = args => {
     </Button>
   )
 }
+
+export const WithoutAction: StoryFn<ToastProps> = args => (
+  <Button
+    size="small"
+    onClick={() => toast.success({ ...args, action: undefined })}
+  >
+    Add Toast
+  </Button>
+)

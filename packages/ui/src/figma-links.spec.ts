@@ -25,10 +25,10 @@ import iconMeta from './components/atoms/Icon/Icon.stories'
 import logoMeta from './components/atoms/Logo/Logo.stories'
 import typographyMeta from './components/atoms/Typography/Typography.stories'
 import navItemMeta from './components/atoms/NavItem/NavItem.stories'
-import searchFieldMeta from './components/atoms/SearchField/SearchField.stories'
+import searchFieldMeta from './components/molecules/SearchField/SearchField.stories'
 import tagMeta from './components/atoms/Tag/Tag.stories'
-import textAreaMeta from './components/atoms/TextArea/TextArea.stories'
-import textFieldMeta from './components/atoms/TextField/TextField.stories'
+import textAreaMeta from './components/molecules/TextArea/TextArea.stories'
+import textFieldMeta from './components/molecules/TextField/TextField.stories'
 import alertMeta from './components/molecules/Alert/Alert.stories'
 import avatarContentMeta from './components/molecules/AvatarContent/AvatarContent.stories'
 import breadcrumbMeta from './components/molecules/Breadcrumb/Breadcrumb.stories'
@@ -44,15 +44,101 @@ import sectionMeta from './components/organisms/Section/Section.stories'
 import sideMenuMeta from './components/organisms/SideMenu/SideMenu.stories'
 import tableMeta from './components/organisms/Table/Table.stories'
 import pageMeta from './components/templates/Page/Page.stories'
-import type { DateRange, ISODate } from '@church/ui/molecules/DatePicker'
+import bulkActionMeta from './components/atoms/BulkAction/BulkAction.stories'
+import helperTextMeta from './components/atoms/HelperText/HelperText.stories'
+import labelMeta from './components/atoms/Label/Label.stories'
+import stepMeta from './components/atoms/Step/Step.stories'
+import timelineItemMeta from './components/atoms/TimelineItem/TimelineItem.stories'
+import actionCardMeta from './components/molecules/ActionCard/ActionCard.stories'
+import bulkActionBarMeta from './components/molecules/BulkActionBar/BulkActionBar.stories'
+import dayPickerMeta from './components/molecules/DayPicker/DayPicker.stories'
+import emptyStateMeta from './components/molecules/EmptyState/EmptyState.stories'
+import fieldMeta from './components/molecules/Field/Field.stories'
+import formGroupMeta from './components/molecules/FormGroup/FormGroup.stories'
+import keyValueMeta from './components/molecules/KeyValue/KeyValue.stories'
+import listItemMeta from './components/molecules/ListItem/ListItem.stories'
+import passwordStrengthMeta from './components/molecules/PasswordStrength/PasswordStrength.stories'
+import photoZoomMeta from './components/molecules/PhotoZoom/PhotoZoom.stories'
+import radioGroupMeta from './components/molecules/RadioGroup/RadioGroup.stories'
+import segmentedControlMeta from './components/molecules/SegmentedControl/SegmentedControl.stories'
+import stepperMeta from './components/molecules/Stepper/Stepper.stories'
+import tabsMeta from './components/molecules/Tabs/Tabs.stories'
+import timelineMeta from './components/molecules/Timeline/Timeline.stories'
+import topBarMeta from './components/molecules/TopBar/TopBar.stories'
+import uploadMeta from './components/molecules/Upload/Upload.stories'
+import valueActionMeta from './components/molecules/ValueAction/ValueAction.stories'
+import weekNavigatorMeta from './components/molecules/WeekNavigator/WeekNavigator.stories'
+import comboBoxMeta from './components/organisms/ComboBox/ComboBox.stories'
+import dateFieldMeta from './components/organisms/DateField/DateField.stories'
+import multiSelectMeta from './components/organisms/MultiSelect/MultiSelect.stories'
+import selectMeta from './components/organisms/Select/Select.stories'
+import type { DateRange, ISODate } from '@church/ui/organisms/DatePicker'
 
 const FIGMA_FILE =
   'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System'
 
 type StoryMeta = { parameters?: { design?: unknown } }
 
+// invariant: criterion 206 of `.tasks/figma-audit-molecules.md`: every
+// stage-3 story points at its Figma page. Row: doc name, story, page, import.
+const STAGE_3_PAGES: ReadonlyArray<[string, StoryMeta, string, string]> = [
+  ['Alert', alertMeta, '185:4475', 'molecules/Alert'],
+  ['Breadcrumb', breadcrumbMeta, '13630:19722', 'molecules/Breadcrumb'],
+  ['EmptyState', emptyStateMeta, '47:350', 'molecules/EmptyState'],
+  ['ListItem', listItemMeta, '14171:206', 'molecules/ListItem'],
+  ['Paginator', paginatorMeta, '13607:2556', 'molecules/Paginator'],
+  ['RadioGroup', radioGroupMeta, '14171:207', 'molecules/RadioGroup'],
+  ['Select', selectMeta, '13616:7561', 'organisms/Select'],
+  ['StatCard', statCardMeta, '13619:2134', 'molecules/StatCard'],
+  ['Tab', tabsMeta, '14225:205', 'molecules/Tabs'],
+  ['Toast', toastMeta, '47:343', 'molecules/Toast'],
+  ['TextField', textFieldMeta, '47:339', 'molecules/TextField'],
+  ['TextArea', textAreaMeta, '47:339', 'molecules/TextArea'],
+  ['SearchField', searchFieldMeta, '47:339', 'molecules/SearchField'],
+  ['Field', fieldMeta, '47:339', 'molecules/Field'],
+  ['DateField', dateFieldMeta, '47:339', 'organisms/DateField'],
+  ['Label', labelMeta, '47:339', 'atoms/Label'],
+  ['HelperText', helperTextMeta, '47:339', 'atoms/HelperText'],
+  ['ActionCard', actionCardMeta, '14291:328', 'molecules/ActionCard'],
+  ['ComboBox', comboBoxMeta, '14253:205', 'organisms/ComboBox'],
+  ['DayPicker', dayPickerMeta, '14243:741', 'molecules/DayPicker'],
+  ['FormGroup', formGroupMeta, '14251:1243', 'molecules/FormGroup'],
+  ['KeyValue', keyValueMeta, '14285:1166', 'molecules/KeyValue'],
+  ['MultiSelect', multiSelectMeta, '14248:1255', 'organisms/MultiSelect'],
+  [
+    'SegmentedControl',
+    segmentedControlMeta,
+    '14239:205',
+    'molecules/SegmentedControl'
+  ],
+  ['Step', stepMeta, '14357:205', 'atoms/Step'],
+  ['Stepper', stepperMeta, '14357:205', 'molecules/Stepper'],
+  ['TimelineItem', timelineItemMeta, '14254:205', 'atoms/TimelineItem'],
+  ['Timeline', timelineMeta, '14254:205', 'molecules/Timeline'],
+  ['Upload', uploadMeta, '14171:208', 'molecules/Upload'],
+  ['ValueAction', valueActionMeta, '14250:205', 'molecules/ValueAction'],
+  ['BulkAction', bulkActionMeta, '14247:205', 'atoms/BulkAction'],
+  ['BulkActionBar', bulkActionBarMeta, '14247:205', 'molecules/BulkActionBar'],
+  [
+    'PasswordStrength',
+    passwordStrengthMeta,
+    '14250:753',
+    'molecules/PasswordStrength'
+  ],
+  ['PhotoZoom', photoZoomMeta, '14254:973', 'molecules/PhotoZoom'],
+  ['WeekNavigator', weekNavigatorMeta, '14243:205', 'molecules/WeekNavigator'],
+  ['TopBar', topBarMeta, '14248:618', 'molecules/TopBar']
+]
+
 // invariant: the Figma nodes of the task's Sources table, one row per component.
 const NODES: ReadonlyArray<[string, StoryMeta, ReadonlyArray<string>]> = [
+  ...STAGE_3_PAGES.map(
+    ([name, meta, page]): [string, StoryMeta, ReadonlyArray<string>] => [
+      name,
+      meta,
+      [page]
+    ]
+  ),
   // invariant: criterion 84 of `.tasks/figma-audit-atoms.md`: the atoms point
   // at the Figma page the user gave for each one.
   ['Avatar', avatarMeta, ['47:342']],
@@ -74,23 +160,15 @@ const NODES: ReadonlyArray<[string, StoryMeta, ReadonlyArray<string>]> = [
   ['Spinner', spinnerMeta, ['14165:207']],
   ['Toggle', toggleMeta, ['47:346']],
   ['Tooltip', tooltipMeta, ['12967:2750']],
-  ['TextField', textFieldMeta, ['13607:2966']],
-  ['TextArea', textAreaMeta, ['13607:3107']],
-  ['SearchField', searchFieldMeta, ['13607:3072']],
   ['NavItem', navItemMeta, ['12966:3837', '13506:10602']],
   ['Navigation', navigationMeta, ['13020:3345']],
   ['Table', tableMeta, ['13616:5097']],
   ['Cell', cellMeta, ['13615:5291']],
-  ['Paginator', paginatorMeta, ['13607:2572']],
-  ['Toast', toastMeta, ['13805:425']],
   ['Divider', dividerMeta, ['47:351']],
   ['Logo', logoMeta, ['14079:205']],
   ['Typography', typographyMeta, ['14069:223']],
   ['Icon', iconMeta, ['14288:34306']],
   ['Chip', chipMeta, ['47:352']],
-  ['Breadcrumb', breadcrumbMeta, ['13601:3774']],
-  ['Alert', alertMeta, ['13792:9332']],
-  ['StatCard', statCardMeta, ['13619:2165']],
   ['AvatarContent', avatarContentMeta, ['13803:10719']],
   ['MenuDropdown', menuDropdownMeta, ['13033:3147']],
   ['Drawer', drawerMeta, ['13803:11075']],
@@ -162,7 +240,7 @@ const BATCH_2 = [
   'molecules/AvatarContent',
   'molecules/ListItem',
   'molecules/MenuDropdown',
-  'molecules/DatePicker'
+  'organisms/DatePicker'
 ] as const
 
 // why: types vanish at runtime; `npm run typecheck` compiles these lines, so
@@ -189,7 +267,7 @@ describe('lamb molecules (lote 2)', () => {
 
   it('lote 2 resolves through the package exports (C98): ISODate and DateRange', async () => {
     const exported: Record<string, unknown> =
-      await import('@church/ui/molecules/DatePicker')
+      await import('@church/ui/organisms/DatePicker')
 
     expect(exported.DatePicker).toBeDefined()
     expect(SAMPLE_DAY).toMatch(/^\d{4}-\d{2}-\d{2}$/)
@@ -324,7 +402,9 @@ describe('lamb fields and lists (lote 4)', () => {
     expect(exported.ListSection).toBeDefined()
   })
 
-  it.each(BATCH_4.filter(name => name !== 'Section'))(
+  // why: criterion 206 of the molecules audit gives the Select and the
+  // DateField their Figma pages; only FilterBar and List stay without one.
+  it.each(['FilterBar', 'List'])(
     'lamb batch 4 has a Figma node only on the Section (C57): %s has none',
     async name => {
       const story: { default: StoryMeta } = await import(
@@ -347,7 +427,7 @@ describe('lamb fields and lists (lote 4)', () => {
   it('figma-components rows (C58): ListItem no longer defers List', () => {
     const row = readFigmaDoc()
       .split('\n')
-      .find(line => /^\| ListItem\s+\|/.test(line))
+      .find(line => /^\| ListItem( \(|\s+\|)/.test(line))
 
     expect(row).toBeDefined()
     expect(row).not.toContain('come with the organisms')
@@ -948,5 +1028,576 @@ describe('figma audit, stage 2 (atoms)', () => {
     expect(row).toBeDefined()
     expect(row).toContain('18/28')
     expect(row).toContain('`f1`')
+  })
+})
+
+// invariant: criteria 1-4 of `.tasks/figma-audit-molecules.md`: the field
+// family moves to molecules, label and help become atoms, the DatePicker
+// becomes an organism, and no file keeps an old import path.
+const FIELD_FAMILY = ['TextField', 'TextArea', 'SearchField', 'Field'] as const
+const COMPONENTS_DIR = path.join(__dirname, 'components')
+const REPO_ROOT = path.resolve(__dirname, '../../..')
+
+const storyTitleOf = async (entry: string) => {
+  const name = entry.split('/')[1] ?? ''
+  const story: { default: { title?: string } } = await import(
+    `./components/${entry}/${name}.stories`
+  )
+  return story.default.title
+}
+
+// why: the walk skips build output and dependencies; it reads only sources
+// and docs, where an import path or a documented path can live.
+const SKIPPED_DIRS = new Set([
+  'node_modules',
+  'storybook-static',
+  '.next',
+  '.turbo',
+  'dist'
+])
+const sourcesUnder = (dir: string): string[] =>
+  fs.readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory())
+      return SKIPPED_DIRS.has(entry.name) ? [] : sourcesUnder(full)
+    return /\.(tsx?|mjs|md|mdx)$/.test(entry.name) ? [full] : []
+  })
+
+describe('figma audit molecules (lote 1)', () => {
+  it.each(FIELD_FAMILY)(
+    'M001 %s resolves from @church/ui/molecules and its atoms folder is gone',
+    async name => {
+      const exported: Record<string, unknown> = await import(
+        `@church/ui/molecules/${name}`
+      )
+
+      expect(exported[name]).toBeDefined()
+      expect(fs.existsSync(path.join(COMPONENTS_DIR, 'atoms', name))).toBe(
+        false
+      )
+      expect(
+        fs.existsSync(
+          path.join(COMPONENTS_DIR, 'molecules', name, `${name}.tsx`)
+        )
+      ).toBe(true)
+    }
+  )
+
+  it.each(['Label', 'HelperText'])(
+    'M002 %s is an atom with a spec and a story',
+    async name => {
+      const exported: Record<string, unknown> = await import(
+        `@church/ui/atoms/${name}`
+      )
+      const dir = path.join(COMPONENTS_DIR, 'atoms', name)
+
+      expect(typeof exported[name]).toBe('function')
+      ;[`${name}.tsx`, `${name}.spec.tsx`, `${name}.stories.tsx`].forEach(
+        file => expect(fs.existsSync(path.join(dir, file))).toBe(true)
+      )
+      expect(await storyTitleOf(`atoms/${name}`)).toBe(`atoms/${name}`)
+    }
+  )
+
+  it('M002 the TextField components folder is gone and FieldHelperText no longer exists', () => {
+    const sources = sourcesUnder(COMPONENTS_DIR)
+
+    expect(
+      fs.existsSync(
+        path.join(COMPONENTS_DIR, 'molecules', 'TextField', 'components')
+      )
+    ).toBe(false)
+    sources.forEach(file =>
+      expect(fs.readFileSync(file, 'utf8')).not.toContain('FieldHelperText')
+    )
+  })
+
+  it('M002 the Checkbox atom imports the HelperText atom', () => {
+    const source = fs.readFileSync(
+      path.join(COMPONENTS_DIR, 'atoms/Checkbox/Checkbox.tsx'),
+      'utf8'
+    )
+
+    expect(source).toContain(
+      "import { HelperText } from '@church/ui/atoms/HelperText'"
+    )
+  })
+
+  it('M003 DatePicker resolves from @church/ui/organisms and the molecules DatePicker folder is gone', async () => {
+    const exported: Record<string, unknown> =
+      await import('@church/ui/organisms/DatePicker')
+    const dateField = fs.readFileSync(
+      path.join(COMPONENTS_DIR, 'organisms/DateField/DateField.tsx'),
+      'utf8'
+    )
+    const stylesSpec = fs.readFileSync(
+      path.join(__dirname, 'styles.spec.ts'),
+      'utf8'
+    )
+
+    expect(exported.DatePicker).toBeDefined()
+    expect(
+      fs.existsSync(path.join(COMPONENTS_DIR, 'molecules', 'DatePicker'))
+    ).toBe(false)
+    expect(dateField).toContain("from '@church/ui/organisms/DatePicker'")
+    expect(stylesSpec).toContain('./components/organisms/DatePicker/data')
+  })
+
+  // why: the pattern is assembled from parts so this file never matches it.
+  const OLD_PATHS = new RegExp(
+    [
+      ['@church/ui/atoms/', '(TextField|TextArea|SearchField|Field)\\b'].join(
+        ''
+      ),
+      ['TextField', '/components'].join(''),
+      ['molecules', '/DatePicker'].join('')
+    ].join('|')
+  )
+
+  it.each(['packages', 'apps/backoffice', 'docs'])(
+    'M004 no file under %s cites an old path',
+    root => {
+      const offenders = sourcesUnder(path.join(REPO_ROOT, root)).filter(file =>
+        OLD_PATHS.test(fs.readFileSync(file, 'utf8'))
+      )
+
+      expect(offenders).toEqual([])
+    }
+  )
+
+  it.each([
+    ['molecules/TextField'],
+    ['molecules/TextArea'],
+    ['molecules/SearchField'],
+    ['molecules/Field'],
+    ['atoms/Label'],
+    ['atoms/HelperText'],
+    ['organisms/DatePicker']
+  ])('M004 the %s story has the new title', async entry => {
+    expect(await storyTitleOf(entry)).toBe(entry)
+  })
+
+  it.each([
+    ['apps/backoffice/app/login/LoginPage.tsx', 'molecules/TextField'],
+    [
+      'apps/backoffice/app/(panel)/people/MemberFormDialog.tsx',
+      'molecules/TextField'
+    ],
+    [
+      'apps/backoffice/app/(panel)/people/PeoplePage.tsx',
+      'molecules/SearchField'
+    ],
+    ['packages/ui/src/components/organisms/Select/Select.tsx', 'atoms/Label'],
+    [
+      'packages/ui/src/components/organisms/DateField/DateField.tsx',
+      'molecules/Field'
+    ],
+    [
+      'packages/ui/src/components/molecules/RadioGroup/RadioGroup.tsx',
+      'atoms/HelperText'
+    ],
+    [
+      'packages/ui/src/components/molecules/Paginator/components/PageJumpField.tsx',
+      'molecules/Field'
+    ],
+    [
+      'packages/ui/src/components/atoms/Checkbox/Checkbox.tsx',
+      'atoms/HelperText'
+    ]
+  ])('M004 %s imports @church/ui/%s', (file, entry) => {
+    expect(fs.readFileSync(path.join(REPO_ROOT, file), 'utf8')).toContain(
+      `from '@church/ui/${entry}'`
+    )
+  })
+})
+
+// invariant: criteria 94 to 98 of `.tasks/figma-audit-molecules.md`; the
+// old rows (96) moved to the pages together with the stories (206).
+describe('molecules mapping (figma-audit-molecules)', () => {
+  const rowOf = (prefix: string) => {
+    const rows = readFigmaDoc()
+      .split('\n')
+      .filter(line => line.startsWith(prefix))
+
+    expect(rows).toHaveLength(1)
+    return rows[0] ?? ''
+  }
+
+  it.each([
+    [
+      '| Alert (',
+      [
+        'Status Positive/Attention/Negative/Neutral',
+        '`success`/`warning`/`error`/`info`'
+      ]
+    ],
+    ['| EmptyState ', ['Status Positive/Destructive', '`success`/`error`']],
+    [
+      '| StatCard (',
+      [
+        'Size Desktop/Mobile = `size` `medium`/`small`',
+        'State Active = `pressed`',
+        'Muted = `muted`',
+        'Skeleton = `loading`',
+        '`help`, `trend` and `subs`',
+        '`SubInfo`',
+        'only in code'
+      ]
+    ],
+    [
+      '| Paginator (',
+      ['Type Full/Compact = `variant`', 'not the select Figma draws']
+    ],
+    ['| Toast (', ['`info` exists only in code', 'react-toastify']],
+    ['| Tab (', ['both modes', '`aria-current`', '`tablist`']],
+    [
+      '| TextField (',
+      [
+        'State Solid = `readOnly`',
+        'Validation = `state="success"`',
+        'Skeleton = `loading`'
+      ]
+    ],
+    ['| Breadcrumb (', ['`mol_painel_breadcrumb`']]
+  ] as const)(
+    'M094 figma-components records the Figma names and accepted gaps: %s',
+    (prefix, fragments) => {
+      const row = rowOf(prefix)
+
+      fragments.forEach(fragment => expect(row).toContain(fragment))
+    }
+  )
+
+  it('M095 figma-components records the organisms by composition and the pages without a molecule', () => {
+    const doc = readFigmaDoc()
+
+    expect(doc).toContain(
+      '`Select`, `DateField`, `ComboBox` and `MultiSelect` are molecules in Figma'
+    )
+    expect(doc).toContain('open `organisms/BottomSheet` in App')
+    expect(rowOf('| DateField ')).toContain(
+      'The "Data" use case of the TextField (`47:339`)'
+    )
+    expect(rowOf('| PageHeader (')).toContain(
+      'neither the TopBar (`14248:618`) nor the Week navigator (`14243:205`)'
+    )
+    expect(rowOf('| DatePicker ')).toContain('organism `#61`')
+  })
+
+  it.each([
+    ['Label', '_atom_core_label'],
+    ['HelperText', '_atom_core_helper_text']
+  ])('M097 the components table lists %s on 47:339', (name, figmaName) => {
+    const row = rowOf(`| ${name} (`)
+
+    expect(row).toContain('`47:339`')
+    expect(row).toContain(`\`@church/ui/atoms/${name}\``)
+    expect(row).toContain(`\`${figmaName}\``)
+  })
+
+  it.each([
+    ['AvatarContent', '13803:10719', avatarContentMeta],
+    ['MenuDropdown', '13033:3147', menuDropdownMeta],
+    ['Navigation', '13020:3345', navigationMeta]
+  ] satisfies ReadonlyArray<[string, string, StoryMeta]>)(
+    'M098 %s keeps its Lamb node and waits for stage 4',
+    (name, id, meta) => {
+      expect(rowOf(`| ${name} (`)).toContain(`\`${id}\``)
+      expect(designUrls(meta)).toEqual([
+        `${FIGMA_FILE}?node-id=${id.replace(':', '-')}&m=dev`
+      ])
+      expect(readFigmaDoc()).toContain(
+        '`AvatarContent`, `MenuDropdown` and `Navigation` have no molecule page'
+      )
+    }
+  )
+})
+
+// invariant: criteria 96 and 206 to 210 of `.tasks/figma-audit-molecules.md`
+// (lot 4): stories, mapping, links and designer notes point at the pages.
+describe('figma audit molecules (lote 4)', () => {
+  const pageUrl = (page: string) =>
+    `${FIGMA_FILE}?node-id=${page.replace(':', '-')}&m=dev`
+  const mappingRow = (name: string) => {
+    const rows = readFigmaDoc()
+      .split('\n')
+      .filter(line => line.startsWith(`| ${name} (`))
+
+    expect(rows).toHaveLength(1)
+    return rows[0] ?? ''
+  }
+  const linksDoc = readDoc('../../../docs/figma/links.md')
+  const moleculesSection = linksDoc.slice(
+    linksDoc.indexOf('## Molecules'),
+    linksDoc.indexOf('## Prototypes')
+  )
+  const moleculeRows = moleculesSection
+    .split('\n')
+    .filter(line => /^\| \d+ /.test(line))
+
+  it.each(STAGE_3_PAGES)(
+    'M206 the %s story links its Figma page',
+    (_name, meta, page) => {
+      expect(designUrls(meta)).toEqual([pageUrl(page)])
+    }
+  )
+
+  it.each([
+    ['Field', '47:339', '13625:7806'],
+    ['TextField', '47:339', '13607:2966'],
+    ['TextArea', '47:339', '13607:3107'],
+    ['SearchField', '47:339', '13607:3072'],
+    ['Paginator', '13607:2556', '13607:2572'],
+    ['Toast', '47:343', '13805:425'],
+    ['Breadcrumb', '13630:19722', '13601:3774'],
+    ['Alert', '185:4475', '13792:9332'],
+    ['StatCard', '13619:2134', '13619:2165'],
+    ['RadioGroup', '14171:207', 'Created in Lamb, no Figma node'],
+    ['EmptyState', '47:350', 'Created in Lamb, no Figma node'],
+    ['ListItem', '14171:206', 'Created in Lamb, no Figma node'],
+    ['Select', '13616:7561', 'Created in Lamb, no Figma node'],
+    ['Tab', '14225:205', '141-4446']
+  ])('M096 the %s row points at the page %s', (name, page, old) => {
+    const row = mappingRow(name)
+
+    expect(row.startsWith(`| ${name} (\`${page}\`)`)).toBe(true)
+    expect(row).not.toContain(old)
+  })
+
+  it.each(STAGE_3_PAGES)(
+    'M207 figma-components lists %s on its page with the import path',
+    (name, _meta, page, entry) => {
+      const row = mappingRow(name)
+
+      expect(row).toContain(`\`${page}\``)
+      expect(row).toContain(`\`@church/ui/${entry}\``)
+    }
+  )
+
+  it.each(STAGE_3_PAGES)(
+    'M207 docs/figma/links.md lists %s on its page with the import path',
+    (_name, _meta, page, entry) => {
+      const row = moleculeRows.find(
+        line =>
+          line.includes(`node-id=${page.replace(':', '-')}&`) &&
+          line.includes(`\`${entry}\``)
+      )
+
+      expect(row).toBeDefined()
+    }
+  )
+
+  it.each([
+    ['ActionCard', ['`mol_core_action_card`', 'Direction = `direction`']],
+    ['ComboBox', ['`mol_core_combobox`', 'State Skeleton = `loading`']],
+    ['DayPicker', ['`mol_core_day_picker`']],
+    ['FormGroup', ['`mol_core_form_group`']],
+    [
+      'KeyValue',
+      [
+        '`mol_core_key_value`',
+        'Size Compact/Default = `density`',
+        'State Skeleton = `loading`'
+      ]
+    ],
+    [
+      'MultiSelect',
+      ['`mol_core_multi_select`', 'Type List = `variant="list"`']
+    ],
+    ['SegmentedControl', ['`mol_core_segmented_control`']],
+    ['Step', ['`atom_core_step`']],
+    ['Stepper', ['`mol_core_stepper`']],
+    [
+      'TimelineItem',
+      ['`atom_core_timeline_item`', 'State Skeleton = `loading`']
+    ],
+    ['Timeline', ['`mol_core_timeline`']],
+    ['Upload', ['`mol_core_upload`']],
+    [
+      'ValueAction',
+      [
+        '`mol_core_value_action`',
+        'Masked = internal state with `mask`',
+        'State Skeleton = `loading`'
+      ]
+    ],
+    [
+      'BulkAction',
+      [
+        '`atom_painel_bulk_action`',
+        'Danger/Destructive = `color="destructive"`'
+      ]
+    ],
+    [
+      'BulkActionBar',
+      [
+        '`mol_painel_bulk_action_bar`',
+        'Danger/Destructive = `color="destructive"`',
+        'Desktop/Mobile = `size` `medium`/`small`'
+      ]
+    ],
+    ['PasswordStrength', ['`mol_core_password_strength`', 'Level = `level`']],
+    ['PhotoZoom', ['`mol_core_photo_zoom`']],
+    [
+      'WeekNavigator',
+      ['`mol_painel_week_navigator`', 'Week Current/Past = `current`']
+    ],
+    ['TopBar', ['`mol_app_top_bar`']]
+  ] as const)(
+    'M208 figma-components records the Figma name and accepted gaps of %s',
+    (name, fragments) => {
+      const row = mappingRow(name)
+
+      fragments.forEach(fragment => expect(row).toContain(fragment))
+    }
+  )
+
+  it.each([
+    [
+      'Text field default',
+      ['Text field `47:339`', 'Medium (48px)', 'Large (56px)']
+    ],
+    ['Select default', ['Select `13616:7561`', 'Enabled', 'Open']],
+    [
+      'Toast',
+      [
+        'Toast `47:343`',
+        '`elevation/high/bottom`',
+        '`elevation/low/bottom`',
+        'gap é 8',
+        '`positive/subtle`',
+        '`positive/solid`'
+      ]
+    ],
+    ['Breadcrumb', ['Breadcrumb `13630:19722`', 'raio 8', '`radius/md` (10)']],
+    [
+      'Key value',
+      [
+        'Key value `14285:1166`',
+        'Body/Medium',
+        '`content/gap/default`',
+        'Body/X Small',
+        'Body/Small Long',
+        '`content/gap/large`'
+      ]
+    ],
+    [
+      'Combobox',
+      ['Combobox `14253:205`', '`border/control`', '`border/emphasis`']
+    ],
+    ['Timeline', ['Timeline `14254:205`', '`atom_core_progress Steps`']],
+    [
+      'Week navigator',
+      [
+        'Week navigator `14243:205`',
+        '`mol_core_date_field`',
+        '`mol_app_day_picker`',
+        '`mol_core_day_picker`'
+      ]
+    ],
+    [
+      'Upload',
+      ['Upload `14171:208`', '64px', '6px', 'Decided: tamanhos do Upload']
+    ],
+    ['Text field hover', ['Text field `47:339`', 'Hover', 'opacidade 0,9']],
+    ['J1 spacing', ['gap de 6px', 'padding 6', 'regra J1']],
+    ['Avatar largePlus', ['Avatar `47:342`', '`largePlus`', '`h3`', 'selo']],
+    ['Progress smallPlus', ['Progress `47:345`', '`smallPlus`', 'circular']],
+    ['AvatarGroup', ['AvatarGroup', '`largePlus`', 'sobreposição']],
+    ['Step stroke', ['Step `14357:205`', '1,5px', '`border-1.5`']]
+  ] as const)(
+    'M209 the designer notes record the stage-3 note: %s',
+    (_note, fragments) => {
+      const notes = readDoc('../../../.tasks/lamb-notas-para-o-designer.md')
+      const section = notes.slice(notes.indexOf('auditoria das molecules'))
+      const row = section
+        .split('\n')
+        .find(
+          line =>
+            line.startsWith('|') &&
+            fragments.every(fragment => line.includes(fragment))
+        )
+
+      expect(notes).toContain('auditoria das molecules')
+      expect(row).toBeDefined()
+    }
+  )
+
+  // invariant: the order of the task's Sources list, which matches the
+  // numbers the repository cites (#41 RadioGroup, #43 Select, #46 TextField).
+  const MOLECULE_PAGES = [
+    ['ActionCard', '14291-328'],
+    ['Alert', '185-4475'],
+    ['ComboBox', '14253-205'],
+    ['DayPicker', '14243-741'],
+    ['EmptyState', '47-350'],
+    ['FormGroup', '14251-1243'],
+    ['KeyValue', '14285-1166'],
+    ['ListItem', '14171-206'],
+    ['MultiSelect', '14248-1255'],
+    ['RadioGroup', '14171-207'],
+    ['SegmentedControl', '14239-205'],
+    ['Select', '13616-7561'],
+    ['Stepper', '14357-205'],
+    ['Tabs', '14225-205'],
+    ['TextField', '47-339'],
+    ['Timeline', '14254-205'],
+    ['Toast', '47-343'],
+    ['Upload', '14171-208'],
+    ['ValueAction', '14250-205'],
+    ['Breadcrumb', '13630-19722'],
+    ['BulkActionBar', '14247-205'],
+    ['Paginator', '13607-2556'],
+    ['PasswordStrength', '14250-753'],
+    ['PhotoZoom', '14254-973'],
+    ['StatCard', '13619-2134'],
+    ['WeekNavigator', '14243-205'],
+    ['TopBar', '14248-618']
+  ] as const
+
+  it('M210 docs/figma/links.md lists the 27 molecule pages #32 to #58 in order', () => {
+    const cells = moleculeRows.map(row =>
+      row
+        .split('|')
+        .slice(1, -1)
+        .map(cell => cell.trim())
+    )
+
+    expect(cells.map(([number]) => number)).toEqual(
+      MOLECULE_PAGES.map((_, index) => String(32 + index))
+    )
+    expect(
+      moleculeRows.map(row => /node-id=(\d+-\d+)&/.exec(row)?.[1])
+    ).toEqual(MOLECULE_PAGES.map(([, page]) => page))
+  })
+
+  it.each(MOLECULE_PAGES)(
+    'M210 the %s page row names its code component',
+    (name, page) => {
+      const row = moleculeRows.find(line => line.includes(`node-id=${page}&`))
+
+      expect(row).toContain(`| ${name} `)
+      expect(row).toMatch(/`(atoms|molecules|organisms)\/[A-Za-z]+`/)
+    }
+  )
+
+  it.each([
+    'Alert',
+    'Breadcrumb',
+    'Paginator',
+    'StatCard',
+    'TextField',
+    'Toast'
+  ])('M210 the %s row moved from the Components table to Molecules', name => {
+    const components = linksDoc
+      .slice(
+        linksDoc.indexOf('## Components'),
+        linksDoc.indexOf('## Molecules')
+      )
+      .split('\n')
+
+    expect(
+      components.find(line => line.startsWith(`| ${name} `))
+    ).toBeUndefined()
   })
 })

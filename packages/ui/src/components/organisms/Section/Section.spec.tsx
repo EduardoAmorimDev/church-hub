@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { Button } from '@church/ui/atoms/Button'
-import { SearchField } from '@church/ui/atoms/SearchField'
+import { SearchField } from '@church/ui/molecules/SearchField'
 import { Section, SectionProps } from '.'
 
 // why: jsdom loads no Tailwind CSS and has no layout, so these specs assert

@@ -5,40 +5,40 @@ import { tv } from '@church/ui/lib/tailwind-variants'
 export const paginator = tv({
   slots: {
     root: [
-      // why: inside a flex footer (Section) the nav must span the row, or
-      // `justify-between` has no room and the controls hug the counter.
-      'flex w-full flex-wrap items-center justify-between gap-6 p-2',
-      'font-normal text-secondary text-size-25'
+      // why: the nav spans the row of a flex footer (Section) so
+      // `justify-between` has room; Figma `mol_painel_pagination`
+      // (13607:2556) has no own padding.
+      'flex w-full flex-wrap items-center justify-between gap-6',
+      'font-normal text-secondary text-size-50 leading-5'
     ],
     start: 'flex items-center gap-2',
     end: 'flex items-center gap-4',
     controls: 'flex items-center gap-2',
     cluster: 'flex items-center gap-1',
+    // invariant: Figma spaces each arrow pair 8px apart, the pages 4px.
+    arrows: 'flex items-center gap-2',
     supportingText: 'whitespace-nowrap text-secondary',
-    // why: Lamb clears the fill of a disabled navigation button instead of
-    // the ghost button's `bg-disabled`.
-    navButton: 'disabled:bg-transparent',
-    navIcon: 'text-icon-18!',
     selectBox: [
       fieldControl(),
-      'relative flex h-8 w-17 items-center rounded-lg'
+      'relative flex h-10 w-17 items-center rounded-lg'
     ],
     select: [
       'h-full w-full cursor-pointer appearance-none rounded-lg bg-transparent',
       'pr-8 pl-2 font-sans text-primary text-size-50 outline-none'
     ],
     selectIcon: 'pointer-events-none absolute right-2 text-secondary',
-    jumpField: 'w-17 *:min-w-0'
+    jumpField: 'w-16 *:min-w-0'
   }
 })
 
 export const pageButton = tv({
   extend: buttonBase,
-  base: 'h-8 min-w-8 rounded-lg px-2 py-0 text-primary',
+  base: 'min-h-10 min-w-10 rounded-lg px-2 py-0 text-primary',
   variants: {
     current: {
       false: '',
-      true: 'inset-ring inset-ring-neutral-999'
+      // why: the Figma outline is `action/primary` (black Painel, blue App).
+      true: 'inset-ring inset-ring-action-primary'
     }
   },
   // why: page numbers keep `text-primary` (Paginator C4); the Flat Neutral

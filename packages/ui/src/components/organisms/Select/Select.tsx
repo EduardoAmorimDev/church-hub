@@ -14,14 +14,21 @@ import {
 import { Controller, FieldValues } from 'react-hook-form'
 import { Button } from '@church/ui/atoms/Button'
 import { Icon } from '@church/ui/atoms/Icon'
-import { FieldHelperText, Label } from '@church/ui/atoms/TextField/components'
+import { HelperText } from '@church/ui/atoms/HelperText'
+import { Label } from '@church/ui/atoms/Label'
+import { TYPOGRAPHY_VARIANTS } from '@church/ui/atoms/Typography/data'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { tv } from '@church/ui/lib/tailwind-variants'
 import { BottomSheet } from '@church/ui/organisms/BottomSheet'
 import {
   FIELD_ICON_COLOR,
+  FIELD_ICON_SIZE,
+  FIELD_STATE_ICON,
   fieldActionButton,
   fieldControl,
+  fieldHelperState,
+  fieldLabelState,
+  fieldSkeleton,
   fieldWrapper,
   LAYER,
   mergeRefs,
@@ -31,14 +38,15 @@ import {
   enabledIndex,
   matchesQuery,
   normalize,
-  OPTION_DENSITY,
   TYPEAHEAD_RESET_MS
 } from './data'
 import { SelectOption, SelectProps } from './Select.types'
 
 const select = tv({
   slots: {
-    anchor: 'relative',
+    // why: the popover anchors on the whole field, so the list opens below
+    // the help text instead of covering it (Figma: "a lista vem depois da ajuda").
+    root: 'relative',
     box: [
       'flex items-center gap-2',
       'has-[[role=combobox]:focus-visible]:outline-2 has-[[role=combobox]:focus-visible]:outline-offset-2 has-[[role=combobox]:focus-visible]:outline-focus-ring'
@@ -49,7 +57,7 @@ const select = tv({
     popover: [
       'absolute inset-x-0 top-full mt-1 flex max-h-86 min-w-0 flex-col overflow-hidden p-1',
       LAYER.floating,
-      'rounded-2xl border border-default bg-surface shadow-elevation-low-bottom-12'
+      'rounded-xl border border-default bg-surface shadow-elevation-high-bottom'
     ],
     list: 'm-0 list-none overflow-y-auto p-0',
     search: 'flex items-center gap-2 px-3 py-2 text-secondary',
@@ -65,12 +73,12 @@ const select = tv({
   },
   variants: {
     size: {
-      small: { box: 'h-8 rounded-lg px-3 py-1.5 text-size-50' },
+      small: { box: 'h-10 rounded-lg px-3 py-1.5 text-size-50' },
       medium: { box: 'h-12 rounded-xl px-3.5 py-3 text-size-75' },
       large: { box: 'h-14 rounded-2xl px-4.5 py-3.5 text-size-100' }
     },
     placeholder: {
-      true: { value: 'text-secondary' },
+      true: { value: 'text-placeholder' },
       false: { value: 'text-primary' }
     },
     disabled: {
@@ -93,9 +101,9 @@ const select = tv({
         ]
       },
       false: {
-        list: 'max-h-72',
+        list: 'scrollbar max-h-72',
         search: [
-          'relative mb-1 border-b border-default',
+          'relative',
           'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-focus-ring',
           'after:opacity-0 focus-within:after:opacity-100'
         ]
@@ -106,13 +114,14 @@ const select = tv({
 
 // invariant: `selected` comes after `active`, so a selected option that is
 // also active keeps `bg-selected` under the focus outline (Lamb's cascade).
+// why: Figma gives the option 44px and Body/Small Long in Painel and App
+// alike, so popover and sheet share one density.
 const selectOption = tv({
-  base: 'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left font-medium',
+  base: [
+    'flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-2 text-left',
+    TYPOGRAPHY_VARIANTS.p2l
+  ],
   variants: {
-    sheet: {
-      true: 'min-h-12 text-size-75',
-      false: [OPTION_DENSITY, 'text-size-50']
-    },
     disabled: {
       true: 'cursor-not-allowed text-disabled',
       false: 'cursor-pointer text-primary'
@@ -150,6 +159,7 @@ const SelectBase = ({
   helperText,
   id,
   label,
+  loading = false,
   onBlur,
   onChange,
   optional = false,
@@ -158,7 +168,7 @@ const SelectBase = ({
   presentation = 'auto',
   searchable = false,
   searchPlaceholder = 'Buscar',
-  size = 'medium',
+  size = 'large',
   slotProps,
   state = 'default',
   tooltip,
@@ -371,6 +381,7 @@ const SelectBase = ({
     size
   })
   const isRequired = Boolean(label) && !optional
+  const stateIcon = disabled ? undefined : FIELD_STATE_ICON[state]
   const hasHelperText = helperText != null && helperText !== ''
   const listKeyboard = sheet && !searchable
 
@@ -434,8 +445,7 @@ const SelectBase = ({
                 className={selectOption({
                   active: isActive,
                   disabled: Boolean(option.disabled),
-                  selected: isSelected,
-                  sheet
+                  selected: isSelected
                 })}
                 data-active={isActive || undefined}
                 id={optionId(option)}
@@ -478,6 +488,7 @@ const SelectBase = ({
       {...slotProps?.wrapper}
       className={twMerge(
         fieldWrapper({ size }),
+        slots.root(),
         className,
         slotProps?.wrapper?.className
       )}
@@ -490,12 +501,15 @@ const SelectBase = ({
           onClick={() => localTriggerRef.current?.focus()}
           optional={optional}
           size={size}
+          state={fieldLabelState(disabled, state)}
           tooltip={tooltip}
         >
           {label}
         </Label>
       )}
-      <div className={slots.anchor()}>
+      {loading ? (
+        <div aria-busy="true" className={fieldSkeleton({ size })} />
+      ) : (
         <div
           className={twMerge(fieldControl({ disabled, state }), slots.box())}
           data-open={open || undefined}
@@ -525,7 +539,7 @@ const SelectBase = ({
                 className={FIELD_ICON_COLOR}
                 disabled={disabled}
                 name={selected.iconName}
-                size={size}
+                size={FIELD_ICON_SIZE[size]}
               />
             )}
             <span className={slots.value()} id={valueId}>
@@ -539,29 +553,39 @@ const SelectBase = ({
               onClick={clear}
               type="button"
             >
-              <Icon className={FIELD_ICON_COLOR} name="close" size={size} />
+              <Icon
+                className={FIELD_ICON_COLOR}
+                name="close"
+                size={FIELD_ICON_SIZE[size]}
+              />
             </button>
           )}
           <Icon
             className={twMerge(FIELD_ICON_COLOR, slots.chevron())}
             disabled={disabled}
             name="expand_more"
-            size={size}
+            size={FIELD_ICON_SIZE[size]}
           />
+          {stateIcon && (
+            <Icon
+              className="text-secondary"
+              name={stateIcon}
+              size={FIELD_ICON_SIZE[size]}
+            />
+          )}
         </div>
-        {openAs === 'popover' && (
-          <div className={slots.popover()}>{listContent}</div>
-        )}
-      </div>
+      )}
       {hasHelperText && (
-        <FieldHelperText
+        <HelperText
           {...slotProps?.helperText}
           id={helperId}
-          size={size}
-          state={disabled ? 'default' : state}
+          state={fieldHelperState(disabled, state)}
         >
           {helperText}
-        </FieldHelperText>
+        </HelperText>
+      )}
+      {openAs === 'popover' && (
+        <div className={slots.popover()}>{listContent}</div>
       )}
       {sheet && (
         <BottomSheet

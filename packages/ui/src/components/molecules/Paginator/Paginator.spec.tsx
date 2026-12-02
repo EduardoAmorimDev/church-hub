@@ -58,7 +58,7 @@ describe('Paginator', () => {
     expectInDocumentOrder([
       screen.getByText('Linhas:'),
       sizeSelect,
-      screen.getByText('1-10 de 300 itens'),
+      screen.getByText('1–10 de 300 itens'),
       screen.getByRole('button', { name: 'Primeira página' }),
       screen.getByRole('button', { name: 'Página anterior' }),
       screen.getByRole('button', { name: 'Página 1' }),
@@ -83,7 +83,7 @@ describe('Paginator', () => {
   it('C2 partial last page', () => {
     renderPaginator({ page: 30, totalItems: 295 })
 
-    expect(screen.getByText('291-295 de 295 itens')).toBeInTheDocument()
+    expect(screen.getByText('291–295 de 295 itens')).toBeInTheDocument()
     expect(pageButtonLabels()).toEqual(['28', '29', '30'])
     expect(screen.getByRole('button', { name: 'Página 30' })).toHaveAttribute(
       'aria-current',
@@ -94,7 +94,7 @@ describe('Paginator', () => {
   it('C3 singular counter', () => {
     renderPaginator({ totalItems: 1 })
 
-    expect(screen.getByText('1-1 de 1 item')).toBeInTheDocument()
+    expect(screen.getByText('1–1 de 1 item')).toBeInTheDocument()
   })
 
   it('page size select arrow keeps 20px F51', () => {
@@ -110,15 +110,15 @@ describe('Paginator', () => {
     const other = screen.getByRole('button', { name: 'Página 2' })
 
     expect(current).toHaveClass(
-      'min-w-8',
+      'min-w-10',
       'rounded-lg',
       'inset-ring',
-      'inset-ring-neutral-999',
+      'inset-ring-action-primary',
       'text-primary'
     )
     expect(current).not.toHaveClass('text-neutral-83')
-    expect(other).toHaveClass('min-w-8', 'rounded-lg', 'text-primary')
-    expect(other).not.toHaveClass('inset-ring-neutral-999')
+    expect(other).toHaveClass('min-w-10', 'rounded-lg', 'text-primary')
+    expect(other).not.toHaveClass('inset-ring-action-primary')
 
     const navIcons = [
       ['Primeira página', 'first_page'],
@@ -131,23 +131,171 @@ describe('Paginator', () => {
       const button = screen.getByRole('button', { name })
       expect(button).toHaveClass('p-2', 'rounded-lg', 'bg-subtle')
       expect(button).toHaveTextContent(icon)
-      expect(within(button).getByText(icon)).toHaveClass('text-icon-18!')
-    })
-    ;['Linhas:', 'Ir para página:', '1-10 de 300 itens'].forEach(text => {
-      expect(screen.getByText(text)).toHaveClass(
-        'text-size-25',
-        'text-secondary'
-      )
+      expect(within(button).getByText(icon)).toHaveClass('text-icon-16!')
     })
 
     const sizeSelect = screen.getByRole('combobox', { name: 'Linhas:' })
     const selectBox = sizeSelect.parentElement
 
-    expect(selectBox).toHaveClass('w-17', 'h-8', 'rounded-lg', 'border-control')
+    expect(selectBox).toHaveClass(
+      'w-17',
+      'h-10',
+      'rounded-lg',
+      'border-emphasis'
+    )
     expect(selectBox).toHaveTextContent('keyboard_arrow_down')
     expect(
       screen.getByRole('textbox', { name: 'Ir para página:' }).parentElement
-    ).toHaveClass('w-17', 'h-8', 'rounded-lg')
+    ).toHaveClass('w-16', 'h-10', 'rounded-lg')
+  })
+
+  it('M059 the texts are p2l (14/20) in text-secondary', () => {
+    renderPaginator()
+    ;['Linhas:', 'Ir para página:', '1–10 de 300 itens'].forEach(text => {
+      expect(screen.getByText(text)).toHaveClass(
+        'text-size-50',
+        'leading-5',
+        'font-normal',
+        'text-secondary'
+      )
+      expect(screen.getByText(text)).not.toHaveClass('text-size-25')
+    })
+  })
+
+  it('M060 the count uses an en dash, also when empty', () => {
+    const { unmount } = renderPaginator()
+    expect(screen.getByText('1–10 de 300 itens')).toBeInTheDocument()
+    expect(screen.queryByText('1-10 de 300 itens')).not.toBeInTheDocument()
+    unmount()
+
+    renderPaginator({ totalItems: 0 })
+    expect(screen.getByText('0–0 de 0 itens')).toBeInTheDocument()
+  })
+
+  it('M061 page buttons are at least 40x40, radius 8; the current one has a 1px action-primary inner outline', () => {
+    renderPaginator()
+    const current = screen.getByRole('button', { name: 'Página 1' })
+    const other = screen.getByRole('button', { name: 'Página 2' })
+
+    ;[current, other].forEach(button =>
+      expect(button).toHaveClass('min-h-10', 'min-w-10', 'rounded-lg')
+    )
+    expect(current).toHaveClass('inset-ring', 'inset-ring-action-primary')
+    expect(current).not.toHaveClass('inset-ring-neutral-999')
+    expect(other).not.toHaveClass('inset-ring-action-primary')
+  })
+
+  it('M062 the page size select and the jump field are 40px tall, 68 and 64 wide', () => {
+    renderPaginator()
+    const selectBox = screen.getByRole('combobox', {
+      name: 'Linhas:'
+    }).parentElement
+    const jumpBox = screen.getByRole('textbox', {
+      name: 'Ir para página:'
+    }).parentElement
+
+    expect(selectBox).toHaveClass('h-10', 'w-17')
+    expect(jumpBox).toHaveClass('h-10', 'w-16')
+    expect(jumpBox).not.toHaveClass('w-17')
+  })
+
+  it('M063 each arrow pair is 8px apart and the page numbers 4px', () => {
+    renderPaginator()
+    const first = screen.getByRole('button', { name: 'Primeira página' })
+    const next = screen.getByRole('button', { name: 'Próxima página' })
+    const page = screen.getByRole('button', { name: 'Página 1' })
+
+    expect(first.parentElement).toHaveClass('gap-2')
+    expect(first.parentElement).not.toHaveClass('gap-1')
+    expect(next.parentElement).toHaveClass('gap-2')
+    expect(page.parentElement).toHaveClass('gap-1')
+  })
+
+  it('M064 a disabled arrow keeps the ghost bg-subtle and the 16px small icon', () => {
+    renderPaginator()
+    const disabled = screen.getByRole('button', { name: 'Primeira página' })
+
+    expect(disabled).toBeDisabled()
+    expect(disabled).toHaveClass('bg-subtle', 'disabled:text-disabled')
+    expect(disabled).not.toHaveClass('disabled:bg-transparent')
+    expect(within(disabled).getByText('first_page')).toHaveClass(
+      'text-icon-16!'
+    )
+    expect(within(disabled).getByText('first_page')).not.toHaveClass(
+      'text-icon-18!'
+    )
+  })
+
+  it('M065 the root has no padding', () => {
+    renderPaginator()
+    const root = screen.getByRole('navigation', { name: 'Paginação' })
+
+    expect(root).not.toHaveClass('p-2')
+    expect(root.className).not.toMatch(/(^|\s)p[xy]?-\d/)
+  })
+
+  it('M081 variant="compact" shows the short count and two 48px ghost arrows 8px apart', () => {
+    renderPaginator({ page: 1, totalItems: 108, variant: 'compact' })
+    const previous = screen.getByRole('button', { name: 'Página anterior' })
+    const next = screen.getByRole('button', { name: 'Próxima página' })
+    const count = screen.getByText('1–10 de 108')
+
+    expect(count).toHaveClass('text-size-50', 'leading-5', 'text-secondary')
+    expect(count).toHaveAttribute('aria-live', 'polite')
+    ;[previous, next].forEach(button => {
+      expect(button).toHaveClass('size-12', 'bg-subtle', 'text-action')
+      expect(button.querySelector('.material-symbols-outlined')).toHaveClass(
+        'text-icon-24!'
+      )
+    })
+    expect(previous.parentElement).toBe(next.parentElement)
+    expect(previous.parentElement).toHaveClass('gap-2')
+    expect(screen.getAllByRole('button')).toHaveLength(2)
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByText('Linhas:')).not.toBeInTheDocument()
+    expect(screen.queryByText(/itens/)).not.toBeInTheDocument()
+  })
+
+  it('M081 without variant the Paginator is full', () => {
+    renderPaginator()
+
+    expect(screen.getByRole('combobox', { name: 'Linhas:' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Página 1' })).toBeVisible()
+  })
+
+  it('M082 the compact arrows disable at the edges and never hide', async () => {
+    const user = userEvent.setup()
+    const first = renderPaginator({ totalItems: 108, variant: 'compact' })
+    const previous = () =>
+      screen.getByRole('button', { name: 'Página anterior' })
+    const next = () => screen.getByRole('button', { name: 'Próxima página' })
+
+    expect(previous()).toBeDisabled()
+    expect(next()).toBeEnabled()
+    await user.click(next())
+    expect(first.onPageChange.mock.calls).toEqual([[2]])
+    first.unmount()
+
+    renderPaginator({ page: 11, totalItems: 108, variant: 'compact' })
+    expect(screen.getByText('101–108 de 108')).toBeInTheDocument()
+    expect(previous()).toBeEnabled()
+    expect(next()).toBeDisabled()
+  })
+
+  it('M005 both Paginator fields use the 40px small box', () => {
+    renderPaginator()
+    const selectBox = screen.getByRole('combobox', {
+      name: 'Linhas:'
+    }).parentElement
+    const jumpBox = screen.getByRole('textbox', {
+      name: 'Ir para página:'
+    }).parentElement
+
+    expect(selectBox).toHaveClass('h-10')
+    expect(selectBox).not.toHaveClass('h-8')
+    expect(jumpBox).toHaveClass('h-10')
+    expect(jumpBox).not.toHaveClass('h-8')
   })
 
   it('C5 accessible names', () => {
@@ -299,7 +447,7 @@ describe('Paginator', () => {
   it('C15 empty list', () => {
     renderPaginator({ totalItems: 0 })
 
-    expect(screen.getByText('0-0 de 0 itens')).toBeInTheDocument()
+    expect(screen.getByText('0–0 de 0 itens')).toBeInTheDocument()
     expect(pageButtonLabels()).toEqual(['1'])
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
     ;[
@@ -315,7 +463,7 @@ describe('Paginator', () => {
 
   it('C16 out-of-range props', () => {
     const above = renderPaginator({ page: 40 })
-    expect(screen.getByText('291-300 de 300 itens')).toBeInTheDocument()
+    expect(screen.getByText('291–300 de 300 itens')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Página 30' })).toHaveAttribute(
       'aria-current',
       'page'
@@ -324,7 +472,7 @@ describe('Paginator', () => {
     above.unmount()
 
     const below = renderPaginator({ page: 0 })
-    expect(screen.getByText('1-10 de 300 itens')).toBeInTheDocument()
+    expect(screen.getByText('1–10 de 300 itens')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Página 1' })).toHaveAttribute(
       'aria-current',
       'page'
@@ -348,16 +496,20 @@ describe('Paginator', () => {
     expect(container.textContent).not.toMatch(/NaN|Infinity/)
   })
 
+  // invariant: criterion 206 - the story points at the Paginator page
+  // (`13607:2556`), no longer at the artifact node `13607:2572`.
+  it('M206 the story links the Paginator page', () => {
+    expect(meta.parameters?.design?.url).toMatch(/node-id=13607-2556(&|$)/)
+  })
+
   it('C17 stories', async () => {
     const user = userEvent.setup()
-
-    expect(meta.parameters?.design?.url).toContain('node-id=13607-2572')
 
     expect(WithTable.render).toBeDefined()
     render(<PaginatedTableExample />)
     await user.click(screen.getByRole('button', { name: 'Página 2' }))
 
-    expect(screen.getByText('11-20 de 30 itens')).toBeInTheDocument()
+    expect(screen.getByText('11–20 de 30 itens')).toBeInTheDocument()
     const table = screen.getByRole('table')
     expect(within(table).getByText('Membro fictício 11')).toBeInTheDocument()
     expect(within(table).getByText('Membro fictício 20')).toBeInTheDocument()
@@ -372,7 +524,7 @@ describe('Paginator', () => {
   describe('Lamb alignment (C39, C40)', () => {
     it('range pt-BR: formatted in a polite live region inside the root', () => {
       renderPaginator({ page: 1, totalItems: 1284 })
-      const range = screen.getByText('1-10 de 1.284 itens')
+      const range = screen.getByText('1–10 de 1.284 itens')
       const root = screen.getByRole('navigation')
 
       expect(range).toHaveAttribute('aria-live', 'polite')
@@ -380,7 +532,7 @@ describe('Paginator', () => {
         'gap-6',
         'flex-wrap',
         'font-normal',
-        'text-size-25',
+        'text-size-50',
         'text-secondary'
       )
     })
@@ -401,15 +553,15 @@ describe('Paginator', () => {
       const current = screen.getByRole('button', { name: 'Página 1' })
       const other = screen.getByRole('button', { name: 'Página 2' })
       ;[current, other].forEach(button => {
-        expect(button).toHaveClass('h-8', 'min-w-8', 'px-2', 'py-0')
+        expect(button).toHaveClass('min-h-10', 'min-w-10', 'px-2', 'py-0')
         expect(button).toHaveClass('text-primary')
         expect(within(button).getByText(button.textContent ?? '')).toHaveClass(
           'font-medium',
           'text-size-50'
         )
       })
-      expect(current).toHaveClass('inset-ring', 'inset-ring-neutral-999')
-      expect(other).not.toHaveClass('inset-ring-neutral-999')
+      expect(current).toHaveClass('inset-ring', 'inset-ring-action-primary')
+      expect(other).not.toHaveClass('inset-ring-action-primary')
 
       const enabled = screen.getByRole('button', { name: 'Próxima página' })
       expect(enabled).toHaveClass(
@@ -417,19 +569,16 @@ describe('Paginator', () => {
         'not-disabled:hover:bg-subtle-hover'
       )
       expect(within(enabled).getByText('chevron_right')).toHaveClass(
-        'text-icon-18!'
+        'text-icon-16!'
       )
 
       const disabled = screen.getByRole('button', { name: 'Primeira página' })
       expect(disabled).toBeDisabled()
-      expect(disabled).toHaveClass(
-        'disabled:bg-transparent',
-        'disabled:text-disabled'
-      )
+      expect(disabled).toHaveClass('bg-subtle', 'disabled:text-disabled')
       expect(disabled).not.toHaveClass('disabled:bg-disabled')
 
       const select = screen.getByRole('combobox', { name: 'Linhas:' })
-      expect(select.parentElement).toHaveClass('border-control')
+      expect(select.parentElement).toHaveClass('border-emphasis')
       expect(select).toHaveClass('text-primary')
     })
 
@@ -446,11 +595,11 @@ describe('Paginator', () => {
       ).toBeInTheDocument()
     })
 
-    it('empty total: shows "0-0 de 0 itens" and page 1', async () => {
+    it('empty total: shows "0–0 de 0 itens" and page 1', async () => {
       const user = userEvent.setup()
       const { onPageChange } = renderPaginator({ totalItems: 0 })
 
-      expect(screen.getByText('0-0 de 0 itens')).toBeInTheDocument()
+      expect(screen.getByText('0–0 de 0 itens')).toBeInTheDocument()
       expect(pageButtonLabels()).toEqual(['1'])
       expect(screen.getByRole('button', { name: 'Página 1' })).toHaveAttribute(
         'aria-current',

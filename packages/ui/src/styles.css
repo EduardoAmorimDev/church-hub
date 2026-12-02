@@ -238,6 +238,11 @@
   --color-border-default: var(--semantic-light-border-default);
   --color-border-strong: var(--semantic-light-border-strong);
   --color-surface-002: var(--semantic-light-background-surface-002);
+  /* why: Figma PasswordStrength (14250:753) fills its segments with the
+     text/danger, text/attention and text/positive colours, not the solids. */
+  --background-color-text-danger: var(--semantic-light-text-danger);
+  --background-color-text-attention: var(--semantic-light-text-attention);
+  --background-color-text-positive: var(--semantic-light-text-positive);
   --color-chart-series-1: var(--semantic-light-chart-series-1);
   --color-chart-series-2: var(--semantic-light-chart-series-2);
   --color-chart-series-3: var(--semantic-light-chart-series-3);
@@ -250,6 +255,9 @@
   /* why: Lamb separates overlapping avatars with a 2px ring in the surface
      colour; `ring-surface` needs the colour under the ring namespace. */
   --ring-color-surface: var(--semantic-light-background-surface);
+  /* why: the PhotoZoom badge draws its 2px bg/surface stroke inside
+     (Figma 14254:1002), so the colour is needed under the border namespace. */
+  --border-color-surface: var(--semantic-light-background-surface);
   --color-brand-red: var(--brand-red);
   --color-brand-blue: var(--brand-blue);
   --color-brand-teal: var(--brand-teal);
@@ -274,6 +282,9 @@
   --shadow-elevation-deep-high-right: var(--elevation-deep-high-right);
 
   --radius-10: var(--border-radius-10);
+  /* why: Figma Step markers (14357:205) draw a 1.5px stroke; Tailwind's
+     border scale is whole pixels, so the half step is named here. */
+  --border-width-1\.5: 1.5px;
 
   /* why: Lamb's fluid grids (card radios, AvatarContent meta) set a minimum
      column width; named here so the utility stays on the 4px spacing unit. */
@@ -382,9 +393,9 @@
     }
   }
 
-  /* why: Lamb's `lamb-pulse` (List skeleton); Tailwind's `animate-pulse`
-     runs 2s on a different curve. */
-  --animate-skeleton-pulse: skeleton-pulse 1.4s ease-in-out infinite;
+  /* why: the Figma skeleton pulse ("pulso de 1,5 s" in seven molecule
+     pages); Tailwind's `animate-pulse` runs 2s on a different curve. */
+  --animate-skeleton-pulse: skeleton-pulse 1.5s ease-in-out infinite;
 
   @keyframes skeleton-pulse {
     50% {
@@ -617,6 +628,9 @@
   --color-border-default: var(--semantic-dark-border-default);
   --color-border-strong: var(--semantic-dark-border-strong);
   --color-surface-002: var(--semantic-dark-background-surface-002);
+  --background-color-text-danger: var(--semantic-dark-text-danger);
+  --background-color-text-attention: var(--semantic-dark-text-attention);
+  --background-color-text-positive: var(--semantic-dark-text-positive);
   --color-chart-series-1: var(--semantic-dark-chart-series-1);
   --color-chart-series-2: var(--semantic-dark-chart-series-2);
   --color-chart-series-3: var(--semantic-dark-chart-series-3);
@@ -627,6 +641,7 @@
   --color-chart-axis: var(--semantic-dark-chart-axis);
   --color-chart-label: var(--semantic-dark-chart-label);
   --ring-color-surface: var(--semantic-dark-background-surface);
+  --border-color-surface: var(--semantic-dark-background-surface);
 }
 
 /* invariant: Figma "Temas" dev note: `[data-platform='app']` swaps only the

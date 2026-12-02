@@ -40,6 +40,13 @@ describe('Progress', () => {
     expect(description).toHaveClass('text-secondary')
   })
 
+  it('M158 the smallPlus linear track is 6px (h-1.5) for the Upload file row', () => {
+    render(<Progress aria-label="Enviando" size="smallPlus" value={40} />)
+
+    expect(barOf().children[1]).toHaveClass('h-1.5', 'rounded-full')
+    expect(barOf().children[1]).not.toHaveClass('h-1')
+  })
+
   it('A65 defaults to the small linear bar', () => {
     render(<Progress label="Progresso" value={0} />)
 

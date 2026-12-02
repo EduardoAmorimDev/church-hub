@@ -23,7 +23,11 @@ describe('ListItem', () => {
   it('static item (C66)', () => {
     render(
       <ul>
-        <ListItem subtitle="12 presentes" title="Relatório de exemplo" />
+        <ListItem
+          density="default"
+          subtitle="12 presentes"
+          title="Relatório de exemplo"
+        />
       </ul>
     )
     const item = screen.getByRole('listitem')
@@ -93,7 +97,6 @@ describe('ListItem', () => {
     expect(link).toHaveClass(
       'flex-1',
       'cursor-pointer',
-      'rounded-lg',
       'hover:bg-hover',
       'active:bg-selected'
     )
@@ -116,7 +119,6 @@ describe('ListItem', () => {
     expect(button).toHaveAttribute('type', 'button')
     expect(button).toHaveClass(
       'cursor-pointer',
-      'rounded-lg',
       'hover:bg-hover',
       'active:bg-selected'
     )
@@ -324,5 +326,127 @@ describe('ListItem', () => {
       </ul>
     )
     expect(chevronOf(screen.getByRole('listitem'))).toBeDefined()
+  })
+
+  it('M047 the main area has no radius, so its fills reach the row edges', () => {
+    render(
+      <ul>
+        <ListItem href="/pessoas/1" selected title="Pessoa Fictícia" />
+      </ul>
+    )
+    const link = screen.getByRole('link')
+
+    expect(link).toHaveClass('bg-selected', 'px-4')
+    expect(link).not.toHaveClass('rounded-lg')
+    expect(link.className).not.toMatch(/(^|\s)rounded/)
+  })
+
+  it('M048 outside a List and without density the item is compact (48px)', () => {
+    render(
+      <ul>
+        <ListItem title="Pessoa Fictícia" />
+      </ul>
+    )
+    const main = mainOf(screen.getByRole('listitem'))
+
+    expect(main).toHaveClass('min-h-12')
+    expect(main).not.toHaveClass('min-h-16')
+  })
+
+  it('M049 a disabled item greys its leading icon and chevron', () => {
+    render(
+      <ul>
+        <ListItem
+          disabled
+          href="/pessoas/1"
+          leading={<Icon name="person" />}
+          title="Pessoa Fictícia"
+        />
+      </ul>
+    )
+    const item = screen.getByRole('listitem')
+    const leading = glyphsOf(item).find(
+      glyph => glyph.textContent === 'person'
+    )?.parentElement
+
+    expect(leading).toHaveClass('text-disabled')
+    expect(leading).not.toHaveClass('text-secondary')
+    expect(chevronOf(item)).toHaveClass('text-disabled')
+    expect(chevronOf(item)).not.toHaveClass('text-secondary')
+  })
+
+  it.each([
+    ['compact', 'min-h-12', 'h-3'],
+    ['default', 'min-h-16', 'h-3.5'],
+    ['comfortable', 'min-h-18', 'h-3.5']
+  ] as const)(
+    'M074 a %s loading item pulses a 24px circle and two bars, keeping %s',
+    (density, height, titleBar) => {
+      render(
+        <ul>
+          <ListItem
+            action={<button type="button">Mais</button>}
+            density={density}
+            href="/pessoas/1"
+            loading
+            subtitle="Subtítulo fictício"
+            title="Pessoa Fictícia"
+          />
+        </ul>
+      )
+      const item = screen.getByRole('listitem')
+      const main = mainOf(item)
+      const [media, lines] = Array.from(main.children)
+      const [title, subtitle] = Array.from(lines?.children ?? [])
+
+      expect(item).toHaveAttribute('aria-busy', 'true')
+      expect(main).toHaveClass(height)
+      expect(media).toHaveClass(
+        'size-6',
+        'rounded-full',
+        'bg-hover',
+        'motion-safe:animate-skeleton-pulse'
+      )
+      expect(title).toHaveClass(
+        'w-39',
+        titleBar,
+        'rounded-lg',
+        'bg-hover',
+        'motion-safe:animate-skeleton-pulse'
+      )
+      expect(subtitle).toHaveClass(
+        'w-26',
+        'h-2.5',
+        'rounded-lg',
+        'bg-hover',
+        'motion-safe:animate-skeleton-pulse'
+      )
+      expect(screen.queryByText('Pessoa Fictícia')).not.toBeInTheDocument()
+      expect(chevronOf(item)).toBeUndefined()
+      expect(within(item).queryByRole('button')).not.toBeInTheDocument()
+      expect(within(item).queryByRole('link')).not.toBeInTheDocument()
+    }
+  )
+})
+
+describe('ListItem (figma re-audit)', () => {
+  it('R004 a disabled item paints its meta text-disabled, as Figma Meta 14175:627', () => {
+    const { rerender } = render(
+      <ul>
+        <ListItem disabled title="Pessoa Fictícia" trailing="Ontem" />
+      </ul>
+    )
+    const meta = () => screen.getByText('Ontem')
+
+    expect(meta()).toHaveClass('text-disabled')
+    expect(meta()).not.toHaveClass('text-secondary')
+
+    rerender(
+      <ul>
+        <ListItem title="Pessoa Fictícia" trailing="Ontem" />
+      </ul>
+    )
+    expect(meta()).toHaveClass('text-secondary')
+    expect(meta()).not.toHaveClass('text-disabled')
   })
 })

@@ -45,3 +45,7 @@ export const GoalsInACard: StoryObj<ProgressProps> = {
 export const Circular: StoryObj<ProgressProps> = {
   args: { label: 'Cadastro', size: 'large', variant: 'circular', value: 60 }
 }
+
+export const SmallPlus: StoryObj<ProgressProps> = {
+  args: { label: 'Envio do arquivo', size: 'smallPlus', value: 40 }
+}

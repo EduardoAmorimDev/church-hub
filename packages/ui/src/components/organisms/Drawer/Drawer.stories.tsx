@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/nextjs'
 import { Button } from '@church/ui/atoms/Button'
 import { Icon } from '@church/ui/atoms/Icon'
 import { IconButton } from '@church/ui/atoms/IconButton'
-import { TextField } from '@church/ui/atoms/TextField'
+import { TextField } from '@church/ui/molecules/TextField'
 import { Drawer } from './Drawer'
 import { DrawerProps } from './Drawer.types'
 

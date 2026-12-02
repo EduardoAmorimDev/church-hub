@@ -3,11 +3,6 @@ import userEvent from '@testing-library/user-event'
 import { Badge } from '@church/ui/atoms/Badge'
 import { PeoplePage } from './PeoplePage'
 
-jest.mock('react-toastify', () => ({
-  ...jest.requireActual('react-toastify'),
-  toast: { error: jest.fn() }
-}))
-
 jest.mock('@church/ui/molecules/Toast', () => ({
   ...jest.requireActual('@church/ui/molecules/Toast'),
   toast: { success: jest.fn(), error: jest.fn() }
@@ -21,7 +16,6 @@ jest.mock('~/lib/http', () => ({
 
 import { toast as dsToast } from '@church/ui/molecules/Toast'
 import { apiFetch } from '~/lib/http'
-import { toast } from 'react-toastify'
 import { fakePersonInput } from '~/test/person'
 
 const mockApiFetch = jest.mocked(apiFetch)
@@ -87,14 +81,17 @@ beforeEach(() => {
 })
 
 describe('PeoplePage — C37: StatCards', () => {
-  it('renders three StatCards with — before data arrives', () => {
+  it('M076 the three StatCards pulse with no "—" before the counts arrive', () => {
     mockApiFetch.mockImplementation(() => new Promise(() => {}))
     render(<PeoplePage />)
 
-    expect(screen.getByText('Total de membros')).toBeInTheDocument()
-    expect(screen.getByText('Ativos')).toBeInTheDocument()
-    expect(screen.getByText('Inativos')).toBeInTheDocument()
-    expect(screen.getAllByText('—').length).toBeGreaterThanOrEqual(3)
+    for (const name of ['Total de membros', 'Ativos', 'Inativos']) {
+      expect(screen.getByRole('article', { name })).toHaveAttribute(
+        'aria-busy',
+        'true'
+      )
+    }
+    expect(screen.queryByText('—')).not.toBeInTheDocument()
   })
 
   it('fills each StatCard with its own total once loaded', async () => {
@@ -116,8 +113,11 @@ describe('PeoplePage — C37: StatCards', () => {
     render(<PeoplePage />)
 
     await screen.findByText('Pessoa Exemplo')
-    expect(toast.error).not.toHaveBeenCalled()
-    expect(screen.getAllByText('—')).toHaveLength(3)
+    expect(dsToast.error).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.getAllByText('—')).toHaveLength(3))
+    expect(screen.getByRole('article', { name: 'Ativos' })).not.toHaveAttribute(
+      'aria-busy'
+    )
   })
 })
 
@@ -165,11 +165,25 @@ describe('PeoplePage — C37: loading, empty, paginator', () => {
     ).toBeInTheDocument()
   })
 
+  it('M043 the empty list is the 360px page EmptyState', async () => {
+    mockApiFetch.mockResolvedValue({ data: [], total: 0, page: 1 })
+    render(<PeoplePage />)
+    const title = await screen.findByRole('heading', {
+      name: 'Nenhum membro encontrado'
+    })
+
+    expect(title.parentElement?.parentElement).toHaveClass(
+      'min-h-90',
+      'justify-center'
+    )
+    expect(title.parentElement?.parentElement).not.toHaveClass('border-dashed')
+  })
+
   it('renders the Paginator with the total from the BFF', async () => {
     mockApiFetch.mockResolvedValue({ data: fakeMembers, total: 50, page: 1 })
     render(<PeoplePage />)
 
-    expect(await screen.findByText('1-10 de 50 itens')).toBeInTheDocument()
+    expect(await screen.findByText('1–10 de 50 itens')).toBeInTheDocument()
   })
 })
 

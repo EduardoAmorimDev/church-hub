@@ -5,6 +5,7 @@ import { cloneElement, ComponentProps, ReactElement, useState } from 'react'
 import { IconProps } from '../Icon'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { tv, VariantProps } from '@church/ui/lib/tailwind-variants'
+import { SKELETON_PULSE } from '@church/ui/utils'
 
 // why: Figma Avatar (47:342) outlines the circle with an inset 1px
 // `border/default`; `inset-ring` paints it without taking space. The badge
@@ -40,13 +41,19 @@ export const avatar = tv({
         root: 'size-14 text-size-200 font-semibold',
         badge: 'size-5'
       },
+      // why: the Upload avatar (14171:208) is 64px with h3 initials; its
+      // badge repeats `large`, which the Figma does not draw at 64.
+      largePlus: {
+        root: 'size-16 text-size-200 font-semibold',
+        badge: 'size-5'
+      },
       xLarge: {
         root: 'size-20 text-size-400 font-semibold',
         badge: 'size-6'
       }
     },
     loading: {
-      true: { root: 'animate-skeleton-pulse bg-hover' }
+      true: { root: [SKELETON_PULSE, 'bg-hover'] }
     }
   },
   defaultVariants: {
@@ -61,6 +68,7 @@ const BADGE_ICON = {
   small: { size: 'xSmall', className: '' },
   medium: { size: 'xSmall', className: 'text-icon-14!' },
   large: { size: 'xSmall', className: 'text-icon-14!' },
+  largePlus: { size: 'xSmall', className: 'text-icon-14!' },
   xLarge: { size: 'small', className: '' }
 } as const
 
@@ -91,6 +99,9 @@ export type AvatarProps = Omit<
      * carries the meaning (user decision, 19/11/2026). */
     badge?: ReactElement<IconProps>
     loading?: boolean
+    /** why: the Upload passes ready initials ("PE"); `alt` then only names
+     * the avatar instead of being split into initials. */
+    initials?: string
   }
 
 const getInitials = (name: string) => {
@@ -106,6 +117,7 @@ export const Avatar = ({
   blurDataURL,
   className,
   decorative = false,
+  initials,
   loader,
   loading = false,
   placeholder,
@@ -148,7 +160,7 @@ export const Avatar = ({
           width={80}
         />
       ) : (
-        <span aria-hidden="true">{getInitials(alt)}</span>
+        <span aria-hidden="true">{initials ?? getInitials(alt)}</span>
       )}
       {badge && !loading && (
         <span aria-hidden="true" className={slots.badge()}>

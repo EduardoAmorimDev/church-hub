@@ -12,23 +12,32 @@ const variationOf = () => {
 }
 
 describe('EmptyState', () => {
+  it('M043 without a variant the empty state is a page: 360px tall, centred', () => {
+    render(<EmptyState data-testid="empty" title="Nenhum relatório ainda" />)
+
+    expect(rootOf()).toHaveClass('min-h-90', 'justify-center', 'py-12', 'px-6')
+    expect(rootOf()).not.toHaveClass('border-dashed')
+  })
+
   it('default empty state (C45)', () => {
+    render(
+      <EmptyState
+        data-testid="empty"
+        title="Nenhum relatório ainda"
+        variant="compact"
+      />
+    )
+    expect(rootOf()).not.toHaveAttribute('role')
+  })
+
+  it('M046 the neutral icon is outlined at the default weight', () => {
     render(<EmptyState data-testid="empty" title="Nenhum relatório ainda" />)
     const heading = screen.getByRole('heading', {
       level: 3,
       name: 'Nenhum relatório ainda'
     })
 
-    expect(rootOf()).toHaveClass(
-      'flex',
-      'flex-col',
-      'items-center',
-      'text-center',
-      'gap-4',
-      'py-8',
-      'px-4'
-    )
-    expect(rootOf()).not.toHaveAttribute('role')
+    expect(rootOf()).toHaveClass('flex', 'flex-col', 'items-center')
     expect(circleOf()).toHaveClass(
       'size-20',
       'rounded-full',
@@ -39,7 +48,7 @@ describe('EmptyState', () => {
     expect(glyphOf()).toHaveTextContent('inbox')
     expect(glyphOf()).toHaveClass('text-icon-48!')
     expect(variationOf()).toContain("'FILL' 0")
-    expect(variationOf()).toContain("'wght' 300")
+    expect(variationOf()).toContain("'wght' 400")
     expect(heading).toHaveClass('text-size-75', 'font-semibold')
   })
 
@@ -73,7 +82,7 @@ describe('EmptyState', () => {
     ).toBeInTheDocument()
   })
 
-  it('success drops actions (C48)', () => {
+  it('M090 M046 success drops actions and shows the outlined check_circle', () => {
     render(
       <EmptyState
         actions={<button type="button">Criar relatório</button>}
@@ -83,14 +92,16 @@ describe('EmptyState', () => {
       />
     )
 
-    expect(glyphOf()).toHaveTextContent('task_alt')
-    expect(variationOf()).toContain("'FILL' 1")
+    expect(glyphOf()).toHaveTextContent('check_circle')
+    expect(glyphOf()).not.toHaveTextContent('task_alt')
+    expect(variationOf()).toContain("'FILL' 0")
+    expect(variationOf()).toContain("'wght' 400")
     expect(circleOf()).toHaveClass('bg-positive-subtle', 'text-positive')
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
     expect(rootOf()).not.toHaveAttribute('role')
   })
 
-  it('error status (C49)', () => {
+  it('M046 error status (C49) keeps the outlined icon', () => {
     render(
       <EmptyState
         data-testid="empty"
@@ -101,7 +112,7 @@ describe('EmptyState', () => {
 
     expect(screen.getByRole('status')).toBe(rootOf())
     expect(glyphOf()).toHaveTextContent('error')
-    expect(variationOf()).toContain("'FILL' 1")
+    expect(variationOf()).toContain("'FILL' 0")
     expect(circleOf()).toHaveClass('bg-danger-subtle', 'text-danger')
   })
 
@@ -155,7 +166,7 @@ describe('EmptyState', () => {
     )
   })
 
-  it('compact variant (C53)', () => {
+  it('M045 compact variant (C53): 40px circle, 20px icon', () => {
     render(
       <EmptyState
         actions={<button type="button">Adicionar</button>}
@@ -175,8 +186,10 @@ describe('EmptyState', () => {
       'py-3',
       'px-4'
     )
-    expect(rootOf()).not.toHaveClass('flex-col', 'text-center')
-    expect(circleOf()).toHaveClass('size-8')
+    expect(rootOf()).not.toHaveClass('flex-col')
+    expect(rootOf()).not.toHaveClass('text-center')
+    expect(circleOf()).toHaveClass('size-10')
+    expect(circleOf()).not.toHaveClass('size-8')
     expect(glyphOf()).toHaveClass('text-icon-20!')
     expect(title.parentElement).toHaveClass('flex-1', 'gap-0.5', 'max-w-none')
     expect(title).toHaveClass('text-size-50', 'leading-5', 'font-medium')
@@ -186,6 +199,47 @@ describe('EmptyState', () => {
     )
     expect(screen.getByRole('button').parentElement).toHaveClass('flex-nowrap')
   })
+
+  it.each([
+    ['medium', 'p-6', 'size-12', 'text-icon-24!'],
+    ['small', 'p-4', 'size-10', 'text-icon-20!']
+  ] as const)(
+    'M044 the %s inline empty state is a dashed row: %s, %s circle, %s icon',
+    (size, padding, circle, icon) => {
+      render(
+        <EmptyState
+          actions={<button type="button">Adicionar</button>}
+          data-testid="empty"
+          description="Nada por aqui."
+          size={size}
+          title="Sem membros"
+          variant="inline"
+        />
+      )
+      const title = screen.getByRole('heading', { name: 'Sem membros' })
+
+      expect(rootOf()).toHaveClass(
+        'flex-row',
+        'items-center',
+        'text-left',
+        'gap-4',
+        'border',
+        'border-dashed',
+        'border-default',
+        'rounded-xl',
+        'bg-page',
+        padding
+      )
+      expect(rootOf()).not.toHaveClass('flex-col')
+      expect(circleOf()).toHaveClass(circle)
+      expect(glyphOf()).toHaveClass(icon)
+      expect(title.parentElement).toHaveClass('flex-1')
+      expect(title.parentElement?.previousElementSibling).toBe(circleOf())
+      expect(rootOf().lastElementChild).toBe(
+        screen.getByRole('button').parentElement
+      )
+    }
+  )
 
   it('custom icon and illustration (C54)', () => {
     const { rerender } = render(

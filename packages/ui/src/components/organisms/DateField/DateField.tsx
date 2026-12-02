@@ -11,9 +11,10 @@ import {
   useState
 } from 'react'
 import { Controller, FieldValues } from 'react-hook-form'
-import { Field } from '@church/ui/atoms/Field'
+import { HelperText } from '@church/ui/atoms/HelperText'
 import { Icon } from '@church/ui/atoms/Icon'
-import { FieldHelperText, Label } from '@church/ui/atoms/TextField/components'
+import { Label } from '@church/ui/atoms/Label'
+import { Field } from '@church/ui/molecules/Field'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { tv } from '@church/ui/lib/tailwind-variants'
 import {
@@ -21,12 +22,16 @@ import {
   DatePicker,
   fromISO,
   toISO
-} from '@church/ui/molecules/DatePicker'
-import type { ISODate } from '@church/ui/molecules/DatePicker'
+} from '@church/ui/organisms/DatePicker'
+import type { ISODate } from '@church/ui/organisms/DatePicker'
 import { BottomSheet } from '@church/ui/organisms/BottomSheet'
 import {
   FIELD_ICON_COLOR,
+  FIELD_ICON_SIZE,
   fieldActionButton,
+  fieldHelperState,
+  fieldLabelState,
+  fieldSkeleton,
   fieldWrapper,
   LAYER,
   mergeRefs,
@@ -38,6 +43,7 @@ import { DateFieldProps } from './DateField.types'
 const dateField = tv({
   slots: {
     anchor: 'relative',
+    chevron: 'transition-transform duration-150 ease-out',
     popover: [
       'absolute top-full left-0 mt-1 p-4',
       LAYER.floating,
@@ -64,6 +70,7 @@ const DateFieldBase = ({
   id,
   inputRef,
   label,
+  loading = false,
   max,
   min,
   onBlur,
@@ -232,97 +239,107 @@ const DateFieldBase = ({
           htmlFor={inputId}
           optional={optional}
           size={size}
+          state={fieldLabelState(disabled, currentState)}
           tooltip={tooltip}
         >
           {label}
         </Label>
       )}
-      <div className={slots.anchor()}>
-        <Field
-          autoComplete="off"
-          {...inputProps}
-          aria-describedby={helperId}
-          aria-required={isRequired || undefined}
-          disabled={disabled}
-          endAdornment={
-            <button
-              aria-expanded={open}
-              aria-haspopup="dialog"
-              aria-label={`Abrir calendário${label ? ` de ${label}` : ''}`}
-              className={fieldActionButton({ size })}
-              disabled={disabled}
-              onClick={() => (open ? closeCalendar(false) : openCalendar())}
-              ref={buttonRef}
-              type="button"
-            >
-              <Icon
-                className={FIELD_ICON_COLOR}
+      {loading ? (
+        <div aria-busy="true" className={fieldSkeleton({ size })} />
+      ) : (
+        <div className={slots.anchor()}>
+          <Field
+            autoComplete="off"
+            {...inputProps}
+            aria-describedby={helperId}
+            aria-required={isRequired || undefined}
+            disabled={disabled}
+            endAdornment={
+              <button
+                aria-expanded={open}
+                aria-haspopup="dialog"
+                aria-label={`Abrir calendário${label ? ` de ${label}` : ''}`}
+                className={fieldActionButton({ size })}
                 disabled={disabled}
-                name="calendar_month"
-                size={size}
-              />
-            </button>
-          }
-          id={inputId}
-          inputMode="numeric"
-          maxLength={10}
-          name={fieldName}
-          onBlur={event => {
-            if (dirty.current) validate(text)
-            onBlur?.(event)
-          }}
-          onChange={event => {
-            const next = maskBR(event.target.value)
-            setText(next)
-            dirty.current = true
-            if (next.length === 10) validate(next)
-            else setLocalError(null)
-          }}
-          onKeyDown={event => {
-            onKeyDown?.(event)
-            if (event.key === 'ArrowDown' && event.altKey) {
-              event.preventDefault()
-              openCalendar()
-            } else if (event.key === 'Escape' && open) {
-              event.preventDefault()
-              event.stopPropagation()
-              closeCalendar(true)
+                onClick={() => (open ? closeCalendar(false) : openCalendar())}
+                ref={buttonRef}
+                type="button"
+              >
+                <Icon
+                  className={twMerge(
+                    FIELD_ICON_COLOR,
+                    slots.chevron({
+                      className: open ? 'rotate-180' : undefined
+                    })
+                  )}
+                  disabled={disabled}
+                  name="expand_more"
+                  size={FIELD_ICON_SIZE[size]}
+                />
+              </button>
             }
-          }}
-          placeholder="dd/mm/aaaa"
-          ref={inputRef}
-          size={size}
-          state={currentState}
-          type="text"
-          value={text}
-        />
-        {openAs === 'popover' && (
-          <div
-            aria-label={`Escolher ${label || 'data'}`}
-            className={slots.popover()}
-            onKeyDown={event => {
-              if (event.key !== 'Escape') return
-              // why: the Esc that closes the calendar must not also close
-              // the overlay it sits in (lamb-fields-lists Decided 3).
-              event.preventDefault()
-              event.stopPropagation()
-              closeCalendar(true)
+            id={inputId}
+            inputMode="numeric"
+            maxLength={10}
+            name={fieldName}
+            onBlur={event => {
+              if (dirty.current) validate(text)
+              onBlur?.(event)
             }}
-            ref={popoverRef}
-            role="dialog"
-          >
-            {picker()}
-          </div>
-        )}
-      </div>
-      <FieldHelperText
+            onChange={event => {
+              const next = maskBR(event.target.value)
+              setText(next)
+              dirty.current = true
+              if (next.length === 10) validate(next)
+              else setLocalError(null)
+            }}
+            onKeyDown={event => {
+              onKeyDown?.(event)
+              if (event.key === 'ArrowDown' && event.altKey) {
+                event.preventDefault()
+                openCalendar()
+              } else if (event.key === 'Escape' && open) {
+                event.preventDefault()
+                event.stopPropagation()
+                closeCalendar(true)
+              }
+            }}
+            placeholder="dd/mm/aaaa"
+            ref={inputRef}
+            size={size}
+            startAdornment={<Icon name="event" />}
+            state={currentState}
+            type="text"
+            value={text}
+          />
+          {openAs === 'popover' && (
+            <div
+              aria-label={`Escolher ${label || 'data'}`}
+              className={slots.popover()}
+              onKeyDown={event => {
+                if (event.key !== 'Escape') return
+                // why: the Esc that closes the calendar must not also close
+                // the overlay it sits in (lamb-fields-lists Decided 3).
+                event.preventDefault()
+                event.stopPropagation()
+                closeCalendar(true)
+              }}
+              ref={popoverRef}
+              role="dialog"
+            >
+              {picker()}
+            </div>
+          )}
+        </div>
+      )}
+      <HelperText
         {...slotProps?.helperText}
         id={helperId}
-        size={size}
-        state={disabled ? 'default' : currentState}
+        state={fieldHelperState(disabled, currentState)}
       >
         {helperMessage()}
-      </FieldHelperText>
+      </HelperText>
       {openAs === 'sheet' && (
         <BottomSheet
           onClose={() => closeCalendar(true)}

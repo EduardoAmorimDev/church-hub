@@ -36,64 +36,101 @@ describe('Toast', () => {
     expect(closeToast).toHaveBeenCalledTimes(1)
   })
 
-  it('styles a shown toast with the radius token and its type colour', async () => {
+  it('M037 a shown toast is a 272px opaque surface box: padding 12, radius 10, 1px border-default, low bottom shadow', async () => {
     render(<ToastContainer />)
 
     act(() => {
-      toast.error({ id: 'toast-ficticio', title: 'Falha fictícia' })
+      toast.error({ id: 'caixa-ficticia', title: 'Falha fictícia' })
     })
 
-    const title = await screen.findByText('Falha fictícia')
-    const toastElement = title.closest('.Toastify__toast')
+    const toastElement = await toastElementOf('Falha fictícia')
 
-    expect(toastElement).toHaveClass('rounded-10!', 'p-3!', 'bg-danger-solid!')
+    expect(toastElement).toHaveClass(
+      'w-68!',
+      'p-3!',
+      'rounded-10!',
+      'bg-surface!',
+      'border!',
+      'border-default!',
+      'shadow-elevation-low-bottom-24!',
+      'min-h-0!'
+    )
+    expect(toastElement).not.toHaveClass('bg-danger-solid!')
+    expect(toastElement).not.toHaveClass('shadow-elevation-high-bottom!')
+  })
+
+  it.each(['success', 'warning', 'error', 'info'] as const)(
+    'M037 the %s toast shares the surface box',
+    async variant => {
+      render(<ToastContainer />)
+      const title = `Caixa ${variant} fictícia`
+
+      act(() => {
+        toast[variant]({ id: `caixa-${variant}`, title })
+      })
+
+      expect(await toastElementOf(title)).toHaveClass(
+        'bg-surface!',
+        'text-primary!'
+      )
+    }
+  )
+
+  it('M038 the title is h5 text-primary and the description p3 text-secondary', () => {
+    render(<Toast description="Corpo fictício" title="Título fictício" />)
+    const title = screen.getByText('Título fictício')
+    const body = screen.getByText('Corpo fictício')
+
+    expect(title).toHaveClass('font-semibold', 'text-size-50', 'text-primary')
+    expect(title).not.toHaveClass('text-current')
+    expect(title.tagName).toBe('P')
+    expect(body).toHaveClass('text-size-25', 'font-normal', 'text-secondary')
+    expect(body.tagName).toBe('P')
   })
 
   it.each([
-    ['success', ['bg-positive-solid!', 'text-on-positive!']],
-    ['error', ['bg-danger-solid!', 'text-on-danger!']],
-    ['warning', ['bg-attention-solid!', 'text-on-attention!']],
-    ['info', ['bg-action-primary!', 'text-inverse!']]
-  ] as const)('variant colors: %s', async (variant, classes) => {
-    render(<ToastContainer />)
-    const title = `Cor ${variant} fictícia`
+    ['success', 'check_circle', 'text-positive'],
+    ['warning', 'warning', 'text-yellow-33'],
+    ['error', 'report', 'text-danger']
+  ] as const)(
+    'M039 the %s toast opens with the outlined 20px %s in %s, 12px before the title',
+    (variant, glyph, color) => {
+      const { container } = render(
+        <Toast
+          action={{ label: 'Desfazer', onClick: () => undefined }}
+          description="Corpo fictício"
+          title="Título fictício"
+          variant={variant}
+        />
+      )
+      const row = container.firstElementChild
+      const icon = row?.firstElementChild
+      const column = row?.lastElementChild
 
-    act(() => {
-      toast[variant]({ id: `cor-${variant}`, title })
-    })
+      expect(row).toHaveClass('flex', 'gap-3')
+      expect(icon).toHaveTextContent(glyph)
+      expect(icon).toHaveClass('text-icon-20!', color)
+      expect(
+        icon instanceof HTMLElement ? icon.style.fontVariationSettings : ''
+      ).toContain("'FILL' 0")
+      expect(column).toContainElement(screen.getByText('Título fictício'))
+      expect(column).toContainElement(screen.getByText('Corpo fictício'))
+      expect(column).toContainElement(
+        screen.getByRole('button', { name: 'Desfazer' })
+      )
+    }
+  )
 
-    expect(await toastElementOf(title)).toHaveClass(...classes)
-  })
-
-  it('layout: radius 10, padding 12, max width 320, no min height, elevation shadow, 8px gaps and a 600 14/20 title', async () => {
-    render(<ToastContainer />)
-
-    act(() => {
-      toast.success({
-        id: 'layout-ficticio',
-        title: 'Layout fictício',
-        description: 'Corpo fictício',
-        action: <button type="button">Ação fictícia</button>
-      })
-    })
-
-    const toastElement = await toastElementOf('Layout fictício')
-    const title = screen.getByText('Layout fictício')
-    const body = screen.getByText('Corpo fictício')
-    const content = title.parentElement?.parentElement
-
-    expect(toastElement).toHaveClass(
-      'rounded-10!',
-      'p-3!',
-      'max-w-80!',
-      'min-h-0!',
-      'shadow-elevation-high-bottom!'
+  it('M039 the info toast draws no icon', () => {
+    const { container } = render(
+      <Toast title="Título fictício" variant="info" />
     )
-    expect(content).toHaveClass('flex', 'flex-col', 'gap-2')
-    expect(content).toContainElement(body)
-    expect(content).toContainElement(screen.getByText('Ação fictícia'))
-    expect(title).toHaveClass('font-semibold', 'text-size-50', 'leading-5')
-    expect(body.tagName).toBe('P')
+    const row = container.firstElementChild
+
+    expect(row?.children).toHaveLength(1)
+    expect(row?.firstElementChild).toContainElement(
+      screen.getByText('Título fictício')
+    )
   })
 
   it('layout: renders no description <p> without content', () => {
@@ -103,13 +140,17 @@ describe('Toast', () => {
     expect(screen.getByText('Só título').tagName).toBe('P')
   })
 
-  it('close button: 32x32, radius 8, 20px icon, "Fechar notificação", type="button"', () => {
+  it('M040 the close button is 34x34 with padding 8 and an 18px secondary close', () => {
     render(<Toast title="Título fictício" />)
     const close = screen.getByRole('button', { name: 'Fechar notificação' })
 
     expect(close).toHaveAttribute('type', 'button')
-    expect(close).toHaveClass('size-8', 'rounded-lg')
-    expect(within(close).getByText('close')).toHaveClass('text-icon-20!')
+    expect(close).toHaveClass('size-8.5', 'p-2', 'rounded-lg', 'text-secondary')
+    expect(close).not.toHaveClass('size-8')
+    expect(within(close).getByText('close')).toHaveClass(
+      'text-icon-18!',
+      'text-current'
+    )
   })
 
   it('toast layer F12: the container sits on Figma z/toast over the injected 9999', async () => {
@@ -125,7 +166,7 @@ describe('Toast', () => {
     expect(stack).toHaveClass(`z-${layer.toast}!`)
   })
 
-  it('container: bottom-right region "Notificações", 24px from the edges, 8px stack gap, 6000ms auto close', async () => {
+  it('container: bottom-right region "Notificações", 24px from the edges, 8px stack gap', async () => {
     render(<ToastContainer />)
 
     act(() => {
@@ -144,7 +185,43 @@ describe('Toast', () => {
       'gap-2'
     )
     expect(toastElement).toHaveClass('mb-0!')
-    expect(progressOf(toastElement).style.animationDuration).toBe('6000ms')
+  })
+
+  it('M041 a toast closes in 5000ms without an action and 8000ms with one', async () => {
+    render(<ToastContainer />)
+
+    act(() => {
+      toast.info({ id: 'sem-acao', title: 'Sem ação fictícia' })
+      toast.success({
+        id: 'com-acao',
+        title: 'Com ação fictícia',
+        action: { label: 'Desfazer', onClick: () => undefined }
+      })
+    })
+
+    expect(
+      progressOf(await toastElementOf('Sem ação fictícia')).style
+        .animationDuration
+    ).toBe('5000ms')
+    expect(
+      progressOf(await toastElementOf('Com ação fictícia')).style
+        .animationDuration
+    ).toBe('8000ms')
+  })
+
+  it('M089 the container shows at most 2 toasts and queues the rest', async () => {
+    render(<ToastContainer />)
+
+    act(() => {
+      toast.info({ id: 'fila-1', title: 'Fila fictícia 1' })
+      toast.info({ id: 'fila-2', title: 'Fila fictícia 2' })
+      toast.info({ id: 'fila-3', title: 'Fila fictícia 3' })
+    })
+
+    await toastElementOf('Fila fictícia 2')
+    expect(screen.getByText('Fila fictícia 1')).toBeInTheDocument()
+    expect(screen.queryByText('Fila fictícia 3')).not.toBeInTheDocument()
+    expect(document.querySelectorAll('.Toastify__toast')).toHaveLength(2)
   })
 
   it('container: the auto close pauses on hover and while focus is inside the toast', async () => {
@@ -206,21 +283,31 @@ describe('Toast', () => {
     }
   )
 
-  it("action button: the story's action is a 40px Button with padding 8/12, radius 8, action/primary with on/primary", () => {
+  it('M073 a toast with an action shows one 32px Secondary feedback button', async () => {
+    const user = userEvent.setup()
+    const onClick = jest.fn()
     const action = meta.args?.action
 
-    expect(action).toBeDefined()
+    expect(action).toEqual({ label: 'Desfazer', onClick: expect.any(Function) })
 
-    render(<Toast action={action} title="Título fictício" />)
+    render(
+      <Toast action={{ label: 'Desfazer', onClick }} title="Título fictício" />
+    )
     const button = screen.getByRole('button', { name: 'Desfazer' })
 
+    expect(screen.getAllByRole('button')).toHaveLength(2)
     expect(button).toHaveClass(
-      'h-10',
-      'py-2',
+      'h-8',
       'px-3',
       'rounded-lg',
-      'bg-action-primary',
-      'text-on-primary'
+      'border',
+      'border-control',
+      'text-primary',
+      'text-size-50',
+      'font-medium'
     )
+    expect(button).not.toHaveClass('bg-action-primary')
+    await user.click(button)
+    expect(onClick).toHaveBeenCalledTimes(1)
   })
 })

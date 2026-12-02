@@ -60,6 +60,14 @@ describe('AvatarGroup', () => {
     })
   })
 
+  it('the Upload-only largePlus is not a group size (C3)', () => {
+    const size: NonNullable<AvatarGroupProps['size']> = 'xLarge'
+    // @ts-expect-error the Figma draws no group overlap for the 64px avatar
+    const upload: NonNullable<AvatarGroupProps['size']> = 'largePlus'
+
+    expect([size, upload]).toEqual(['xLarge', 'largePlus'])
+  })
+
   it('no overflow (C4)', () => {
     const { rerender } = render(<AvatarGroup people={PEOPLE.slice(0, 3)} />)
 

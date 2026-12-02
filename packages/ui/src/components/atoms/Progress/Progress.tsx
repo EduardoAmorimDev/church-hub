@@ -38,6 +38,9 @@ const progress = tv({
     },
     size: {
       small: { track: 'h-1', ring: 'size-8', ringValue: 'hidden' },
+      // why: the Upload file row (14171:208) draws a 6px track; the Figma
+      // has no circular at this size, so the ring repeats `small`.
+      smallPlus: { track: 'h-1.5', ring: 'size-8', ringValue: 'hidden' },
       medium: {
         track: 'h-2',
         ring: 'size-12',
@@ -73,7 +76,7 @@ export type ProgressProps = Omit<
   /** invariant: 0 to 100; values outside are clamped. */
   value: number
   variant?: 'linear' | 'circular'
-  size?: 'small' | 'medium' | 'large'
+  size?: 'small' | 'smallPlus' | 'medium' | 'large'
   color?: keyof typeof RING_STROKE
   label?: ReactNode
   description?: ReactNode

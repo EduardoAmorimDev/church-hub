@@ -259,12 +259,12 @@ describe('Select', () => {
     expect(asterisk).toHaveClass('text-danger')
     expect(boxOf()).toHaveClass(
       'border',
-      'border-control',
+      'border-emphasis',
       'bg-surface',
       'focus-within:border-focus-ring',
       'focus-within:ring-1',
-      'h-12',
-      'rounded-xl'
+      'h-14',
+      'rounded-2xl'
     )
     expect(trigger).toHaveAttribute('role', 'combobox')
     expect(trigger).toHaveAttribute('tabindex', '0')
@@ -285,24 +285,76 @@ describe('Select', () => {
     unmount()
 
     const optional = renderSelect({ optional: true })
-    expect(screen.getByText('(Opcional)')).toBeInTheDocument()
+    expect(screen.getByText('Opcional')).toBeInTheDocument()
     expect(screen.queryByText('*')).not.toBeInTheDocument()
     expect(triggerOf()).not.toHaveAttribute('aria-required')
     expect(triggerOf()).not.toHaveAttribute('aria-describedby')
     optional.unmount()
 
     const small = renderSelect({ size: 'small' })
-    expect(boxOf()).toHaveClass('h-8', 'rounded-lg')
+    expect(boxOf()).toHaveClass('h-10', 'rounded-lg')
     small.unmount()
 
-    renderSelect({ size: 'large' })
-    expect(boxOf()).toHaveClass('h-14', 'rounded-2xl')
+    renderSelect({ size: 'medium' })
+    expect(boxOf()).toHaveClass('h-12', 'rounded-xl')
   })
+
+  it('M005 the small Select box is 40px, not 32px', () => {
+    renderSelect({ size: 'small' })
+
+    expect(boxOf()).toHaveClass('h-10', 'rounded-lg', 'px-3', 'py-1.5')
+    expect(boxOf()).not.toHaveClass('h-8')
+  })
+
+  it('M027 without size the Select is large (56px, Properties Default)', () => {
+    renderSelect()
+
+    expect(boxOf()).toHaveClass('h-14', 'rounded-2xl', 'px-4.5', 'py-3.5')
+    expect(boxOf()).not.toHaveClass('h-12')
+  })
+
+  it('M012 the empty value shows the placeholder in text-placeholder', () => {
+    renderSelect()
+
+    expect(valueOf()).toHaveClass('text-placeholder')
+    expect(valueOf()).not.toHaveClass('text-secondary')
+  })
+
+  it.each([
+    ['small', 'text-icon-20!'],
+    ['medium', 'text-icon-24!'],
+    ['large', 'text-icon-28!']
+  ] as const)(
+    'M013 the %s chevron, value icon and clear icon are %s',
+    async (size, iconClass) => {
+      renderSelect({ clearable: true, defaultValue: 'gc-1', size })
+      const clear = screen.getByRole('button', { name: 'Limpar GC' })
+
+      expect(chevronOf()).toHaveClass(iconClass)
+      expect(within(boxOf()).getByText('groups')).toHaveClass(iconClass)
+      expect(within(clear).getByText('close')).toHaveClass(iconClass)
+    }
+  )
+
+  it.each([
+    ['error', 'error', 'text-danger'],
+    ['success', 'check_circle', 'text-positive']
+  ] as const)(
+    'M013 a %s Select ends its box in the status glyph and colours its label',
+    (state, glyph, colour) => {
+      renderSelect({ size: 'medium', state })
+      const icon = within(boxOf()).getByText(glyph)
+
+      expect(boxOf().lastElementChild).toBe(icon)
+      expect(icon).toHaveClass('text-secondary', 'text-icon-24!')
+      expect(screen.getByText('GC')).toHaveClass(colour)
+    }
+  )
 
   it('value display (C6)', () => {
     const empty = renderSelect()
     expect(valueOf()).toHaveTextContent('Selecione')
-    expect(valueOf()).toHaveClass('text-secondary')
+    expect(valueOf()).toHaveClass('text-placeholder')
     empty.unmount()
 
     const custom = renderSelect({ placeholder: 'Escolha um GC' })
@@ -401,10 +453,11 @@ describe('Select', () => {
     expect(trigger).toHaveAttribute('tabindex', '-1')
     expect(trigger).toHaveAttribute('aria-disabled', 'true')
     expect(boxOf()).toHaveClass(
-      'bg-hover',
-      'border-default',
+      'bg-subtle',
+      'border-transparent',
       'cursor-not-allowed'
     )
+    expect(screen.getByText('GC')).toHaveClass('text-disabled')
     expect(valueOf()).toHaveClass('text-disabled')
 
     await user.click(trigger)
@@ -443,17 +496,99 @@ describe('Select', () => {
       'inset-x-0',
       'z-52',
       'p-1',
-      'rounded-2xl',
+      'rounded-xl',
       'bg-surface',
       'border',
       'border-default',
-      'shadow-elevation-low-bottom-12',
+      'shadow-elevation-high-bottom',
       'max-h-86'
     )
     expect(anchor).toHaveClass('relative')
-    expect(anchor?.firstElementChild).toBe(boxOf())
+    expect(anchor).toContainElement(boxOf())
     expect(list).toHaveAccessibleName('GC')
     expect(list).toHaveClass('max-h-72', 'overflow-y-auto', 'list-none')
+  })
+
+  it('M024 the list panel has radius 12, padding 4, a 1px border-default and bg-surface', async () => {
+    const user = userEvent.setup()
+    renderSelect()
+
+    await user.click(triggerOf())
+    const popover = listOf().parentElement
+
+    expect(popover).toHaveClass(
+      'rounded-xl',
+      'p-1',
+      'border',
+      'border-default',
+      'bg-surface'
+    )
+    expect(popover).not.toHaveClass('rounded-2xl')
+  })
+
+  it('M026 the popover opens below the help text, anchored on the whole field', async () => {
+    const user = userEvent.setup()
+    const { container } = renderSelect({ helperText: 'Ajuda fictícia.' })
+
+    await user.click(triggerOf())
+    const root = container.firstElementChild
+    const popover = listOf().parentElement
+    const helper = screen.getByText('Ajuda fictícia.')
+
+    expect(root).toHaveClass('relative')
+    expect(popover?.parentElement).toBe(root)
+    expect(popover).toHaveClass('absolute', 'top-full')
+    expect(
+      helper.compareDocumentPosition(popover ?? helper) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+    expect(boxOf().parentElement).toBe(root)
+    expect(boxOf()).not.toHaveClass('relative')
+  })
+
+  it('M025 a popover option is 44px, padding 8/12, radius 8, p2l text-primary at weight 400', async () => {
+    const user = userEvent.setup()
+    renderSelect()
+
+    await user.click(triggerOf())
+    const option = optionOf(/Sul/)
+
+    expect(option).toHaveClass(
+      'min-h-11',
+      'px-3',
+      'py-2',
+      'rounded-lg',
+      'font-sans',
+      'font-normal',
+      'text-size-50',
+      'leading-5',
+      'text-primary'
+    )
+    expect(option).not.toHaveClass('font-medium')
+    expect(option).not.toHaveClass(
+      'panel:not-in-data-[viewport=mobile]:min-h-10'
+    )
+  })
+
+  it('M025 a sheet option has the same 44px p2l option as the popover', async () => {
+    const user = userEvent.setup()
+    renderSelect({ presentation: 'sheet' })
+
+    await user.click(triggerOf())
+    const option = optionOf(/Sul/)
+
+    expect(option).toHaveClass('min-h-11', 'text-size-50', 'leading-5')
+    expect(option).not.toHaveClass('min-h-12')
+    expect(option).not.toHaveClass('text-size-75')
+  })
+
+  it('M028 the popover list scrolls with the scrollbar utility', async () => {
+    const user = userEvent.setup()
+    renderSelect({ options: MANY })
+
+    await user.click(triggerOf())
+
+    expect(listOf()).toHaveClass('scrollbar', 'overflow-y-auto')
   })
 
   it('option markup (C11)', async () => {
@@ -474,14 +609,13 @@ describe('Select', () => {
     expect(south).not.toHaveAttribute('aria-disabled')
     expect(south).toHaveClass(
       'min-h-11',
-      'panel:not-in-data-[viewport=mobile]:min-h-10',
-      'in-data-[viewport=desktop]:min-h-10',
       'px-3',
       'py-2',
       'rounded-lg',
       'gap-2',
       'text-size-50',
-      'font-medium'
+      'leading-5',
+      'font-normal'
     )
     expect(within(north).getByText('groups')).toHaveClass('text-icon-20!')
     expect(description).toHaveClass(
@@ -732,9 +866,6 @@ describe('Select', () => {
       'gap-2',
       'px-3',
       'py-2',
-      'mb-1',
-      'border-b',
-      'border-default',
       'after:h-0.5',
       'after:bg-focus-ring',
       'focus-within:after:opacity-100'
@@ -850,8 +981,8 @@ describe('Select', () => {
     expect(sheet).toHaveClass('h-1/2')
     expect(listOf()).toHaveClass('max-h-none')
     expect(listOf()).not.toHaveClass('max-h-72')
-    expect(optionOf('Opção Exemplo 2')).toHaveClass('min-h-12', 'text-size-75')
-    expect(optionOf('Opção Exemplo 2')).not.toHaveClass('min-h-11')
+    expect(optionOf('Opção Exemplo 2')).toHaveClass('min-h-11', 'text-size-50')
+    expect(optionOf('Opção Exemplo 2')).not.toHaveClass('min-h-12')
     expect(row).toHaveClass(
       'sticky',
       'border',
@@ -980,7 +1111,7 @@ describe('Select', () => {
       expect(helper.closest('p')).toHaveClass('text-danger')
       expect(triggerOf()).toHaveAttribute('aria-invalid', 'true')
       expect(triggerOf()).toHaveAccessibleDescription('Escolha um GC.')
-      expect(boxOf()).toHaveClass('border-red-67', 'ring-red-67')
+      expect(boxOf()).toHaveClass('border-danger-solid', 'ring-danger-solid')
       unmount()
     }
 
@@ -1016,7 +1147,7 @@ describe('Select', () => {
       />
     )
     expect(triggerOf()).toHaveAttribute('aria-invalid', 'true')
-    expect(boxOf()).toHaveClass('border-red-67', 'ring-red-67')
+    expect(boxOf()).toHaveClass('border-danger-solid', 'ring-danger-solid')
     expect(screen.getByText('Escolha um GC.').closest('p')).toHaveClass(
       'text-danger'
     )
@@ -1043,5 +1174,101 @@ describe('Select', () => {
 
     render(<div data-viewport="mobile">{tree({})}</div>)
     expect(screen.getByRole('dialog', { name: 'GC' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['small', 'h-10', 'rounded-lg'],
+    ['medium', 'h-12', 'rounded-xl'],
+    ['large', 'h-14', 'rounded-2xl']
+  ] as const)(
+    'M069 a %s loading Select keeps label and help and pulses a %s %s block',
+    (size, height, radius) => {
+      const { container } = render(
+        <Select
+          helperText="Ajuda fictícia"
+          label="GC"
+          loading
+          options={GROUPS}
+          size={size}
+        />
+      )
+      const block = container.querySelector('[aria-busy="true"]')
+
+      expect(screen.getByText('GC')).toBeInTheDocument()
+      expect(screen.getByText('Ajuda fictícia')).toBeInTheDocument()
+      expect(block).toHaveClass(
+        height,
+        radius,
+        'bg-hover',
+        'motion-safe:animate-skeleton-pulse'
+      )
+      expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    }
+  )
+
+  it('M088 open: the chosen option shows a 20px text-primary check on bg-selected; the search is 40px with a 20px search icon and a p1 secondary placeholder', async () => {
+    const user = userEvent.setup()
+    render(
+      <Select
+        defaultValue="gc-1"
+        label="GC"
+        options={GROUPS}
+        presentation="popover"
+        searchable
+      />
+    )
+
+    await user.click(screen.getByRole('combobox', { name: /GC/ }))
+    const chosen = screen.getByRole('option', { name: /GC Exemplo Norte/ })
+    const check = within(chosen).getByText('check')
+    const search = screen.getByRole('combobox', { name: 'Buscar em GC' })
+    const searchRow = search.parentElement
+
+    expect(chosen).toHaveClass('bg-selected')
+    expect(check).toHaveClass('text-icon-20!', 'text-primary')
+    expect(searchRow).toHaveClass('px-3', 'py-2', 'text-secondary')
+    expect(within(searchRow ?? chosen).getByText('search')).toHaveClass(
+      'text-icon-20!',
+      'text-current'
+    )
+    expect(search).toHaveClass(
+      'text-size-75',
+      'font-normal',
+      'placeholder:text-secondary'
+    )
+  })
+})
+
+describe('Select (figma re-audit)', () => {
+  it('R007 the popover list casts elevation/high/bottom, as Figma List 14173:269', async () => {
+    const user = userEvent.setup()
+    renderSelect()
+
+    await user.click(triggerOf())
+    const popover = listOf().parentElement
+
+    expect(popover).toHaveClass('shadow-elevation-high-bottom')
+    expect(popover).not.toHaveClass('shadow-elevation-low-bottom-12')
+  })
+
+  it('R008 the search row has no resting border nor gap before the options (Figma 14173:270, 14173:269 gap 0) but keeps the focus underline', async () => {
+    const user = userEvent.setup()
+    renderSelect({ searchable: true })
+
+    await user.click(triggerOf())
+    const row = searchOf().parentElement
+
+    expect(row).not.toHaveClass('border-b')
+    expect(row).not.toHaveClass('border-default')
+    expect(row).not.toHaveClass('mb-1')
+    expect(row).toHaveClass(
+      'relative',
+      'after:absolute',
+      'after:bottom-0',
+      'after:h-0.5',
+      'after:bg-focus-ring',
+      'after:opacity-0',
+      'focus-within:after:opacity-100'
+    )
   })
 })

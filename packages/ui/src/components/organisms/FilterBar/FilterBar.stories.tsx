@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
-import { SearchField } from '@church/ui/atoms/SearchField'
+import { SearchField } from '@church/ui/molecules/SearchField'
 import { Select } from '@church/ui/organisms/Select'
 import { FilterBar } from './FilterBar'
 import { ActiveFilter, FilterBarProps } from './FilterBar.types'

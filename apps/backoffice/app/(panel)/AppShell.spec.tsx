@@ -20,8 +20,8 @@ jest.mock('~/app/actions/auth', () => ({
   logout: jest.fn()
 }))
 
-jest.mock('react-toastify', () => ({
-  ...jest.requireActual('react-toastify'),
+jest.mock('@church/ui/molecules/Toast', () => ({
+  ...jest.requireActual('@church/ui/molecules/Toast'),
   toast: { error: jest.fn() }
 }))
 
@@ -30,7 +30,7 @@ import {
   usePathname,
   useSearchParams
 } from 'next/navigation'
-import { toast } from 'react-toastify'
+import { toast } from '@church/ui/molecules/Toast'
 import { logout } from '~/app/actions/auth'
 import { profileService } from '~/services/profile'
 import type { Profile } from '~/types/profile'

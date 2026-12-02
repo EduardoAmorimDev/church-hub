@@ -6,6 +6,7 @@ import { Size } from '@church/ui/models'
 // why: the Lamb Figma library still names some glyphs the Material Icons way,
 // and Material Symbols folded those names into another glyph.
 export const ICON_ALIASES = {
+  delete_outline: 'delete',
   error_outline: 'error',
   expand_less: 'keyboard_arrow_up',
   expand_more: 'keyboard_arrow_down',

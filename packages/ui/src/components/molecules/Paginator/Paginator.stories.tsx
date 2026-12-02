@@ -33,9 +33,14 @@ const meta: Meta<PaginatorProps> = {
   parameters: {
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13607-2572&m=dev'
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13607-2556&m=dev'
     },
-    docs: { description: { component: 'The Lamb Paginator component' } }
+    docs: {
+      description: {
+        component:
+          'Figma `mol_painel_pagination`: Type Full (default) or Compact (`variant="compact"`: short count and previous/next arrows). "Ir para página" is a numeric field, not the select Figma draws.'
+      }
+    }
   },
   args: {
     onPageChange: () => {},
@@ -57,6 +62,8 @@ export const FewPages: Story = { args: { totalItems: 50 } }
 export const Empty: Story = { args: { totalItems: 0 } }
 
 export const ThousandsSeparator: Story = { args: { totalItems: 1284 } }
+
+export const Compact: Story = { args: { totalItems: 108, variant: 'compact' } }
 
 export const CustomLabel: Story = { args: { label: 'Paginação de membros' } }
 

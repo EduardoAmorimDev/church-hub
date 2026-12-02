@@ -7,12 +7,12 @@ export default {
   parameters: {
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13601-3774&m=dev'
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13630-19722&m=dev'
     },
     docs: {
       description: {
         component:
-          'The Lamb DS `Breadcrumb`: the trail from the root to the current page. Use it from the second level down.'
+          'Figma `mol_painel_breadcrumb`: the trail from the root to the current page. Use it from the second level down; above 4 levels the middle collapses into "…", a button that shows the full path.'
       }
     }
   },
@@ -50,6 +50,18 @@ export const Deep: StoryObj<BreadcrumbProps> = {
       { label: 'Início', href: '#' },
       { label: 'Grupos', href: '#' },
       { label: 'Grupo Exemplo', href: '#' },
+      { label: 'Encontro de teste' }
+    ]
+  }
+}
+
+export const Collapsed: StoryObj<BreadcrumbProps> = {
+  args: {
+    items: [
+      { label: 'Início', href: '#' },
+      { label: 'Grupos', href: '#' },
+      { label: 'Grupo Exemplo', href: '#' },
+      { label: 'Encontros', href: '#' },
       { label: 'Encontro de teste' }
     ]
   }

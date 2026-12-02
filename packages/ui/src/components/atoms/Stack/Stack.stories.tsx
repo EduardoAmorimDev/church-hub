@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs'
 import { Button } from '../Button'
-import { TextField } from '../TextField'
+import { TextField } from '@church/ui/molecules/TextField'
 import { Stack, StackProps } from './Stack'
 
 export default {

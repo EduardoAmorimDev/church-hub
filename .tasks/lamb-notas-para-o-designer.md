@@ -74,3 +74,37 @@ Levantadas na etapa 2 de `.tasks/figma-audit-atoms.md`, comparando o próprio ar
 | 38  | Tooltip `12967:2756`                    | A sombra do painel é preta e solta, em 2 camadas, fora da escala de elevações (que usa `#101828`). O código mantém `shadow-elevation-high-bottom` (decisão do usuário, ciclo 2 da etapa 2). |
 | 39  | CountBadge `14166:225`                  | A descrição do componente diz "radius/2xs"; o histórico da página diz "radius/full". O código segue `full` (critério 24).                                                                   |
 | 40  | Spinner `14166:223`                     | A descrição do set diz "Carregando…", com reticências; o rótulo acessível do código é "Carregando" (critério 41).                                                                           |
+
+## Figma, auditoria das molecules (2026-12-01)
+
+Levantadas na etapa 3 de `.tasks/figma-audit-molecules.md` (critério 209), comparando o próprio
+arquivo Figma (`7I9GnO3cTPpaJPOUfFsI9t`) consigo mesmo.
+
+| #   | Onde                                   | Conflito                                                                                                                                                                                                                                                          |
+| --- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 41  | Text field `47:339`                    | O Default da tabela Properties é Medium (48px); o do componente é Large (56px). O código segue a tabela.                                                                                                                                                          |
+| 42  | Select `13616:7561`                    | O Default de State da tabela é Enabled; o do componente é Open. O código segue a tabela.                                                                                                                                                                          |
+| 43  | Toast `47:343`                         | A descrição e o histórico dizem `elevation/high/bottom`; o nó usa `elevation/low/bottom`, que o código segue. O gap é 8 no Positive e 12 nos outros status. A tabela de tokens ainda cita `positive/subtle` e a barra `positive/solid`, que saíram do componente. |
+| 44  | Breadcrumb `13630:19722`               | A descrição diz raio 8; o nó usa `radius/md` (10), que o código segue.                                                                                                                                                                                            |
+| 45  | Key value `14285:1166`                 | A tabela diz Body/Medium e `content/gap/default` para o Compact; os nós usam Body/X Small, Body/Small Long e `content/gap/large`, que o código segue. O Size não está na tabela.                                                                                  |
+| 46  | Combobox `14253:205`                   | O Enabled tem borda `border/control` e o Open tem `border/emphasis`, ao contrário do Text field.                                                                                                                                                                  |
+| 47  | Timeline `14254:205`                   | O Don't cita `atom_core_progress Steps`, que virou o Stepper (`14357:205`).                                                                                                                                                                                       |
+| 48  | Week navigator `14243:205`             | O Don't cita `mol_core_date_field` (saiu do arquivo) e `mol_app_day_picker` (hoje `mol_core_day_picker`).                                                                                                                                                         |
+| 49  | Upload `14171:208`                     | O avatar de 64px e a trilha de 6px não existiam no Avatar e no Progress; entraram nos atoms como `largePlus` e `smallPlus` (Decided: tamanhos do Upload).                                                                                                         |
+| 50  | Text field `47:339`                    | No Hover, o rótulo tem opacidade 0,9, o único estado com opacidade no rótulo.                                                                                                                                                                                     |
+| 51  | Text field `47:339` e Step `14357:205` | Os gap de 6px (rótulo e caixa do Medium, rótulo do Step) e o padding 6 do Small ficam fora da regra J1 da página Espaçamento (`14070:223`). O código segue os nós.                                                                                                |
+
+Partes que o Figma não desenha e que o código decidiu na etapa 3 (Landing do lote 3):
+
+| #   | Onde                     | Lacuna                                                                                                                                                                      |
+| --- | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 52  | Avatar `47:342`          | O `largePlus` (64px) só aparece no Upload, sem iniciais nem selo próprios: o código usa iniciais `h3` (`text-size-200 font-semibold`) e o selo do `large` (20px, glifo 14). |
+| 53  | Progress `47:345`        | O `smallPlus` (trilha de 6px) só existe no linear do Upload; no circular, o código repete o anel do `small` (32px).                                                         |
+| 54  | AvatarGroup (sem página) | O grupo não ganha o `largePlus`: o Figma não define a sobreposição para 64px, e o tamanho fica fora do `size` do grupo.                                                     |
+| 55  | Step `14357:205`         | O traço de 1,5px do marcador não é variável do Figma; o código criou o alias `border-1.5` no `styles.css` (critério 140).                                                   |
+
+Diferença que o código manteve na reauditoria da etapa 3 (lote 5, decisão do usuário em 02/12/2026):
+
+| #   | Onde                  | Diferença                                                                                                                                                                                                          |
+| --- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 56  | Stat card `14101:299` | O Focus desenha o anel de 2px (`focus/ring`) colado ao cartão, sem offset; o código mantém `outline-offset-2` no StatCard e nos outros anéis de foco do repositório (convenção única de foco, decisão do usuário). |

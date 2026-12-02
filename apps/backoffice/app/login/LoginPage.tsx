@@ -4,11 +4,11 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { toast } from 'react-toastify'
 import { Button } from '@church/ui/atoms/Button'
 import { Checkbox } from '@church/ui/atoms/Checkbox'
 import { Logo } from '@church/ui/atoms/Logo'
-import { TextField } from '@church/ui/atoms/TextField'
+import { toast } from '@church/ui/molecules/Toast'
+import { TextField } from '@church/ui/molecules/TextField'
 import { Typography } from '@church/ui/atoms/Typography'
 import { login, type LoginFailure } from '~/app/actions/auth'
 
@@ -33,8 +33,9 @@ export function LoginPage({ sessionExpired = false }: Props) {
 
   useEffect(() => {
     if (!sessionExpired) return
-    toast.info('Sua sessão expirou. Entre novamente.', {
-      toastId: SESSION_EXPIRED_TOAST
+    toast.info({
+      id: SESSION_EXPIRED_TOAST,
+      title: 'Sua sessão expirou. Entre novamente.'
     })
   }, [sessionExpired])
 
@@ -57,7 +58,7 @@ export function LoginPage({ sessionExpired = false }: Props) {
       failure = { message: 'Algo deu errado. Tente novamente em instantes.' }
     }
     // why: on success the action redirects to /people and returns nothing.
-    if (failure) toast.error(failure.message)
+    if (failure) toast.error({ title: failure.message })
   }
 
   return (

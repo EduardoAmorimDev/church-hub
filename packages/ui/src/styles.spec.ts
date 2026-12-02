@@ -18,7 +18,7 @@ import {
 } from './components/atoms/Radio/data'
 import { AUTO_GAP } from './components/atoms/Stack/data'
 import { TYPOGRAPHY_VARIANTS } from './components/atoms/Typography/data'
-import { DAY_SIZE } from './components/molecules/DatePicker/data'
+import { DAY_SIZE } from './components/organisms/DatePicker/data'
 import { OPTIONS_GAP } from './components/molecules/RadioGroup/data'
 import {
   SHEET_FADE,
@@ -616,12 +616,6 @@ const expectAutoDensity = (
   expect(sourceIndex(css, desktop)).toBeGreaterThan(sourceIndex(css, app))
 }
 
-// invariant: criteria 40, 41, 43 and 44 of `.tasks/lamb-molecules.md` as
-// [App px, Painel px], written apart from the class tables they check.
-const TOUCH_DENSITY_PX: ReadonlyArray<
-  [string, () => string, string, [number, number]]
-> = [['default options gap', () => OPTIONS_GAP.default, 'row-gap', [0, 12]]]
-
 const STAGE_2_SOURCES = [
   'components/atoms/Avatar/Avatar.tsx',
   'components/atoms/Badge/Badge.tsx',
@@ -973,12 +967,17 @@ describe('styles.css', () => {
     }
   )
 
-  it.each(TOUCH_DENSITY_PX)(
-    'radio density resolves in CSS (C42): %s',
-    (_name, classes, prop, expected) => {
-      expectAutoDensity(densityOf(classes(), prop), expected)
-    }
-  )
+  // invariant: criterion 50 of `.tasks/figma-audit-molecules.md` replaces
+  // the Lamb 0/12 App/Painel split: default options sit 12px apart in every
+  // density, with no Painel-only class.
+  it('M050 default radio options keep 12px in every density', () => {
+    const options = densityOf(OPTIONS_GAP.default, 'row-gap')
+
+    expect(options.appPx).toBe(12)
+    expect(enclosingMedia(options.app)).toBeUndefined()
+    expect(options.panel).toBeUndefined()
+    expect(options.desktop).toBeUndefined()
+  })
 
   it('radio density resolves in CSS (C42): card options keep 8px', () => {
     const card = densityOf(OPTIONS_GAP.card, 'gap')
@@ -1443,7 +1442,7 @@ describe('styles.css', () => {
     expect(SKELETON_PULSE.startsWith('motion-safe:')).toBe(true)
     expect(enclosingMedia(rule)).toBe('(prefers-reduced-motion: no-preference)')
     expect(resolveValue(declIn(rule, 'animation') ?? '', scopes.light)).toBe(
-      'skeleton-pulse 1.4s ease-in-out infinite'
+      'skeleton-pulse 1.5s ease-in-out infinite'
     )
     expect(frames).toEqual({ '50% opacity': '0.5' })
   })
@@ -1492,9 +1491,14 @@ describe('foundations (figma-audit-foundations)', () => {
       .map(file => path.relative(uiRoot, file))
       .sort()
 
+    // why: the inline EmptyState (47:350, criterion 44 of figma-audit-molecules)
+    // and the TopBar (criterion 180) are filled with Figma `bg/page`, a white
+    // fill under the screen's top, not a grey block.
     expect(users).toEqual([
       '../../apps/backoffice/app/login/LoginPage.tsx',
       '.storybook/decorators.tsx',
+      'src/components/molecules/EmptyState/EmptyState.tsx',
+      'src/components/molecules/TopBar/TopBar.tsx',
       'src/components/templates/Page/Page.tsx'
     ])
   })
@@ -1966,6 +1970,886 @@ describe('foundations (figma-audit-foundations)', () => {
         })
         return !found
       })
+
+      expect(classes.length).toBeGreaterThan(0)
+      expect(missing).toEqual([])
+    }
+  )
+})
+
+describe('molecules (figma-audit-molecules)', () => {
+  // invariant: the class proofs of criteria 2-28 of
+  // `.tasks/figma-audit-molecules.md` as [tag, class, property, Painel Light
+  // value]; each class must compile against the real `styles.css` and
+  // resolve to the Figma value (stage-1 semantic table, 4px spacing unit).
+  const LOT_1_CLASSES: ReadonlyArray<[string, string, string, string]> = [
+    ['M002', 'text-secondary', 'color', '#686F7A'],
+    ['M002', 'text-danger', 'color', '#AA2511'],
+    ['M002', 'text-positive', 'color', '#1F7534'],
+    ['M005', 'h-10', 'height', '40px'],
+    ['M005', 'rounded-lg', 'border-radius', '8px'],
+    ['M005', 'px-3', 'padding-inline', '12px'],
+    ['M005', 'py-1.5', 'padding-block', '6px'],
+    ['M006', 'border-emphasis', 'border-color', '#C1C8D3'],
+    [
+      'M007',
+      'hover:not-focus-within:border-default',
+      'border-color',
+      '#DEE1E8'
+    ],
+    ['M008', 'border-danger-solid', 'border-color', '#E03116'],
+    ['M008', 'ring-danger-solid', '--tw-ring-color', '#E03116'],
+    ['M008', 'ring-1', '--tw-ring-shadow', '1px'],
+    ['M009', 'border-positive-solid', 'border-color', '#1F7534'],
+    ['M009', 'ring-positive-solid', '--tw-ring-color', '#1F7534'],
+    ['M010', 'border-transparent', 'border-color', 'transparent'],
+    ['M010', 'bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['M010', 'text-disabled', 'color', '#A3ACBD'],
+    ['M010', 'placeholder:text-disabled', 'color', '#A3ACBD'],
+    ['M010', 'data-[disabled=true]:text-disabled', 'color', '#A3ACBD'],
+    ['M011', 'focus-within:border-focus-ring', 'border-color', '#27272F'],
+    ['M011', 'focus-within:ring-focus-ring', '--tw-ring-color', '#27272F'],
+    ['M011', 'text-primary', 'color', '#27272F'],
+    ['M012', 'placeholder:text-placeholder', 'color', '#868F9D'],
+    ['M013', 'text-icon-20!', 'font-size', '20px'],
+    ['M013', 'text-icon-24!', 'font-size', '24px'],
+    ['M013', 'text-icon-28!', 'font-size', '28px'],
+    ['M014', 'font-medium', 'font-weight', '500'],
+    ['M015', 'text-size-25', 'font-size', '12px'],
+    ['M015', 'text-size-25', 'line-height', '16px'],
+    ['M015', 'text-size-75', 'font-size', '16px'],
+    ['M015', 'text-size-75', 'line-height', '24px'],
+    ['M015', 'font-normal', 'font-weight', '400'],
+    ['M015', 'gap-1', 'gap', '4px'],
+    ['M016', 'ml-auto', 'margin-left', 'auto'],
+    ['M017', 'text-icon-16!', 'font-size', '16px'],
+    ['M017', 'text-icon-18!', 'font-size', '18px'],
+    ['M018', 'text-size-50', 'font-size', '14px'],
+    ['M018', 'text-size-50', 'line-height', '16px'],
+    ['M019', 'text-danger', 'color', '#AA2511'],
+    ['M019', 'text-positive', 'color', '#1F7534'],
+    ['M020', 'border-default', 'border-color', '#DEE1E8'],
+    ['M020', 'bg-surface', 'background-color', '#FEFEFE'],
+    [
+      'M021',
+      'hover:not-focus-within:bg-hover',
+      'background-color',
+      '#A3ACBD1A'
+    ],
+    ['M022', 'focus-within:bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['M022', 'ring-danger-solid', '--tw-ring-color', '#E03116'],
+    ['M023', 'text-size-100', 'font-size', '18px'],
+    ['M023', 'text-size-100', 'line-height', '28px'],
+    ['M024', 'rounded-xl', 'border-radius', '12px'],
+    ['M024', 'p-1', 'padding', '4px'],
+    ['M025', 'min-h-11', 'min-height', '44px'],
+    ['M025', 'py-2', 'padding-block', '8px'],
+    ['M025', 'leading-5', 'line-height', '20px']
+  ]
+
+  // invariant: the escaped class must end where the selector's class ends,
+  // so a missing class that prefixes a real one still fails (A89 pattern).
+  const rulesOfClass = (root: Root, className: string) => {
+    const escaped = `.${escapeClass(className).replace(/!/g, '\\!')}`
+    const exact = new RegExp(
+      `(^|[\\s,>+~(])${escaped.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?![\\w\\\\-])`
+    )
+    const found: Rule[] = []
+    root.walkRules(rule => {
+      if (rule.selectors.some(selector => exact.test(selector)))
+        found.push(rule)
+    })
+    return found
+  }
+
+  const declOfClass = (root: Root, className: string, prop: string) =>
+    rulesOfClass(root, className)
+      .map(rule => declIn(rule, prop))
+      .find(value => value !== undefined)
+
+  // why: the theme spacing and radius resolve to rem (`calc(0.25rem * n)`);
+  // the Figma value is that length at the 16px root size.
+  const toPx = (value: string) => {
+    const scaled = value.match(/^calc\(([\d.]+)rem \* ([\d.]+)\)$/)
+    if (scaled) return `${Number(scaled[1]) * Number(scaled[2]) * 16}px`
+    const rem = value.match(/^([\d.]+)rem$/)
+    return rem ? `${Number(rem[1]) * 16}px` : value
+  }
+
+  it.each(LOT_1_CLASSES)(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      // why: the ring shadow chains Tailwind's own unset variables; its
+      // width is the literal `1px` inside the declaration.
+      if (prop === '--tw-ring-shadow') expect(value).toContain(expected)
+      else
+        expect(
+          toPx(
+            resolveValue(value, collectScopes(root).light).trim()
+          ).toUpperCase()
+        ).toBe(expected.toUpperCase())
+    }
+  )
+
+  // invariant: the class proofs of criteria 32-92 (lot 2) as [tag, class,
+  // property, Painel Light value]: stage-1 semantic table, @church/tokens
+  // ramps where Figma binds a ramp, 4px spacing unit.
+  const LOT_2_CLASSES: ReadonlyArray<[string, string, string, string]> = [
+    ['M032', 'text-size-75', 'font-size', '16px'],
+    ['M032', 'text-size-75', 'line-height', '24px'],
+    ['M032', 'font-medium', 'font-weight', '500'],
+    ['M032', 'text-positive', 'color', '#1F7534'],
+    ['M032', 'text-attention', 'color', '#5B4801'],
+    ['M032', 'text-danger', 'color', '#AA2511'],
+    ['M032', 'text-primary', 'color', '#27272F'],
+    ['M033', 'text-size-50', 'font-size', '14px'],
+    ['M033', 'leading-5', 'line-height', '20px'],
+    ['M033', 'text-secondary', 'color', '#686F7A'],
+    ['M034', 'border-green-17', 'border-color', '#AFE9BE'],
+    ['M034', 'border-yellow-17', 'border-color', '#FFDF6D'],
+    ['M034', 'border-red-17', 'border-color', '#FCCBC4'],
+    ['M034', 'border-default', 'border-color', '#DEE1E8'],
+    ['M034', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['M035', 'text-green-83', 'color', '#1F7534'],
+    ['M035', 'text-yellow-83', 'color', '#886A01'],
+    ['M035', 'text-red-67', 'color', '#E03116'],
+    ['M035', 'text-icon-20!', 'font-size', '20px'],
+    ['M036', 'size-8.5', 'width', '34px'],
+    ['M036', 'size-8.5', 'height', '34px'],
+    ['M036', 'p-2', 'padding', '8px'],
+    ['M036', 'text-icon-18!', 'font-size', '18px'],
+    ['M037', 'w-68!', 'width', '272px'],
+    ['M037', 'p-3!', 'padding', '12px'],
+    ['M037', 'rounded-10!', 'border-radius', '10px'],
+    ['M037', 'bg-surface!', 'background-color', '#FEFEFE'],
+    ['M037', 'border-default!', 'border-color', '#DEE1E8'],
+    ['M037', 'shadow-elevation-low-bottom-24!', '--tw-shadow', '0px 4px 12px'],
+    ['M038', 'font-semibold', 'font-weight', '600'],
+    ['M038', 'text-size-25', 'font-size', '12px'],
+    ['M039', 'text-yellow-33', 'color', '#F4BF01'],
+    ['M039', 'gap-3', 'gap', '12px'],
+    ['M044', 'border-dashed', 'border-style', 'dashed'],
+    ['M044', 'rounded-xl', 'border-radius', '12px'],
+    ['M044', 'bg-page', 'background-color', '#FEFEFE'],
+    ['M044', 'p-6', 'padding', '24px'],
+    ['M044', 'p-4', 'padding', '16px'],
+    ['M044', 'size-12', 'width', '48px'],
+    ['M044', 'size-10', 'width', '40px'],
+    ['M044', 'text-icon-24!', 'font-size', '24px'],
+    ['M044', 'gap-4', 'gap', '16px'],
+    ['M049', 'text-disabled', 'color', '#A3ACBD'],
+    ['M050', 'gap-y-3', 'row-gap', '12px'],
+    ['M052', 'border-b', 'border-bottom-width', '1px'],
+    ['M052', 'gap-1', 'gap', '4px'],
+    ['M053', 'h-10.5', 'height', '42px'],
+    ['M053', 'h-9', 'height', '36px'],
+    ['M053', 'px-3', 'padding-inline', '12px'],
+    ['M053', 'rounded-lg', 'border-radius', '8px'],
+    ['M053', 'h-0.5', 'height', '2px'],
+    ['M053', 'rounded-sm', 'border-radius', '4px'],
+    ['M054', 'bg-action-primary', 'background-color', '#27272F'],
+    ['M055', 'group-hover:bg-hover', 'background-color', '#A3ACBD1A'],
+    ['M055', 'group-hover:text-primary', 'color', '#27272F'],
+    ['M056', 'bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['M056', 'rounded-2xl', 'border-radius', '16px'],
+    ['M056', 'gap-2', 'gap', '8px'],
+    ['M056', 'min-h-28', 'min-height', '112px'],
+    ['M057', 'text-number-large', 'font-size', '32px'],
+    ['M057', 'text-number-medium', 'font-size', '24px'],
+    ['M058', 'pr-6', 'padding-right', '24px'],
+    ['M059', 'text-size-50', 'font-size', '14px'],
+    ['M059', 'leading-5', 'line-height', '20px'],
+    ['M059', 'font-normal', 'font-weight', '400'],
+    ['M059', 'text-secondary', 'color', '#686F7A'],
+    ['M061', 'min-h-10', 'min-height', '40px'],
+    ['M061', 'min-w-10', 'min-width', '40px'],
+    ['M061', 'inset-ring-action-primary', '--tw-inset-ring-color', '#27272F'],
+    ['M062', 'w-16', 'width', '64px'],
+    ['M062', 'w-17', 'width', '68px'],
+    ['M066', 'px-2', 'padding-inline', '8px'],
+    ['M066', 'py-1', 'padding-block', '4px'],
+    ['M066', 'rounded-10', 'border-radius', '10px'],
+    ['M067', 'hover:bg-hover', 'background-color', '#A3ACBD1A'],
+    ['M069', 'h-25', 'height', '100px'],
+    ['M069', 'bg-hover', 'background-color', '#A3ACBD1A'],
+    ['M071', 'max-w-180', 'max-width', '720px'],
+    ['M072', 'h-8', 'height', '32px'],
+    ['M072', 'border-control', 'border-color', '#868F9D'],
+    ['M072', 'text-on-primary', 'color', '#FFFFFF'],
+    ['M074', 'size-6', 'width', '24px'],
+    ['M074', 'w-39', 'width', '156px'],
+    ['M074', 'h-3', 'height', '12px'],
+    ['M074', 'h-3.5', 'height', '14px'],
+    ['M074', 'w-26', 'width', '104px'],
+    ['M074', 'h-2.5', 'height', '10px'],
+    ['M075', 'w-33.5', 'width', '134px'],
+    ['M075', 'h-6', 'height', '24px'],
+    ['M075', 'w-36', 'width', '144px'],
+    ['M075', 'h-4.75', 'height', '19px'],
+    ['M078', 'hover:bg-subtle-hover', 'background-color', '#A3ACBD33'],
+    ['M078', 'focus-visible:outline-focus-ring', 'outline-color', '#27272F'],
+    ['M079', 'border-strong', 'border-color', '#A3ACBD'],
+    ['M079', 'top-4', 'top', '16px'],
+    ['M079', 'top-3', 'top', '12px'],
+    ['M092', 'gap-3.5', 'gap', '14px']
+  ]
+
+  it.each(LOT_2_CLASSES)(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      // why: a shadow chains Tailwind's own unset variables; its geometry is
+      // the literal inside the resolved declaration.
+      if (prop === '--tw-shadow')
+        expect(
+          resolveValue(value, collectScopes(root).light).replace(/\s+/g, ' ')
+        ).toContain(expected)
+      else
+        expect(
+          toPx(
+            resolveValue(value, collectScopes(root).light).trim()
+          ).toUpperCase()
+        ).toBe(expected.toUpperCase())
+    }
+  )
+
+  // invariant: the class proofs of criteria 99-205 (lot 3, new components)
+  // as [tag, class, property, Painel Light value]: stage-1 semantic table,
+  // layout collection (Painel Desktop), 4px spacing unit.
+  const LOT_3_CLASSES: ReadonlyArray<[string, string, string, string]> = [
+    ['M099', 'p-layout-padding-small', 'padding', '16px'],
+    ['M099', 'gap-3', 'gap', '12px'],
+    ['M099', 'rounded-xl', 'border-radius', '12px'],
+    ['M099', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['M099', 'border-default', 'border-color', '#DEE1E8'],
+    ['M099', 'gap-1', 'gap', '4px'],
+    ['M099', 'text-size-75', 'font-size', '16px'],
+    ['M099', 'text-size-50', 'font-size', '14px'],
+    ['M099', 'text-secondary', 'color', '#686F7A'],
+    ['M101', 'border-action-primary', 'border-color', '#27272F'],
+    ['M101', 'inset-ring-action-primary', '--tw-inset-ring-color', '#27272F'],
+    ['M101', 'hover:bg-hover', 'background-color', '#A3ACBD1A'],
+    ['M101', 'bg-disabled', 'background-color', '#DEE1E8'],
+    ['M101', 'has-focus-visible:outline-2', 'outline-width', '2px'],
+    ['M101', 'has-focus-visible:outline-offset-2', 'outline-offset', '2px'],
+    [
+      'M101',
+      'has-focus-visible:outline-focus-ring',
+      'outline-color',
+      '#27272F'
+    ],
+    ['M101', '**:focus-visible:outline-none', 'outline-style', 'none'],
+    ['M102', 'gap-3', 'gap', '12px'],
+    ['M102', '*:flex-1', 'flex', '1'],
+    ['M102', '*:basis-0', 'flex-basis', '0px'],
+    ['M104', 'min-h-12', 'min-height', '48px'],
+    ['M104', 'py-2', 'padding-block', '8px'],
+    ['M104', 'px-3', 'padding-inline', '12px'],
+    ['M104', 'gap-1', 'gap', '4px'],
+    ['M104', 'border-control', 'border-color', '#868F9D'],
+    ['M104', 'border-emphasis', 'border-color', '#C1C8D3'],
+    ['M104', 'text-icon-24!', 'font-size', '24px'],
+    ['M105', 'h-6', 'height', '24px'],
+    ['M105', 'pl-2', 'padding-left', '8px'],
+    ['M105', 'pr-1', 'padding-right', '4px'],
+    ['M105', 'rounded-md', 'border-radius', '6px'],
+    ['M105', 'bg-selected', 'background-color', '#A3ACBD33'],
+    ['M105', 'size-5', 'width', '20px'],
+    ['M105', 'text-icon-16!', 'font-size', '16px'],
+    ['M106', 'placeholder:text-placeholder', 'color', '#868F9D'],
+    ['M107', 'p-1', 'padding', '4px'],
+    ['M107', 'shadow-elevation-high-bottom', '--tw-shadow', '0px 10px 28px'],
+    ['M107', 'z-52', 'z-index', '52'],
+    ['M107', 'h-10', 'height', '40px'],
+    ['M107', 'gap-2', 'gap', '8px'],
+    ['M107', 'rounded-lg', 'border-radius', '8px'],
+    ['M107', 'bg-hover', 'background-color', '#A3ACBD1A'],
+    ['M107', 'text-icon-20!', 'font-size', '20px'],
+    ['M110', 'h-12', 'height', '48px'],
+    [
+      'M110',
+      'motion-safe:animate-skeleton-pulse',
+      'animation',
+      'skeleton-pulse 1.5s ease-in-out infinite'
+    ],
+    ['M112', 'w-11', 'width', '44px'],
+    ['M112', 'size-11', 'height', '44px'],
+    ['M112', 'text-size-25', 'font-size', '12px'],
+    ['M112', 'text-size-75', 'font-size', '16px'],
+    ['M113', 'border-2', 'border-width', '2px'],
+    ['M113', 'border-control', 'border-color', '#868F9D'],
+    ['M113', 'bg-action-primary', 'background-color', '#27272F'],
+    ['M113', 'text-on-primary', 'color', '#FFFFFF'],
+    ['M114', 'gap-2', 'gap', '8px'],
+    ['M114', 'gap-3', 'gap', '12px'],
+    ['M114', 'size-10', 'width', '40px'],
+    ['M116', 'text-size-100', 'font-size', '18px'],
+    ['M116', 'gap-4', 'gap', '16px'],
+    [
+      'M116',
+      'grid-cols-1',
+      'grid-template-columns',
+      'repeat(1, minmax(0, 1fr))'
+    ],
+    [
+      'M116',
+      'panel:not-in-data-[viewport=mobile]:not-in-data-[platform=app]:grid-cols-2',
+      'grid-template-columns',
+      'repeat(2, minmax(0, 1fr))'
+    ],
+    [
+      'M116',
+      'in-data-[viewport=desktop]:not-in-data-[platform=app]:grid-cols-2',
+      'grid-template-columns',
+      'repeat(2, minmax(0, 1fr))'
+    ],
+    ['M119', 'gap-content-gap-large', 'gap', '16px'],
+    ['M119', 'text-size-25', 'font-size', '12px'],
+    ['M119', 'leading-5', 'line-height', '20px'],
+    ['M119', 'gap-0.5', 'gap', '2px'],
+    ['M120', 'py-3', 'padding-block', '12px'],
+    ['M120', 'border-b', 'border-bottom-width', '1px'],
+    ['M120', 'gap-1', 'gap', '4px'],
+    ['M121', 'last:border-b-0', 'border-bottom-width', '0px'],
+    ['M122', 'text-icon-20!', 'font-size', '20px'],
+    ['M123', 'w-16', 'width', '64px'],
+    ['M123', 'h-3.5', 'height', '14px'],
+    ['M123', 'h-3', 'height', '12px'],
+    ['M124', 'h-10', 'height', '40px'],
+    ['M124', 'text-icon-16!', 'font-size', '16px'],
+    ['M125', 'bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['M125', 'inset-ring-border-strong', '--tw-inset-ring-color', '#A3ACBD'],
+    ['M125', 'text-action-hover', 'color', '#27272F'],
+    ['M126', 'p-3', 'padding', '12px'],
+    ['M126', 'gap-2', 'gap', '8px'],
+    ['M126', 'rounded-xl', 'border-radius', '12px'],
+    ['M126', 'border-default', 'border-color', '#DEE1E8'],
+    ['M126', 'shadow-elevation-high-bottom', '--tw-shadow', '0px 10px 28px'],
+    ['M126', 'z-52', 'z-index', '52'],
+    ['M126', 'min-h-11', 'min-height', '44px'],
+    ['M130', 'bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['M130', 'p-1', 'padding', '4px'],
+    ['M130', 'gap-1', 'gap', '4px'],
+    ['M131', 'h-9', 'height', '36px'],
+    ['M131', 'h-11', 'height', '44px'],
+    ['M131', 'gap-2', 'gap', '8px'],
+    ['M131', 'rounded-10', 'border-radius', '10px'],
+    ['M132', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['M132', 'shadow-elevation-low-bottom-24', '--tw-shadow', '0px 4px 12px'],
+    ['M132', 'text-secondary', 'color', '#686F7A'],
+    ['M135', 'size-10', 'width', '40px'],
+    ['M135', 'size-8', 'width', '32px'],
+    ['M135', 'gap-1.5', 'gap', '6px'],
+    ['M135', 'border-t-2', 'border-top-width', '2px'],
+    ['M136', 'border-action-primary', 'border-color', '#27272F'],
+    ['M136', 'text-icon-18!', 'font-size', '18px'],
+    ['M136', 'text-icon-14!', 'font-size', '14px'],
+    ['M137', 'border-2', 'border-width', '2px'],
+    ['M138', 'border-control', 'border-color', '#868F9D'],
+    ['M139', 'bg-danger-subtle', 'background-color', '#E031161A'],
+    ['M139', 'border-danger-solid', 'border-color', '#E03116'],
+    ['M139', 'text-danger', 'color', '#AA2511'],
+    ['M141', 'gap-3', 'gap', '12px'],
+    ['M144', 'pl-4', 'padding-left', '16px'],
+    ['M144', 'p-3', 'padding', '12px'],
+    ['M144', 'gap-4', 'gap', '16px'],
+    ['M144', 'rounded-xl', 'border-radius', '12px'],
+    ['M144', 'min-h-11', 'min-height', '44px'],
+    ['M144', 'gap-1', 'gap', '4px'],
+    ['M144', 'gap-2', 'gap', '8px'],
+    ['M144', 'text-size-75', 'font-size', '16px'],
+    ['M144', 'text-size-50', 'font-size', '14px'],
+    ['M144', 'text-primary', 'color', '#27272F'],
+    ['M144', 'text-secondary', 'color', '#686F7A'],
+    ['M145', 'border-l-2', 'border-left-width', '2px'],
+    ['M145', 'border-strong', 'border-color', '#A3ACBD'],
+    ['M145', 'size-3', 'width', '12px'],
+    ['M145', 'bg-positive-solid', 'background-color', '#1F7534'],
+    ['M145', 'border-2', 'border-width', '2px'],
+    ['M145', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['M146', 'hover:bg-hover', 'background-color', '#A3ACBD1A'],
+    ['M146', 'focus-visible:outline-2', 'outline-width', '2px'],
+    ['M146', 'focus-visible:outline-focus-ring', 'outline-color', '#27272F'],
+    ['M147', 'w-31', 'width', '124px'],
+    ['M147', 'h-6', 'height', '24px'],
+    ['M147', 'w-11.75', 'width', '47px'],
+    ['M147', 'w-30.25', 'width', '121px'],
+    ['M147', 'h-2.5', 'height', '10px'],
+    ['M147', 'w-16', 'width', '64px'],
+    ['M147', 'rounded-lg', 'border-radius', '8px'],
+    ['M147', 'bg-hover', 'background-color', '#A3ACBD1A'],
+    ['M149', 'ml-4', 'margin-left', '16px'],
+    ['M149', 'mt-1', 'margin-top', '4px'],
+    ['M151', 'text-size-75', 'font-size', '16px'],
+    ['M151', 'p-6', 'padding', '24px'],
+    ['M151', 'border-dashed', 'border-style', 'dashed'],
+    ['M151', 'border-control', 'border-color', '#868F9D'],
+    ['M151', 'text-icon-32!', 'font-size', '32px'],
+    ['M151', 'leading-5', 'line-height', '20px'],
+    ['M151', 'text-link', 'color', '#2558A1'],
+    ['M151', 'text-size-25', 'font-size', '12px'],
+    ['M153', 'hover:bg-hover', 'background-color', '#A3ACBD1A'],
+    ['M153', 'border-2', 'border-width', '2px'],
+    ['M153', 'border-accent-solid', 'border-color', '#3175D4'],
+    ['M153', 'bg-accent-subtle', 'background-color', '#4994FF1A'],
+    ['M153', 'text-accent', 'color', '#3175D4'],
+    ['M154', 'border-danger-solid', 'border-color', '#E03116'],
+    ['M154', 'text-danger', 'color', '#AA2511'],
+    ['M155', 'bg-disabled', 'background-color', '#DEE1E8'],
+    ['M155', 'border-default', 'border-color', '#DEE1E8'],
+    ['M155', 'text-disabled', 'color', '#A3ACBD'],
+    ['M156', 'size-12', 'width', '48px'],
+    ['M156', 'gap-3', 'gap', '12px'],
+    ['M156', 'text-icon-24!', 'font-size', '24px'],
+    ['M158', 'h-1.5', 'height', '6px'],
+    ['M158', 'w-50', 'width', '200px'],
+    ['M158', '*:first:hidden', 'display', 'none'],
+    ['M160', 'size-16', 'width', '64px'],
+    ['M160', 'text-size-200', 'font-size', '20px'],
+    ['M160', 'gap-4', 'gap', '16px'],
+    ['M161', 'h-10', 'height', '40px'],
+    ['M161', 'size-10', 'width', '40px'],
+    ['M161', 'text-icon-16!', 'font-size', '16px'],
+    ['M161', 'text-action', 'color', '#686F7A'],
+    ['M163', 'text-positive', 'color', '#1F7534'],
+    ['M164', 'w-25.75', 'width', '103px'],
+    ['M164', 'h-2.5', 'height', '10px'],
+    ['M165', 'h-10', 'height', '40px'],
+    ['M165', 'px-3', 'padding-inline', '12px'],
+    ['M165', 'rounded-xl', 'border-radius', '12px'],
+    ['M165', 'text-icon-20!', 'font-size', '20px'],
+    ['M165', 'text-inverse', 'color', '#FFFFFF'],
+    [
+      'M165',
+      'not-disabled:hover:bg-neutral-100',
+      'background-color',
+      '#474B53'
+    ],
+    ['M166', 'text-red-33', 'color', '#F99D8F'],
+    ['M166', 'disabled:text-neutral-67', 'color', '#868F9D'],
+    ['M168', 'h-14', 'height', '56px'],
+    ['M168', 'py-2', 'padding-block', '8px'],
+    ['M168', 'pr-2', 'padding-right', '8px'],
+    ['M168', 'pl-4', 'padding-left', '16px'],
+    ['M168', 'rounded-2xl', 'border-radius', '16px'],
+    ['M168', 'bg-neutral-999', 'background-color', '#27272F'],
+    ['M168', 'shadow-elevation-high-bottom', '--tw-shadow', '0px 10px 28px'],
+    ['M168', 'text-size-50', 'font-size', '14px'],
+    ['M168', 'gap-1', 'gap', '4px'],
+    ['M170', 'w-full', 'width', '100%'],
+    ['M170', 'w-fit', 'width', 'fit-content'],
+    ['M171', 'h-1', 'height', '4px'],
+    ['M171', 'gap-1', 'gap', '4px'],
+    ['M171', 'rounded-lg', 'border-radius', '8px'],
+    ['M172', 'bg-border-default', 'background-color', '#DEE1E8'],
+    ['M172', 'bg-text-danger', 'background-color', '#AA2511'],
+    ['M172', 'bg-text-attention', 'background-color', '#5B4801'],
+    ['M172', 'bg-text-positive', 'background-color', '#1F7534'],
+    ['M174', 'size-20', 'width', '80px'],
+    ['M174', 'size-6', 'width', '24px'],
+    ['M174', 'bg-action-primary', 'background-color', '#27272F'],
+    ['M174', 'text-on-primary', 'color', '#FFFFFF'],
+    ['M175', 'bg-scrim', 'background-color', '#27272F99'],
+    ['M175', 'p-4', 'padding', '16px'],
+    ['M175', 'rounded-2xl', 'border-radius', '16px'],
+    [
+      'M175',
+      'shadow-elevation-deep-high-bottom',
+      '--tw-shadow',
+      '0px 20px 48px'
+    ],
+    ['M175', 'max-w-160', 'max-width', '640px'],
+    ['M175', 'max-h-120', 'max-height', '480px'],
+    ['M175', 'object-contain', 'object-fit', 'contain'],
+    ['M177', 'w-46', 'width', '184px'],
+    ['M177', 'text-center', 'text-align', 'center'],
+    ['M180', 'h-14', 'height', '56px'],
+    ['M180', 'px-0.5', 'padding-inline', '2px'],
+    ['M180', 'gap-1', 'gap', '4px'],
+    ['M180', 'bg-page', 'background-color', '#FEFEFE'],
+    ['M181', 'text-size-75', 'font-size', '16px'],
+    ['M181', 'items-center', 'align-items', 'center'],
+    ['M181', 'items-start', 'align-items', 'flex-start'],
+    ['M182', 'border-b', 'border-bottom-width', '1px'],
+    ['M182', 'border-default', 'border-color', '#DEE1E8'],
+    ['M202', 'min-w-24', 'min-width', '96px'],
+    ['M202', 'flex-1', 'flex', '1'],
+    ['M202', 'basis-0', 'flex-basis', '0px'],
+    ['M144', 'font-medium', 'font-weight', '500'],
+    ['M144', 'font-normal', 'font-weight', '400'],
+    [
+      'M147',
+      'motion-safe:animate-skeleton-pulse',
+      'animation',
+      'skeleton-pulse 1.5s ease-in-out infinite'
+    ],
+    ['M149', 'h-10', 'height', '40px'],
+    ['M149', 'text-action', 'color', '#686F7A'],
+    ['M151', 'gap-2', 'gap', '8px'],
+    ['M151', 'rounded-xl', 'border-radius', '12px'],
+    ['M151', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['M151', 'border', 'border-width', '1px'],
+    ['M151', 'text-primary', 'color', '#27272F'],
+    ['M151', 'text-secondary', 'color', '#686F7A'],
+    ['M151', 'text-size-50', 'font-size', '14px'],
+    ['M151', 'font-normal', 'font-weight', '400'],
+    ['M153', 'leading-5', 'line-height', '20px'],
+    ['M153', 'text-size-50', 'font-size', '14px'],
+    ['M154', 'text-size-25', 'font-size', '12px'],
+    ['M154', 'font-normal', 'font-weight', '400'],
+    ['M156', 'p-3', 'padding', '12px'],
+    ['M156', 'gap-2', 'gap', '8px'],
+    ['M156', 'rounded-xl', 'border-radius', '12px'],
+    ['M156', 'rounded-lg', 'border-radius', '8px'],
+    ['M156', 'border', 'border-width', '1px'],
+    ['M156', 'border-default', 'border-color', '#DEE1E8'],
+    ['M156', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['M156', 'bg-hover', 'background-color', '#A3ACBD1A'],
+    ['M156', 'text-primary', 'color', '#27272F'],
+    ['M156', 'text-size-50', 'font-size', '14px'],
+    ['M156', 'text-size-25', 'font-size', '12px'],
+    ['M156', 'leading-5', 'line-height', '20px'],
+    ['M156', 'font-medium', 'font-weight', '500'],
+    ['M156', 'font-normal', 'font-weight', '400'],
+    ['M158', 'text-secondary', 'color', '#686F7A'],
+    ['M158', 'text-size-25', 'font-size', '12px'],
+    ['M160', 'font-semibold', 'font-weight', '600'],
+    ['M160', 'gap-2', 'gap', '8px'],
+    ['M160', 'h-10', 'height', '40px'],
+    ['M160', 'bg-hover', 'background-color', '#A3ACBD1A'],
+    ['M160', 'bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['M160', 'text-secondary', 'color', '#686F7A'],
+    ['M161', 'gap-1', 'gap', '4px'],
+    ['M161', 'text-primary', 'color', '#27272F'],
+    ['M161', 'text-size-50', 'font-size', '14px'],
+    ['M161', 'font-normal', 'font-weight', '400'],
+    ['M164', 'h-10', 'height', '40px'],
+    ['M164', 'rounded-lg', 'border-radius', '8px'],
+    ['M164', 'bg-hover', 'background-color', '#A3ACBD1A'],
+    [
+      'M164',
+      'motion-safe:animate-skeleton-pulse',
+      'animation',
+      'skeleton-pulse 1.5s ease-in-out infinite'
+    ],
+    ['M165', 'gap-2', 'gap', '8px'],
+    ['M165', 'text-size-50', 'font-size', '14px'],
+    ['M165', 'font-medium', 'font-weight', '500'],
+    [
+      'M166',
+      'not-disabled:hover:bg-neutral-100',
+      'background-color',
+      '#474B53'
+    ],
+    ['M168', 'gap-2', 'gap', '8px'],
+    ['M168', 'text-inverse', 'color', '#FFFFFF'],
+    ['M168', 'font-semibold', 'font-weight', '600'],
+    ['M171', 'w-full', 'width', '100%'],
+    ['M171', 'flex-1', 'flex', '1'],
+    ['M171', 'text-secondary', 'color', '#686F7A'],
+    ['M171', 'text-size-25', 'font-size', '12px'],
+    ['M171', 'font-normal', 'font-weight', '400'],
+    ['M174', 'text-icon-16!', 'font-size', '16px'],
+    ['M175', 'gap-2', 'gap', '8px'],
+    ['M175', 'rounded-xl', 'border-radius', '12px'],
+    ['M175', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['M175', 'size-10', 'width', '40px'],
+    ['M175', 'text-primary', 'color', '#27272F'],
+    ['M175', 'text-size-50', 'font-size', '14px'],
+    ['M175', 'font-medium', 'font-weight', '500'],
+    ['M177', 'gap-2', 'gap', '8px'],
+    ['M177', 'size-10', 'width', '40px'],
+    ['M177', 'bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['M177', 'text-action', 'color', '#686F7A'],
+    ['M177', 'text-primary', 'color', '#27272F'],
+    ['M177', 'text-size-50', 'font-size', '14px'],
+    ['M177', 'font-medium', 'font-weight', '500'],
+    ['M180', 'size-12', 'width', '48px'],
+    ['M181', 'text-center', 'text-align', 'center'],
+    ['M181', 'text-left', 'text-align', 'left'],
+    ['M181', 'text-primary', 'color', '#27272F'],
+    ['M181', 'text-secondary', 'color', '#686F7A'],
+    ['M181', 'text-size-25', 'font-size', '12px'],
+    ['M181', 'font-semibold', 'font-weight', '600'],
+    ['M181', 'font-normal', 'font-weight', '400']
+  ]
+
+  it.each(LOT_3_CLASSES)(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      // why: a shadow chains Tailwind's own unset variables; its geometry is
+      // the literal inside the resolved declaration. A ring's width sits in
+      // the raw declaration, beside the offset variable left unset.
+      if (prop === '--tw-ring-shadow') expect(value).toContain(expected)
+      else if (prop === '--tw-shadow')
+        expect(
+          resolveValue(value, collectScopes(root).light).replace(/\s+/g, ' ')
+        ).toContain(expected)
+      else
+        expect(
+          toPx(
+            resolveValue(value, collectScopes(root).light).trim()
+          ).toUpperCase()
+        ).toBe(expected.toUpperCase())
+    }
+  )
+
+  // invariant: criterion 140 - the 1.5px Step stroke is a theme alias; the
+  // escaped variable name escapes the var() resolver, so it is read here.
+  it('M140 border-1.5 generates a 1.5px border width from the styles.css alias', async () => {
+    const root = await buildCss(['border-1.5'])
+    let alias = ''
+    root.walkDecls('--border-width-1\\.5', decl => {
+      alias = decl.value
+    })
+
+    expect(declOfClass(root, 'border-1.5', 'border-width')).toBe(
+      'var(--border-width-1\\.5)'
+    )
+    expect(alias).toBe('1.5px')
+  })
+
+  // invariant: criterion 183 - the colour utilities the new molecules ask
+  // for, as [utility, property, Painel Light, Painel Dark, App Light, App
+  // Dark]; the text-* fills are the PasswordStrength aliases (criterion 172).
+  const LOT_3_THEMED: ReadonlyArray<Themed> = [
+    same('bg-accent-subtle', 'background-color', '#4994FF1A'),
+    same('border-accent-solid', 'border-color', '#3175D4', '#4994FF'),
+    same('border-danger-solid', 'border-color', '#E03116', '#F56752'),
+    same('border-positive-solid', 'border-color', '#1F7534', '#5BD279'),
+    [
+      'border-action-primary',
+      'border-color',
+      '#27272F',
+      '#FFFFFF',
+      '#3175D4',
+      '#4994FF'
+    ],
+    same('bg-danger-subtle', 'background-color', '#E031161A'),
+    same('bg-text-danger', 'background-color', '#AA2511', '#F99D8F'),
+    same('bg-text-attention', 'background-color', '#5B4801', '#FFDF6D'),
+    same('bg-text-positive', 'background-color', '#1F7534', '#5BD279')
+  ]
+
+  it.each(LOT_3_THEMED)(
+    'M183 %s resolves %s to the Figma semantic in the four modes',
+    async (...row) => {
+      const [utility, prop] = row
+      const root = await buildCss([utility])
+      const scopes = collectScopes(root)
+      const value = declOfClass(root, utility, prop) ?? ''
+      const resolved = (['light', 'dark', 'appLight', 'appDark'] as const).map(
+        mode => resolveValue(value, scopes[mode]).toUpperCase()
+      )
+
+      expect(value).not.toBe('')
+      expect(resolved).toEqual(row.slice(2))
+    }
+  )
+
+  // invariant: criterion 68 - the skeleton pulse runs 1.5s ease-in-out in a
+  // loop and only under `motion-safe`, for every skeleton of the base.
+  it('M068 animate-skeleton-pulse is 1.5s ease-in-out infinite under motion-safe only', async () => {
+    const className = 'motion-safe:animate-skeleton-pulse'
+    const root = await buildCss([className])
+    const [rule] = rulesOfClass(root, className)
+
+    expect(SKELETON_PULSE).toBe(className)
+    if (!rule) throw new Error('no motion-safe skeleton rule')
+    expect(enclosingMedia(rule)).toBe('(prefers-reduced-motion: no-preference)')
+    expect(
+      resolveValue(declIn(rule, 'animation') ?? '', collectScopes(root).light)
+    ).toBe('skeleton-pulse 1.5s ease-in-out infinite')
+  })
+
+  // invariant: pending item A (lot 4) - the Avatar skeleton classes compile,
+  // and its pulse sits under `prefers-reduced-motion: no-preference` only.
+  it('L4A the Avatar skeleton pulse compiles under motion-safe only', async () => {
+    const source = fs.readFileSync(
+      path.join(__dirname, 'components/atoms/Avatar/Avatar.tsx'),
+      'utf8'
+    )
+    const root = await buildCss([SKELETON_PULSE, 'bg-hover'])
+    const [rule] = rulesOfClass(root, SKELETON_PULSE)
+
+    expect(source).toContain("root: [SKELETON_PULSE, 'bg-hover']")
+    expect(source).not.toMatch(/(?<!motion-safe:)animate-skeleton-pulse/)
+    if (!rule) throw new Error('no motion-safe skeleton rule')
+    expect(enclosingMedia(rule)).toBe('(prefers-reduced-motion: no-preference)')
+    expect(
+      resolveValue(declIn(rule, 'animation') ?? '', collectScopes(root).light)
+    ).toBe('skeleton-pulse 1.5s ease-in-out infinite')
+    expect(
+      resolveValue(
+        declOfClass(root, 'bg-hover', 'background-color') ?? '',
+        collectScopes(root).light
+      ).toUpperCase()
+    ).toBe('#A3ACBD1A')
+  })
+
+  // invariant: criterion 28 - the Select popover list scrolls with the
+  // `scrollbar` utility, which compiles to the stage-2 thin scrollbar.
+  it('M028 the scrollbar utility used by the Select list generates CSS', async () => {
+    const source = fs.readFileSync(
+      path.join(__dirname, 'components/organisms/Select/Select.tsx'),
+      'utf8'
+    )
+    const root = await buildCss(['scrollbar'])
+
+    expect(source).toContain("'scrollbar max-h-72'")
+    expect(declOfClass(root, 'scrollbar', 'scrollbar-width')).toBe('thin')
+  })
+
+  // invariant: the class proofs of the stage-3 re-audit (lot 5, R001-R012)
+  // as [tag, class, property, Painel Light value], from the Figma nodes
+  // cited in `.checks/figma-audit-molecules.md`.
+  const LOT_5_CLASSES: ReadonlyArray<[string, string, string, string]> = [
+    ['R001', 'items-start', 'align-items', 'flex-start'],
+    ['R001', 'gap-3', 'gap', '12px'],
+    ['R001', 'flex-1', 'flex', '1'],
+    ['R003', 'size-1', 'width', '4px'],
+    ['R003', 'size-1', 'height', '4px'],
+    ['R003', 'rounded-full', 'border-radius', 'calc(infinity * 1px)'],
+    ['R003', 'bg-accent-solid', 'background-color', '#3175D4'],
+    ['R003', 'gap-1', 'gap', '4px'],
+    ['R003', 'size-11', 'width', '44px'],
+    ['R003', 'items-start', 'align-items', 'flex-start'],
+    ['R004', 'text-disabled', 'color', '#A3ACBD'],
+    ['R005', 'size-5', 'width', '20px'],
+    ['R005', 'text-size-75', 'font-size', '16px'],
+    ['R006', 'text-secondary', 'color', '#686F7A'],
+    ['R006', 'text-size-50', 'font-size', '14px'],
+    ['R007', 'shadow-elevation-high-bottom', '--tw-shadow', '0px 10px 28px'],
+    ['R008', 'after:h-0.5', 'height', '2px'],
+    ['R008', 'after:bg-focus-ring', 'background-color', '#27272F'],
+    ['R009', 'border-action-primary', 'border-color', '#27272F'],
+    ['R009', 'border-control', 'border-color', '#868F9D'],
+    ['R010', 'w-3', 'width', '12px'],
+    ['R010', 'h-4.5', 'height', '18px'],
+    ['R010', 'flex-none', 'flex', 'none'],
+    ['R010', 'size-3', 'width', '12px'],
+    ['R010', 'border-l-2', 'border-left-width', '2px'],
+    ['R010', 'pl-4', 'padding-left', '16px'],
+    ['R010', 'p-3', 'padding', '12px'],
+    ['R011', 'border-dashed', 'border-style', 'dashed'],
+    ['R011', 'border-default', 'border-color', '#DEE1E8'],
+    ['R012', 'size-6', 'width', '24px'],
+    ['R012', 'border-2', 'border-width', '2px'],
+    ['R012', 'border-surface', 'border-color', '#FEFEFE']
+  ]
+
+  it.each(LOT_5_CLASSES)(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      if (prop === '--tw-shadow')
+        expect(
+          resolveValue(value, collectScopes(root).light).replace(/\s+/g, ' ')
+        ).toContain(expected)
+      else
+        expect(
+          toPx(
+            resolveValue(value, collectScopes(root).light).trim()
+          ).toUpperCase()
+        ).toBe(expected.toUpperCase())
+    }
+  )
+
+  // invariant: R012 - the inner badge stroke is bg/surface in the four
+  // modes, through the `--border-color-surface` alias of `styles.css`.
+  it('R012 border-surface resolves to bg/surface in the four modes', async () => {
+    const root = await buildCss(['border-surface'])
+    const scopes = collectScopes(root)
+    const value = declOfClass(root, 'border-surface', 'border-color') ?? ''
+    const resolved = (['light', 'dark', 'appLight', 'appDark'] as const).map(
+      mode => resolveValue(value, scopes[mode]).toUpperCase()
+    )
+
+    expect(value).not.toBe('')
+    expect(resolved).toEqual(['#FEFEFE', '#27272F', '#FEFEFE', '#27272F'])
+  })
+
+  // invariant: every class literal in the files stage 3 touches compiles
+  // against the real `styles.css` (A89 pattern); later lots extend the list.
+  const STAGE_3_SOURCES = [
+    'components/atoms/Checkbox/Checkbox.tsx',
+    'components/atoms/HelperText/HelperText.tsx',
+    'components/atoms/Label/Label.tsx',
+    'components/atoms/Avatar/Avatar.tsx',
+    'components/atoms/BulkAction/BulkAction.tsx',
+    'components/atoms/Progress/Progress.tsx',
+    'components/atoms/Step/Step.tsx',
+    'components/atoms/TimelineItem/TimelineItem.tsx',
+    'components/molecules/ActionCard/ActionCard.tsx',
+    'components/molecules/Alert/Alert.tsx',
+    'components/molecules/Breadcrumb/Breadcrumb.tsx',
+    'components/molecules/BulkActionBar/BulkActionBar.tsx',
+    'components/molecules/DayPicker/DayPicker.tsx',
+    'components/molecules/EmptyState/EmptyState.tsx',
+    'components/molecules/Field/Field.tsx',
+    'components/molecules/FormGroup/FormGroup.tsx',
+    'components/molecules/KeyValue/KeyValue.tsx',
+    'components/molecules/ListItem/ListItem.tsx',
+    'components/molecules/PasswordStrength/PasswordStrength.tsx',
+    'components/molecules/PhotoZoom/PhotoZoom.tsx',
+    'components/molecules/Paginator/Paginator.styles.ts',
+    'components/molecules/RadioGroup/RadioGroup.tsx',
+    'components/molecules/RadioGroup/data/index.ts',
+    'components/molecules/SegmentedControl/SegmentedControl.tsx',
+    'components/molecules/StatCard/StatCard.tsx',
+    'components/molecules/Stepper/Stepper.tsx',
+    'components/molecules/Tabs/Tabs.tsx',
+    'components/molecules/TextArea/TextArea.tsx',
+    'components/molecules/Timeline/Timeline.tsx',
+    'components/molecules/Toast/Toast.tsx',
+    'components/molecules/Toast/data/index.ts',
+    'components/molecules/TopBar/TopBar.tsx',
+    'components/molecules/Upload/Upload.tsx',
+    'components/molecules/ValueAction/ValueAction.tsx',
+    'components/molecules/WeekNavigator/WeekNavigator.tsx',
+    'components/organisms/ComboBox/ComboBox.tsx',
+    'components/organisms/DateField/DateField.tsx',
+    'components/organisms/List/data/index.ts',
+    'components/organisms/MultiSelect/MultiSelect.tsx',
+    'components/organisms/Select/Select.tsx',
+    'components/utils/feedbackButton.ts',
+    'components/utils/fieldControl.ts',
+    'components/utils/skeleton.ts'
+  ] as const
+
+  // invariant: prop values that look like utilities but never reach a
+  // className: react-toastify's `position` of the ToastContainer.
+  const NOT_CLASSES = new Set(['bottom-right'])
+
+  it.each(STAGE_3_SOURCES)(
+    'MSWEEP every class literal in %s generates CSS',
+    async file => {
+      const source = fs.readFileSync(path.join(__dirname, file), 'utf8')
+      const classes = classLiteralsOf(source).filter(
+        className => !NOT_CLASSES.has(className)
+      )
+      const root = await buildCss(classes)
+      const missing = classes.filter(
+        className => rulesOfClass(root, className).length === 0
+      )
 
       expect(classes.length).toBeGreaterThan(0)
       expect(missing).toEqual([])

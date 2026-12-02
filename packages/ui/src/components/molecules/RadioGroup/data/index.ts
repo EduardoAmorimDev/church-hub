@@ -1,8 +1,7 @@
-// invariant: default options sit 12px apart in Painel and touch in App, where
-// each Radio row grows to 44px instead; cards keep 8px in both densities.
-// Literal classes, Stack `auto` pattern (base = App).
+// invariant: Figma `mol_core_radio_group` (14171:207) keeps default options
+// 12px apart in the four modes (each App Radio row is already 44px); cards
+// keep 8px. Literal classes so Tailwind sees them.
 export const OPTIONS_GAP = {
-  default:
-    'gap-y-0 panel:not-in-data-[viewport=mobile]:gap-y-3 in-data-[viewport=desktop]:gap-y-3',
+  default: 'gap-y-3',
   card: 'gap-2'
 } as const

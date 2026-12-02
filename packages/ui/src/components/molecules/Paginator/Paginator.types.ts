@@ -11,4 +11,7 @@ export type PaginatorProps = {
    * 100). */
   pageSizeOptions?: ReadonlyArray<number>
   totalItems: number
+  // invariant: Figma Type Full (default) or Compact: the short count and
+  // the previous/next arrows only.
+  variant?: 'full' | 'compact'
 }

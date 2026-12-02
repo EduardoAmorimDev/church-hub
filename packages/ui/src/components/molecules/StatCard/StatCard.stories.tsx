@@ -7,12 +7,12 @@ export default {
   parameters: {
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13619-2165&m=dev'
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13619-2134&m=dev'
     },
     docs: {
       description: {
         component:
-          'The Lamb DS `StatCard`: a dashboard total, with optional trend, help and `SubInfo` breakdown. Numbers are formatted in pt-BR.'
+          'Figma `mol_painel_stat_card`: a dashboard total (Number style), with optional trend, help and `SubInfo` breakdown (code only). `href` makes it a link, `onClick` a button (`pressed` = State Active), `muted` and `loading` are the Muted and Skeleton states. Numbers are formatted in pt-BR.'
       }
     }
   },
@@ -60,4 +60,31 @@ export const Currency: StoryObj<StatCardProps> = {
 
 export const MissingValue: StoryObj<StatCardProps> = {
   args: { subs: [], trend: undefined, value: '—' }
+}
+
+export const Loading: StoryObj<StatCardProps> = {
+  args: { loading: true, subs: [], trend: undefined }
+}
+
+export const Clickable: StoryObj<StatCardProps> = {
+  args: {
+    help: undefined,
+    onClick: () => undefined,
+    subs: [],
+    trend: undefined
+  }
+}
+
+export const Active: StoryObj<StatCardProps> = {
+  args: {
+    help: undefined,
+    onClick: () => undefined,
+    pressed: true,
+    subs: [],
+    trend: undefined
+  }
+}
+
+export const Muted: StoryObj<StatCardProps> = {
+  args: { help: undefined, muted: true, subs: [], trend: undefined }
 }

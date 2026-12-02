@@ -1,6 +1,6 @@
 'use client'
 
-import { toast } from 'react-toastify'
+import { toast } from '@church/ui/molecules/Toast'
 import { navigate } from '~/lib/navigate'
 
 type ApiError = { error?: string; message?: string; statusCode?: number }
@@ -13,8 +13,9 @@ const FORBIDDEN = 'Sem permissão para realizar esta ação.'
 let sessionExpired = false
 
 function notify(message: string): void {
-  // why: toastId dedupes a burst of identical failures (e.g. Promise.all).
-  toast.error(message, { toastId: message })
+  // why: the id dedupes a burst of identical failures (e.g. Promise.all),
+  // and the DS toast draws the status icon (criterion 42).
+  toast.error({ id: message, title: message })
 }
 
 function messageFor(status: number, body: ApiError): string {

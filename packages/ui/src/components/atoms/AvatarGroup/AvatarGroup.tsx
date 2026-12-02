@@ -2,7 +2,9 @@ import { ComponentProps } from 'react'
 import { avatar, Avatar, AvatarProps } from '../Avatar'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 
-type AvatarSize = NonNullable<AvatarProps['size']>
+// why: `largePlus` is the Upload's 64px avatar; the Figma draws no group
+// overlap for it, so a group keeps the five sizes it does draw.
+type AvatarSize = Exclude<NonNullable<AvatarProps['size']>, 'largePlus'>
 
 // invariant: Lamb overlaps each avatar on the previous one by a fixed amount
 // per size and rings it in the surface colour, so the "+N" circle overlaps too.

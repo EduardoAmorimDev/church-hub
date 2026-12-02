@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/nextjs'
-import { Button } from '@church/ui/atoms/Button'
 import { Alert, AlertProps } from './Alert'
 
 const variants = ['info', 'success', 'warning', 'error']
@@ -10,7 +9,7 @@ export default {
   parameters: {
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13792-9332&m=dev'
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=185-4475&m=dev'
     },
     docs: {
       description: {
@@ -36,6 +35,11 @@ export default {
       control: 'text',
       table: { defaultValue: { summary: 'Fechar aviso' } }
     },
+    layout: {
+      control: 'select',
+      options: ['stacked', 'inline'],
+      table: { defaultValue: { summary: 'stacked' } }
+    },
     live: { control: 'boolean' }
   }
 } as Meta<AlertProps>
@@ -55,11 +59,17 @@ export const Variants: StoryObj<AlertProps> = {
 
 export const WithActionsAndClose: StoryObj<AlertProps> = {
   args: {
-    actions: (
-      <Button color="neutral" size="small" variant="ghost">
-        Ver relatório
-      </Button>
-    ),
+    actions: [
+      { label: 'Ver relatório', onClick: () => undefined },
+      { label: 'Depois', onClick: () => undefined }
+    ],
     onClose: () => undefined
+  }
+}
+
+export const Inline: StoryObj<AlertProps> = {
+  args: {
+    actions: [{ label: 'Ver relatório', onClick: () => undefined }],
+    layout: 'inline'
   }
 }

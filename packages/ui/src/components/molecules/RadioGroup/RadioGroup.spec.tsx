@@ -147,14 +147,13 @@ describe('RadioGroup', () => {
     expect(first).not.toBeChecked()
   })
 
-  it('helper text (C32)', () => {
+  it('M002 helper text (C32) comes from the HelperText atom', () => {
     render(<Visitors helperText="Escolha a opção que melhor descreve." />)
     const helper = screen.getByText('Escolha a opção que melhor descreve.')
     const paragraph = helper.closest('p')
 
     expect(paragraph).toHaveClass(
       'text-size-50',
-      'leading-5',
       'font-normal',
       'text-secondary'
     )
@@ -167,7 +166,7 @@ describe('RadioGroup', () => {
     )
   })
 
-  it('error state (C33)', () => {
+  it('M018 error state (C33): p2 text-danger message with no icon', () => {
     render(
       <Visitors
         error="Responda para enviar o relatório."
@@ -179,10 +178,8 @@ describe('RadioGroup', () => {
       .closest('p')
     const options = optionsBoxOf()
 
-    expect(message).toHaveClass('text-danger')
-    expect(
-      message?.querySelector('.material-symbols-outlined')
-    ).toHaveTextContent('error')
+    expect(message).toHaveClass('text-size-50', 'text-danger')
+    expect(message?.querySelector('.material-symbols-outlined')).toBeNull()
     expect(options?.nextElementSibling).toBe(message)
     expect(groupOf()).toHaveAttribute('aria-invalid', 'true')
     expect(groupOf().getAttribute('aria-describedby')?.split(' ')).toContain(
@@ -203,12 +200,12 @@ describe('RadioGroup', () => {
     expect(asterisk?.textContent).toBe(' *')
     expect(asterisk).toHaveAttribute('aria-hidden', 'true')
     expect(legend).toHaveTextContent(/\*$/)
-    expect(screen.queryByText('(Opcional)')).not.toBeInTheDocument()
+    expect(screen.queryByText('Opcional')).not.toBeInTheDocument()
 
     rerender(<Visitors optional />)
     expect(groupOf()).not.toHaveAttribute('aria-required')
     expect(groupOf().querySelector('legend')).not.toHaveTextContent('*')
-    expect(screen.getByText('(Opcional)')).toBeInTheDocument()
+    expect(screen.getByText('Opcional')).toBeInTheDocument()
   })
 
   it('horizontal (C35)', () => {
@@ -396,11 +393,7 @@ describe('RadioGroup', () => {
     )
     const [medium, large] = optionsOf()
 
-    expect(optionsBoxOf()).toHaveClass(
-      'gap-y-0',
-      'panel:not-in-data-[viewport=mobile]:gap-y-3',
-      'in-data-[viewport=desktop]:gap-y-3'
-    )
+    expect(optionsBoxOf()).toHaveClass('gap-y-3')
     expect(rowOf(medium)).toHaveClass('min-h-11', 'py-2.5')
     expect(rowOf(large)).toHaveClass('min-h-13', 'py-1.5')
     expect(rowOf(large)).not.toHaveClass('py-2.5')
@@ -418,14 +411,83 @@ describe('RadioGroup', () => {
   })
 })
 
+describe('RadioGroup (figma-audit-molecules)', () => {
+  it('M050 vertical default options sit 12px apart in every mode', () => {
+    const { rerender } = render(<Visitors />)
+
+    expect(optionsBoxOf()).toHaveClass('flex-col', 'gap-y-3')
+    expect(optionsBoxOf()).not.toHaveClass('gap-y-0')
+    expect(optionsBoxOf()?.className).not.toMatch(/panel:|data-\[viewport/)
+
+    rerender(<Visitors orientation="horizontal" />)
+    expect(optionsBoxOf()).toHaveClass('gap-x-6')
+
+    rerender(<Visitors variant="card" />)
+    expect(optionsBoxOf()).toHaveClass('gap-2')
+  })
+
+  it('M051 a disabled group greys its legend', () => {
+    const { rerender } = render(<Visitors />)
+    const legend = () => groupOf().querySelector('legend')
+
+    expect(legend()).toHaveClass('text-primary')
+
+    rerender(<Visitors disabled />)
+    expect(legend()).toHaveClass('text-disabled')
+    expect(legend()).not.toHaveClass('text-primary')
+  })
+
+  it('M087 in error the p2 text-danger message follows the options, which turn invalid; the legend stays f2', () => {
+    render(<Visitors error="Responda para enviar o relatório." />)
+    const message = screen
+      .getByText('Responda para enviar o relatório.')
+      .closest('p')
+
+    expect(message).toHaveClass('text-size-50', 'font-normal', 'text-danger')
+    expect(optionsBoxOf()?.nextElementSibling).toBe(message)
+    expect(groupOf()).toHaveAttribute('aria-invalid', 'true')
+    optionsOf().forEach(radio => expect(radio).toHaveClass('border-red-67'))
+    expect(groupOf().querySelector('legend')).toHaveClass(
+      'text-size-75',
+      'font-medium'
+    )
+  })
+})
+
 describe('RadioGroup defaults (Figma 167:1944)', () => {
-  it('A88 options default to the small size', () => {
+  it('A88 options default to the medium size since the stage-3 re-audit', () => {
     render(
       <RadioGroup legend="Frequência">
         <Radio label="Semanal" value="semanal" />
       </RadioGroup>
     )
 
-    expect(screen.getByRole('radio', { name: 'Semanal' })).toHaveClass('size-4')
+    expect(screen.getByRole('radio', { name: 'Semanal' })).toHaveClass('size-5')
+  })
+})
+
+describe('RadioGroup (figma re-audit)', () => {
+  it('R005 without size the options are Radio medium (Figma 14175:210); a lone Radio stays small', () => {
+    const { unmount } = render(<Visitors />)
+
+    optionsOf().forEach(radio => {
+      expect(radio).toHaveClass('size-5')
+      expect(radio).not.toHaveClass('size-4')
+    })
+    expect(screen.getByText('Voltou')).toHaveClass('text-size-75')
+    unmount()
+
+    render(<Radio label="Avulso" value="avulso" />)
+    expect(screen.getByRole('radio', { name: 'Avulso' })).toHaveClass('size-4')
+  })
+
+  it('R006 optional shows "Opcional" without parentheses, text-secondary, as the Label atom', () => {
+    render(<Visitors optional />)
+    const note = screen.getByText('Opcional')
+
+    expect(note).toHaveTextContent(/^Opcional$/)
+    expect(screen.queryByText('(Opcional)')).not.toBeInTheDocument()
+    expect(groupOf().querySelector('legend')).toContainElement(note)
+    expect(note).toHaveClass('text-secondary', 'font-normal', 'text-size-50')
   })
 })

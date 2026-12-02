@@ -14,7 +14,7 @@ import {
   RadioGroupContextValue,
   RadioSize
 } from '@church/ui/atoms/Radio'
-import { FieldHelperText } from '@church/ui/atoms/TextField/components'
+import { HelperText } from '@church/ui/atoms/HelperText'
 import { tv } from '@church/ui/lib/tailwind-variants'
 
 const radioGroup = tv({
@@ -37,6 +37,11 @@ const radioGroup = tv({
     },
     legendHidden: {
       true: { legend: 'sr-only' }
+    },
+    // why: Figma greys the whole disabled group, legend included.
+    disabled: {
+      true: { legend: 'text-disabled' },
+      false: {}
     }
   },
   compoundVariants: [
@@ -68,9 +73,11 @@ export type RadioGroupProps = Omit<
   legendHidden?: boolean
   helperText?: ReactNode
   error?: ReactNode
-  /** invariant: required by default, like the TextField: `true` drops the
-   * asterisk and `aria-required` and shows "(Opcional)". */
+  /** invariant: the group is required unless `optional`, as in TextField:
+   * `true` drops the "*" and `aria-required` and shows "Opcional". */
   optional?: boolean
+  /** why: Figma `mol_core_radio_group` (14175:210) uses Radio Size=Medium,
+   * 44px rows; a lone `Radio` keeps its own `small` default. */
   size?: RadioSize
   variant?: 'default' | 'card'
   disabled?: boolean
@@ -91,7 +98,7 @@ export const RadioGroup = ({
   onChange,
   optional = false,
   orientation = 'vertical',
-  size = 'small',
+  size = 'medium',
   value,
   variant = 'default',
   ...props
@@ -107,7 +114,7 @@ export const RadioGroup = ({
   const hasLegend = legend != null && legend !== false
   const hasHelper = helperText != null && helperText !== false
   const hasError = error != null && error !== false && error !== ''
-  const slots = radioGroup({ legendHidden, orientation, variant })
+  const slots = radioGroup({ disabled, legendHidden, orientation, variant })
   const describedBy =
     [hasHelper ? helperId : undefined, hasError ? errorId : undefined]
       .filter(Boolean)
@@ -158,13 +165,13 @@ export const RadioGroup = ({
               {' *'}
             </span>
           )}
-          {optional && <span className={slots.optional()}>(Opcional)</span>}
+          {optional && <span className={slots.optional()}>Opcional</span>}
         </legend>
       )}
       {hasHelper && (
-        <FieldHelperText className={slots.helper()} id={helperId}>
+        <HelperText className={slots.helper()} id={helperId}>
           {helperText}
-        </FieldHelperText>
+        </HelperText>
       )}
       <div className={slots.options()}>
         <RadioGroupContext.Provider value={context}>
@@ -172,9 +179,9 @@ export const RadioGroup = ({
         </RadioGroupContext.Provider>
       </div>
       {hasError && (
-        <FieldHelperText id={errorId} state="error">
+        <HelperText id={errorId} state="error">
           {error}
-        </FieldHelperText>
+        </HelperText>
       )}
     </fieldset>
   )

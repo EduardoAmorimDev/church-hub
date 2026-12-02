@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Badge } from '@church/ui/atoms/Badge'
 import { Button } from '@church/ui/atoms/Button'
 import { Icon } from '@church/ui/atoms/Icon'
-import { SearchField } from '@church/ui/atoms/SearchField'
+import { SearchField } from '@church/ui/molecules/SearchField'
 import { EmptyState } from '@church/ui/molecules/EmptyState'
 import { Paginator } from '@church/ui/molecules/Paginator'
 import { StatCard } from '@church/ui/molecules/StatCard'
@@ -108,6 +108,9 @@ export function PeoplePage() {
     active: null,
     inactive: null
   })
+  // invariant: the cards pulse until the first answer, success or failure
+  // (Figma StatCard Skeleton); a reload keeps the last totals on screen.
+  const [statsLoading, setStatsLoading] = useState(true)
   const [members, setMembers] = useState<MembersResponse | null>(null)
   const [loadingTable, setLoadingTable] = useState(true)
   const [page, setPage] = useState(1)
@@ -132,6 +135,7 @@ export function PeoplePage() {
       })
       // why: the HTTP layer already toasted the failure; the cards keep '—'.
       .catch(() => {})
+      .finally(() => setStatsLoading(false))
   }, [version])
 
   useEffect(() => {
@@ -172,9 +176,21 @@ export function PeoplePage() {
     <PageBody
       stats={
         <>
-          <StatCard label="Total de membros" value={stats.total ?? '—'} />
-          <StatCard label="Ativos" value={stats.active ?? '—'} />
-          <StatCard label="Inativos" value={stats.inactive ?? '—'} />
+          <StatCard
+            label="Total de membros"
+            loading={statsLoading}
+            value={stats.total ?? '—'}
+          />
+          <StatCard
+            label="Ativos"
+            loading={statsLoading}
+            value={stats.active ?? '—'}
+          />
+          <StatCard
+            label="Inativos"
+            loading={statsLoading}
+            value={stats.inactive ?? '—'}
+          />
         </>
       }
     >

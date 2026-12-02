@@ -57,10 +57,14 @@ export default {
   title: 'organisms/Select',
   component: Select,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13616-7561&m=dev'
+    },
     docs: {
       description: {
         component:
-          'The Lamb DS `Select`: a single choice among 6 or more options, with optional search that ignores accents. A field of the TextField family (`label`, `helperText`, `state`, `optional`, `size`, react-hook-form `control`/`name`/`rules`). It opens as a popover in Painel and as a BottomSheet in App, decided when it opens; the closed field never depends on the window width. It has no Figma node: the Lamb artifact created it.'
+          'The Lamb DS `Select`: a single choice among 6 or more options, with optional search that ignores accents. A field of the TextField family (`label`, `helperText`, `state`, `optional`, `size`, react-hook-form `control`/`name`/`rules`). It opens as a popover in Painel and as a BottomSheet in App, decided when it opens; the closed field never depends on the window width. Figma `mol_core_select` (`13616:7561`), an organism here because it opens `organisms/BottomSheet` in App.'
       }
     }
   },
@@ -130,3 +134,5 @@ export const ReactHookForm: StoryObj<SelectProps> = {
   render: FormRender,
   args: { helperText: undefined }
 }
+
+export const Loading: StoryObj<SelectProps> = { args: { loading: true } }

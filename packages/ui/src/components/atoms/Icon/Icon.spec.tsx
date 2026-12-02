@@ -79,6 +79,7 @@ describe('Icon', () => {
 
   it.each([
     ['people_alt', 'group'],
+    ['delete_outline', 'delete'],
     ['remove_red_eye', 'visibility'],
     ['warning_amber', 'warning'],
     ['insert_chart_outlined', 'bar_chart'],

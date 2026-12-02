@@ -1,7 +1,7 @@
-import { formatBR, fromISO, toISO } from '@church/ui/molecules/DatePicker'
-import type { ISODate } from '@church/ui/molecules/DatePicker'
+import { formatBR, fromISO, toISO } from '@church/ui/organisms/DatePicker'
+import type { ISODate } from '@church/ui/organisms/DatePicker'
 
-export const FORMAT_HINT = 'Formato dd/mm/aaaa.'
+export const FORMAT_HINT = 'Use dia, mês e ano.'
 export const INCOMPLETE_DATE = 'Data incompleta. Use dd/mm/aaaa.'
 export const NONEXISTENT_DATE = 'Essa data não existe. Confira dia e mês.'
 

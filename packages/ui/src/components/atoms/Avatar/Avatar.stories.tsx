@@ -2,7 +2,7 @@ import { Meta, StoryObj } from '@storybook/nextjs'
 import { Icon } from '../Icon'
 import { Avatar, AvatarProps } from './Avatar'
 
-const sizes = ['xSmall', 'small', 'medium', 'large', 'xLarge']
+const sizes = ['xSmall', 'small', 'medium', 'large', 'largePlus', 'xLarge']
 
 export default {
   title: 'atoms/Avatar',

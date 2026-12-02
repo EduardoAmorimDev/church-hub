@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
 import { Button } from '@church/ui/atoms/Button'
-import { TextField } from '@church/ui/atoms/TextField'
+import { TextField } from '@church/ui/molecules/TextField'
 import { Dialog } from './Dialog'
 import { DialogProps } from './Dialog.types'
 

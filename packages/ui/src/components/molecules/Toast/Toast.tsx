@@ -5,30 +5,43 @@ import {
   Id,
   ToastContainer as ToastfyContainer,
   ToastContentProps,
+  ToastOptions,
   toast as toastify,
   UpdateOptions
 } from 'react-toastify'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { Icon } from '@church/ui/atoms/Icon'
 import { Typography } from '@church/ui/atoms/Typography'
-import { TOAST_BOX_CLASSES, TOAST_TYPE_CLASSES } from './data'
+import { feedbackButton } from '@church/ui/utils'
+import {
+  TOAST_AUTO_CLOSE,
+  TOAST_BOX_CLASSES,
+  TOAST_ICON,
+  TOAST_LIMIT,
+  ToastVariant
+} from './data'
+
+export type ToastAction = { label: string; onClick: () => void }
 
 export type ToastProps = {
   id?: string
   title: string
-  action?: ReactNode
+  // invariant: one Secondary feedback button (Figma, criterion 73).
+  action?: ToastAction
   description?: ReactNode
   toastProps?: Pick<ToastContentProps, 'closeToast'> & { toastId?: Id }
-  variant?: 'error' | 'info' | 'success' | 'warning'
+  variant?: ToastVariant
 }
 
 export const Toast = ({
   action,
   description,
   title,
-  toastProps
+  toastProps,
+  variant = 'info'
 }: ToastProps) => {
   const toastId = toastProps?.toastId
+  const icon = TOAST_ICON[variant]
 
   // why: react-toastify pauses on hover only; Lamb also pauses while focus is
   // inside the toast, so a keyboard user can reach its action in time.
@@ -44,66 +57,91 @@ export const Toast = ({
 
   return (
     <div
-      className="flex w-full flex-col items-start gap-2"
+      className="flex w-full items-start gap-3"
       onBlur={play}
       onFocus={pause}
     >
-      <div className="flex w-full items-start gap-2">
-        <Typography
-          as="p"
-          variant="h5"
-          className="m-0 flex-1 leading-5 text-current"
-        >
-          {title}
-        </Typography>
-        <button
-          aria-label="Fechar notificação"
-          className={[
-            '-mt-1.5 -mr-1.5 inline-flex size-8 shrink-0 items-center justify-center',
-            'hover:bg-hover rounded-lg text-current transition-colors',
-            'focus-visible:outline-current'
-          ].join(' ')}
-          onClick={() => toastProps?.closeToast()}
-          type="button"
-        >
-          <Icon className="text-current" name="close" size="medium" />
-        </button>
-      </div>
-      {description != null && description !== '' && (
-        <Typography variant="p3" className="m-0 text-current">
-          {description}
-        </Typography>
+      {icon && (
+        <Icon
+          className={twMerge('shrink-0', icon.className)}
+          name={icon.name}
+          size="medium"
+        />
       )}
-      {action}
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-2">
+        <div className="flex w-full items-start gap-2">
+          <Typography as="p" className="text-primary m-0 flex-1" variant="h5">
+            {title}
+          </Typography>
+          <button
+            aria-label="Fechar notificação"
+            className={[
+              '-mt-2 -mr-2 inline-flex size-8.5 shrink-0 items-center justify-center p-2',
+              'text-secondary hover:bg-hover rounded-lg transition-colors'
+            ].join(' ')}
+            onClick={() => toastProps?.closeToast()}
+            type="button"
+          >
+            <Icon
+              className="text-icon-18! text-current"
+              name="close"
+              size="medium"
+            />
+          </button>
+        </div>
+        {description != null && description !== '' && (
+          <Typography className="text-secondary m-0" variant="p3">
+            {description}
+          </Typography>
+        )}
+        {action && (
+          <button
+            className={feedbackButton({ variant: 'secondary' })}
+            onClick={action.onClick}
+            type="button"
+          >
+            {action.label}
+          </button>
+        )}
+      </div>
     </div>
   )
 }
 
-type ToastParams = Omit<ToastProps, 'variant'>
+type ToastParams = Omit<ToastProps, 'toastProps' | 'variant'>
+
+const optionsOf = (
+  { action, id }: ToastParams,
+  role: 'alert' | 'status'
+): ToastOptions => ({
+  autoClose: action ? TOAST_AUTO_CLOSE.withAction : TOAST_AUTO_CLOSE.plain,
+  role,
+  toastId: id
+})
 
 // invariant: only an error interrupts the screen reader (`alert`); the other
 // variants are announced politely (`status`).
 export const toast = {
-  info: ({ id: toastId, ...props }: ToastParams) =>
-    toastify.info(<Toast variant="info" {...props} />, {
-      role: 'status',
-      toastId
-    }),
-  success: ({ id: toastId, ...props }: ToastParams) =>
-    toastify.success(<Toast variant="success" {...props} />, {
-      role: 'status',
-      toastId
-    }),
-  warning: ({ id: toastId, ...props }: ToastParams) =>
-    toastify.warn(<Toast variant="warning" {...props} />, {
-      role: 'status',
-      toastId
-    }),
-  error: ({ id: toastId, ...props }: ToastParams) =>
-    toastify.error(<Toast variant="error" {...props} />, {
-      role: 'alert',
-      toastId
-    }),
+  info: ({ id, ...props }: ToastParams) =>
+    toastify.info(
+      <Toast variant="info" {...props} />,
+      optionsOf({ id, ...props }, 'status')
+    ),
+  success: ({ id, ...props }: ToastParams) =>
+    toastify.success(
+      <Toast variant="success" {...props} />,
+      optionsOf({ id, ...props }, 'status')
+    ),
+  warning: ({ id, ...props }: ToastParams) =>
+    toastify.warn(
+      <Toast variant="warning" {...props} />,
+      optionsOf({ id, ...props }, 'status')
+    ),
+  error: ({ id, ...props }: ToastParams) =>
+    toastify.error(
+      <Toast variant="error" {...props} />,
+      optionsOf({ id, ...props }, 'alert')
+    ),
 
   dismiss: (toastId?: string) => toastify.dismiss(toastId),
   isActive: (toastId: string) => toastify.isActive(toastId),
@@ -116,20 +154,17 @@ export const toast = {
 export const ToastContainer = () => (
   <ToastfyContainer
     aria-label="Notificações"
-    autoClose={6000}
+    autoClose={TOAST_AUTO_CLOSE.plain}
     className="right-6! bottom-6! z-60! gap-2"
     closeButton={false}
     closeOnClick={false}
     hideProgressBar
     icon={false}
+    limit={TOAST_LIMIT}
     pauseOnHover
     position="bottom-right"
     toastClassName={context =>
-      twMerge(
-        context?.defaultClassName,
-        TOAST_BOX_CLASSES,
-        TOAST_TYPE_CLASSES[context?.type ?? 'default']
-      )
+      twMerge(context?.defaultClassName, TOAST_BOX_CLASSES)
     }
   />
 )

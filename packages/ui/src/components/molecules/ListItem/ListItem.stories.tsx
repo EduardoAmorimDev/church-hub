@@ -10,10 +10,14 @@ export default {
   title: 'molecules/ListItem',
   component: ListItem,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14171-206&m=dev'
+    },
     docs: {
       description: {
         component:
-          'The Lamb DS `ListItem`: a list row with leading, title, subtitle and trailing. With `href` or `onClick` the whole row is the link or button; `action` sits beside it. Created in Lamb, no Figma node.'
+          'The Lamb DS `ListItem`: a list row with leading, title, subtitle and trailing. With `href` or `onClick` the whole row is the link or button; `action` sits beside it. Figma `mol_core_list_item` (`14171:206`).'
       }
     }
   },
@@ -107,4 +111,8 @@ export const CheckboxRow: StoryObj<ListItemProps> = {
     subtitle: 'Grupo Exemplo',
     title: 'Pessoa Fictícia'
   }
+}
+
+export const Loading: StoryObj<ListItemProps> = {
+  args: { loading: true, subtitle: 'Subtítulo de exemplo' }
 }

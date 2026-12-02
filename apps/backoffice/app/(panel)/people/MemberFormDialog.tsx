@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { TextField } from '@church/ui/atoms/TextField'
+import { TextField } from '@church/ui/molecules/TextField'
 import { toast } from '@church/ui/molecules/Toast'
 import { DateField } from '@church/ui/organisms/DateField'
 import { Dialog } from '@church/ui/organisms/Dialog'
@@ -177,6 +177,7 @@ export function MemberFormDialog({ target, onClose, onSaved }: Props) {
             name="genero"
             options={GENDERS}
             placeholder="Selecione"
+            size="medium"
           />
           <TextField
             control={control}

@@ -1,8 +1,8 @@
-import type { toast as toastFn } from 'react-toastify'
+import type { toast as toastFn } from '@church/ui/molecules/Toast'
 import type { navigate as navigateFn } from '~/lib/navigate'
 
-jest.mock('react-toastify', () => ({
-  ...jest.requireActual('react-toastify'),
+jest.mock('@church/ui/molecules/Toast', () => ({
+  ...jest.requireActual('@church/ui/molecules/Toast'),
   toast: { error: jest.fn() }
 }))
 
@@ -25,7 +25,7 @@ async function load(): Promise<{
   let loaded: Awaited<ReturnType<typeof load>> | undefined
   await jest.isolateModulesAsync(async () => {
     const http = await import('./http')
-    const { toast } = await import('react-toastify')
+    const { toast } = await import('@church/ui/molecules/Toast')
     const { navigate } = await import('~/lib/navigate')
     loaded = {
       http,
@@ -126,14 +126,14 @@ describe('apiFetch — C32: error statuses toast and reject', () => {
       'A senha é fraca.'
     ],
     [400, {}, GENERIC]
-  ])('%i → %s', async (status, body, expected) => {
+  ])('M042 %i → the DS toast with %s', async (status, body, expected) => {
     const { http, toast } = await load()
     respondWith(jsonResponse(body, status))
 
     await expect(http.apiFetch('/api/members')).rejects.toThrow(
       `HTTP ${status}`
     )
-    expect(toast.error).toHaveBeenCalledWith(expected, { toastId: expected })
+    expect(toast.error).toHaveBeenCalledWith({ id: expected, title: expected })
   })
 
   it('network failure → generic toast and rejection', async () => {
@@ -143,7 +143,7 @@ describe('apiFetch — C32: error statuses toast and reject', () => {
     await expect(http.apiFetch('/api/members')).rejects.toThrow(
       'Failed to fetch'
     )
-    expect(toast.error).toHaveBeenCalledWith(GENERIC, { toastId: GENERIC })
+    expect(toast.error).toHaveBeenCalledWith({ id: GENERIC, title: GENERIC })
   })
 
   it('apiFetchRaw applies the same handling to a non-JSON error body', async () => {
@@ -153,7 +153,7 @@ describe('apiFetch — C32: error statuses toast and reject', () => {
     await expect(http.apiFetchRaw('/api/members/export')).rejects.toThrow(
       'HTTP 500'
     )
-    expect(toast.error).toHaveBeenCalledWith(GENERIC, { toastId: GENERIC })
+    expect(toast.error).toHaveBeenCalledWith({ id: GENERIC, title: GENERIC })
   })
 })
 
@@ -176,7 +176,7 @@ describe('apiFetch — C33: 204 → null', () => {
 })
 
 describe('apiFetch — C34: identical failures share one toast id', () => {
-  it('uses the message as toastId for concurrent 500s', async () => {
+  it('M042 uses the message as the DS toast id for concurrent 500s', async () => {
     const { http, toast } = await load()
     respondWith(jsonResponse({}, 500), jsonResponse({}, 500))
 
@@ -186,8 +186,8 @@ describe('apiFetch — C34: identical failures share one toast id', () => {
     ])
 
     expect(toast.error).toHaveBeenCalledTimes(2)
-    for (const [, options] of toast.error.mock.calls) {
-      expect(options).toEqual({ toastId: GENERIC })
+    for (const [params] of toast.error.mock.calls) {
+      expect(params).toEqual({ id: GENERIC, title: GENERIC })
     }
   })
 })

@@ -199,8 +199,10 @@ describe('List', () => {
     const emptyRoot = title.parentElement?.parentElement
 
     expect(screen.getByText('Volte na segunda.')).toBeInTheDocument()
-    expect(emptyRoot).toHaveClass('gap-3', 'px-4', 'py-6')
-    expect(emptyRoot?.querySelector('.size-14')).not.toBeNull()
+    // why: the List asks for `inline`, which Figma (47:350) now draws as a
+    // dashed row (criterion 44 of figma-audit-molecules).
+    expect(emptyRoot).toHaveClass('flex-row', 'border-dashed', 'p-4')
+    expect(emptyRoot?.querySelector('.size-10')).not.toBeNull()
     expect(emptyRoot).not.toHaveClass('min-h-90')
     expect(screen.queryByRole('list')).not.toBeInTheDocument()
     fromProps.unmount()

@@ -40,19 +40,22 @@ const pageWindow = (currentPage: number, totalPages: number) => {
 
 const formatCount = new Intl.NumberFormat('pt-BR').format
 
+// invariant: Figma writes the range with an en dash ("1–10 de 300 itens");
+// the compact count drops the noun ("1–10 de 108").
 const formatRange = (
   currentPage: number,
   pageSize: number,
-  totalItems: number
+  totalItems: number,
+  withNoun = true
 ) => {
-  if (totalItems === 0) return '0-0 de 0 itens'
-  if (currentPage === 0) return '0 itens'
+  const noun = withNoun ? (totalItems === 1 ? ' item' : ' itens') : ''
+  if (totalItems === 0) return `0–0 de 0${withNoun ? ' itens' : ''}`
+  if (currentPage === 0) return `0${withNoun ? ' itens' : ''}`
 
   const start = (currentPage - 1) * pageSize + 1
   const end = Math.min(currentPage * pageSize, totalItems)
-  const noun = totalItems === 1 ? 'item' : 'itens'
 
-  return `${formatCount(start)}-${formatCount(end)} de ${formatCount(totalItems)} ${noun}`
+  return `${formatCount(start)}–${formatCount(end)} de ${formatCount(totalItems)}${noun}`
 }
 
 const sizeOptions = (options: ReadonlyArray<number>, pageSize: number) =>
@@ -68,7 +71,8 @@ export const Paginator = ({
   page,
   pageSize,
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
-  totalItems
+  totalItems,
+  variant = 'full'
 }: PaginatorProps) => {
   const slots = paginator()
   const items = Number.isFinite(totalItems)
@@ -101,21 +105,50 @@ export const Paginator = ({
     name: string,
     icon: 'first_page' | 'chevron_left' | 'chevron_right' | 'last_page',
     target: number,
-    disabled: boolean
+    disabled: boolean,
+    size: 'small' | 'medium' = 'small'
   ) => (
     <IconButton
       aria-label={name}
-      className={slots.navButton()}
       color="neutral"
       disabled={disabled}
       onClick={() => goTo(target)}
-      size="small"
+      size={size}
       type="button"
       variant="ghost"
     >
-      <Icon className={slots.navIcon()} disabled={disabled} name={icon} />
+      <Icon disabled={disabled} name={icon} />
     </IconButton>
   )
+
+  if (variant === 'compact')
+    return (
+      <nav aria-label={label} className={twMerge(slots.root(), className)}>
+        <Typography
+          aria-live="polite"
+          className={slots.supportingText()}
+          variant="p2l"
+        >
+          {formatRange(currentPage, pageSize, items, false)}
+        </Typography>
+        <div className={slots.arrows()}>
+          {navButton(
+            'Página anterior',
+            'chevron_left',
+            currentPage - 1,
+            atStart,
+            'medium'
+          )}
+          {navButton(
+            'Próxima página',
+            'chevron_right',
+            currentPage + 1,
+            atEnd,
+            'medium'
+          )}
+        </div>
+      </nav>
+    )
 
   return (
     <nav aria-label={label} className={twMerge(slots.root(), className)}>
@@ -128,14 +161,14 @@ export const Paginator = ({
         <Typography
           aria-live="polite"
           className={slots.supportingText()}
-          variant="p3"
+          variant="p2l"
         >
           {formatRange(currentPage, pageSize, items)}
         </Typography>
       </div>
       <div className={slots.end()}>
         <div className={slots.controls()}>
-          <div className={slots.cluster()}>
+          <div className={slots.arrows()}>
             {navButton('Primeira página', 'first_page', 1, atStart)}
             {navButton(
               'Página anterior',
@@ -166,7 +199,7 @@ export const Paginator = ({
               })}
             </div>
           )}
-          <div className={slots.cluster()}>
+          <div className={slots.arrows()}>
             {navButton(
               'Próxima página',
               'chevron_right',

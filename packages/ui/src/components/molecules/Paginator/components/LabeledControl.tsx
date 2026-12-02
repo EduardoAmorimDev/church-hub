@@ -17,7 +17,7 @@ export const LabeledControl = ({ children, label }: LabeledControlProps) => {
         as="label"
         className={slots.supportingText()}
         htmlFor={id}
-        variant="p3"
+        variant="p2l"
       >
         {label}
       </Typography>

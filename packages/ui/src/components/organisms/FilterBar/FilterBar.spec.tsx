@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { resolveIconName } from '@church/ui/atoms/Icon'
-import { SearchField } from '@church/ui/atoms/SearchField'
+import { SearchField } from '@church/ui/molecules/SearchField'
 import { APP_MEDIA_QUERY } from '@church/ui/utils'
 import { ActiveFilter, FilterBar, FilterBarProps } from '.'
 

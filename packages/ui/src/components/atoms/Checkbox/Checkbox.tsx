@@ -12,7 +12,7 @@ import {
   useState
 } from 'react'
 import { Icon } from '../Icon'
-import { HelperText } from '../TextField/components'
+import { HelperText } from '@church/ui/atoms/HelperText'
 import { TYPOGRAPHY_VARIANTS } from '../Typography/data'
 import { mergeRefs } from '@church/ui/utils'
 import { twMerge } from '@church/ui/lib/tailwind-merge'

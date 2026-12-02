@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
 import { useForm } from 'react-hook-form'
 import { Button } from '@church/ui/atoms/Button'
-import type { ISODate } from '@church/ui/molecules/DatePicker'
+import type { ISODate } from '@church/ui/organisms/DatePicker'
 import { DateField } from './DateField'
 import { DateFieldProps } from './DateField.types'
 
@@ -37,10 +37,14 @@ export default {
   title: 'organisms/DateField',
   component: DateField,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=47-339&m=dev'
+    },
     docs: {
       description: {
         component:
-          'The Lamb DS `DateField`: a single date typed with the `dd/mm/aaaa` mask, validated on blur or at 10 characters, with an optional calendar (the DatePicker) in a popover in Painel or a BottomSheet in App, decided when it opens. A field of the TextField family; the value is an `ISODate` or `null`. It has no Figma node: the Lamb artifact created it.'
+          'The Lamb DS `DateField`: a single date typed with the `dd/mm/aaaa` mask, validated on blur or at 10 characters, with an optional calendar (the DatePicker) in a popover in Painel or a BottomSheet in App, decided when it opens. A field of the TextField family; the value is an `ISODate` or `null`. The "Data" use case of the Figma TextField page (`47:339`).'
       }
     }
   },
@@ -111,3 +115,5 @@ export const ReactHookForm: StoryObj<DateFieldProps> = {
   render: FormRender,
   args: { helperText: undefined }
 }
+
+export const Loading: StoryObj<DateFieldProps> = { args: { loading: true } }

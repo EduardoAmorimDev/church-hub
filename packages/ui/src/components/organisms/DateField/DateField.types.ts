@@ -3,7 +3,7 @@ import { Control, FieldValues, RegisterOptions } from 'react-hook-form'
 import type {
   DatePickerShortcut,
   ISODate
-} from '@church/ui/molecules/DatePicker'
+} from '@church/ui/organisms/DatePicker'
 
 export type DateFieldProps<TFieldValues extends FieldValues = FieldValues> =
   Omit<
@@ -37,10 +37,12 @@ export type DateFieldProps<TFieldValues extends FieldValues = FieldValues> =
      * calendar opens, never in render (lamb-fields-lists Decided 1). */
     presentation?: 'auto' | 'popover' | 'sheet'
     label?: string
+    // invariant: Figma State=Skeleton: label and help stay, the box pulses
+    // at its own height and radius, with nothing focusable.
+    loading?: boolean
     helperText?: ReactNode
     state?: 'default' | 'error' | 'success'
-    /** invariant: `false` (default) marks the field required with `*`;
-     * `true` shows "(Opcional)". */
+    // invariant: false (default) = required "*"; true = "Opcional".
     optional?: boolean
     size?: 'small' | 'medium' | 'large'
     control?: Control<TFieldValues>

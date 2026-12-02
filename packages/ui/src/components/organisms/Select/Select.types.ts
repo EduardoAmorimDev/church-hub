@@ -32,10 +32,12 @@ export type SelectProps<TFieldValues extends FieldValues = FieldValues> = {
   id?: string
   className?: string
   label?: string
+  // invariant: Figma State=Skeleton: label and help stay, the box pulses at
+  // its own height and radius, with nothing focusable.
+  loading?: boolean
   helperText?: ReactNode
   state?: 'default' | 'error' | 'success'
-  /** invariant: `false` (default) marks the field required with `*`;
-   * `true` shows "(Opcional)". */
+  // invariant: false (default) = required "*"; true = "Opcional".
   optional?: boolean
   size?: 'small' | 'medium' | 'large'
   control?: Control<TFieldValues>

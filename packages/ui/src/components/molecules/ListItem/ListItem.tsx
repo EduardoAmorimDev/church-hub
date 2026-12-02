@@ -1,15 +1,17 @@
 import { ComponentProps, MouseEventHandler, ReactNode } from 'react'
 import { Icon } from '@church/ui/atoms/Icon'
 import { tv } from '@church/ui/lib/tailwind-variants'
+import { SKELETON_PULSE } from '@church/ui/utils'
 
-// hazard: the leading slot sizes and tints the default (outlined) Icon from
-// outside, as Lamb's `.lamb-li-leading .lamb-icon`; other glyph sets keep
-// their own size.
+// hazard: only the default (outlined) Icon is sized and tinted by the
+// leading slot (Lamb `.lamb-li-leading .lamb-icon`); other glyph sets keep theirs.
+// why: Figma `mol_core_list_item` (14171:206) has no radius, so hover,
+// pressed and selected fill the row edge to edge.
 const listItem = tv({
   slots: {
     root: 'relative flex items-stretch',
     main: [
-      'm-0 flex min-w-0 flex-1 items-center gap-3 rounded-lg border-0 px-4 py-2',
+      'm-0 flex min-w-0 flex-1 items-center gap-3 border-0 px-4 py-2',
       'bg-transparent text-left text-primary no-underline',
       'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring'
     ],
@@ -23,13 +25,20 @@ const listItem = tv({
     trailing:
       'inline-flex shrink-0 items-center gap-2 text-size-50 font-normal text-secondary',
     chevron: 'shrink-0 text-secondary',
-    action: 'inline-flex items-center pr-2'
+    action: 'inline-flex items-center pr-2',
+    skeletonMedia: ['size-6 shrink-0 rounded-full bg-hover', SKELETON_PULSE],
+    skeletonTitle: ['block w-39 rounded-lg bg-hover', SKELETON_PULSE],
+    skeletonSubtitle: ['block h-2.5 w-26 rounded-lg bg-hover', SKELETON_PULSE]
   },
   variants: {
     density: {
-      compact: { main: 'min-h-12', title: 'text-size-50 leading-5' },
-      default: { main: 'min-h-16' },
-      comfortable: { main: 'min-h-18' }
+      compact: {
+        main: 'min-h-12',
+        title: 'text-size-50 leading-5',
+        skeletonTitle: 'h-3'
+      },
+      default: { main: 'min-h-16', skeletonTitle: 'h-3.5' },
+      comfortable: { main: 'min-h-18', skeletonTitle: 'h-3.5' }
     },
     interactive: {
       true: {
@@ -44,7 +53,10 @@ const listItem = tv({
     disabled: {
       true: {
         main: 'cursor-not-allowed bg-transparent text-disabled',
-        subtitle: 'text-disabled'
+        leading: 'text-disabled',
+        subtitle: 'text-disabled',
+        trailing: 'text-disabled',
+        chevron: 'text-disabled'
       },
       false: {}
     },
@@ -60,7 +72,7 @@ const listItem = tv({
     }
   },
   defaultVariants: {
-    density: 'default',
+    density: 'compact',
     disabled: false,
     divider: true,
     interactive: false,
@@ -86,6 +98,9 @@ export type ListItemProps = Omit<ComponentProps<'li'>, 'title' | 'onClick'> & {
   divider?: boolean
   density?: 'compact' | 'default' | 'comfortable'
   chevron?: boolean
+  // invariant: Figma State=Skeleton keeps the density's height; chevron and
+  // action drop out while it pulses.
+  loading?: boolean
 }
 
 export const ListItem = ({
@@ -94,12 +109,13 @@ export const ListItem = ({
   chevron,
   children,
   className,
-  density = 'default',
+  density = 'compact',
   disabled = false,
   divider = true,
   href,
   interactive,
   leading,
+  loading = false,
   onClick,
   selected = false,
   subtitle,
@@ -108,7 +124,7 @@ export const ListItem = ({
   ...props
 }: ListItemProps) => {
   const isInteractive =
-    interactive ?? Boolean(href || onClick || as === 'label')
+    !loading && (interactive ?? Boolean(href || onClick || as === 'label'))
   const element = as ?? (isInteractive ? (href ? 'a' : 'button') : 'div')
   const showChevron = chevron ?? (isInteractive && element !== 'label')
   const slots = listItem({
@@ -144,35 +160,43 @@ export const ListItem = ({
     </>
   )
 
-  const main =
-    element === 'a' ? (
-      <a
-        {...shared}
-        aria-disabled={disabled ? 'true' : undefined}
-        href={disabled ? undefined : href}
-        onClick={disabled ? event => event.preventDefault() : onClick}
-      >
-        {body}
-      </a>
-    ) : element === 'button' ? (
-      <button {...shared} disabled={disabled} onClick={onClick} type="button">
-        {body}
-      </button>
-    ) : element === 'label' ? (
-      <label {...shared}>{body}</label>
-    ) : (
-      <div {...shared}>{body}</div>
-    )
+  const main = loading ? (
+    <div className={slots.main()}>
+      <span className={slots.skeletonMedia()} />
+      <span className={slots.content()}>
+        <span className={slots.skeletonTitle()} />
+        <span className={slots.skeletonSubtitle()} />
+      </span>
+    </div>
+  ) : element === 'a' ? (
+    <a
+      {...shared}
+      aria-disabled={disabled ? 'true' : undefined}
+      href={disabled ? undefined : href}
+      onClick={disabled ? event => event.preventDefault() : onClick}
+    >
+      {body}
+    </a>
+  ) : element === 'button' ? (
+    <button {...shared} disabled={disabled} onClick={onClick} type="button">
+      {body}
+    </button>
+  ) : element === 'label' ? (
+    <label {...shared}>{body}</label>
+  ) : (
+    <div {...shared}>{body}</div>
+  )
 
   return (
     <li
       {...props}
+      aria-busy={loading || undefined}
       className={slots.root({ className })}
       data-disabled={disabled || undefined}
       data-selected={selected || undefined}
     >
       {main}
-      {action != null && action !== false && (
+      {!loading && action != null && action !== false && (
         <span className={slots.action()}>{action}</span>
       )}
     </li>

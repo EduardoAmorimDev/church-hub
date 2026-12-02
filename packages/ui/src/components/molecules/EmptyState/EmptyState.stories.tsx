@@ -6,10 +6,14 @@ export default {
   title: 'molecules/EmptyState',
   component: EmptyState,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=47-350&m=dev'
+    },
     docs: {
       description: {
         component:
-          'The Lamb DS `EmptyState`: what a list or page shows with nothing in it, after a success, or on a load error. It has no Figma node: the Lamb artifact created it.'
+          'The Lamb DS `EmptyState`: what a list or page shows with nothing in it, after a success, or on a load error. Figma `mol_core_empty_state` (`47:350`).'
       }
     }
   },
@@ -24,7 +28,7 @@ export default {
     size: 'medium',
     status: 'neutral',
     title: 'Nenhum relatório ainda',
-    variant: 'inline'
+    variant: 'page'
   },
   argTypes: {
     status: {
@@ -40,7 +44,7 @@ export default {
     variant: {
       control: 'select',
       options: ['page', 'inline', 'compact'],
-      table: { defaultValue: { summary: 'inline' } }
+      table: { defaultValue: { summary: 'page' } }
     },
     headingLevel: { control: 'select', options: [2, 3, 4, 5, 6] },
     iconName: { control: 'text' },
@@ -72,7 +76,13 @@ export const LoadError: StoryObj<EmptyStateProps> = {
   }
 }
 
-export const Page: StoryObj<EmptyStateProps> = { args: { variant: 'page' } }
+export const Inline: StoryObj<EmptyStateProps> = {
+  args: { variant: 'inline' }
+}
+
+export const InlineSmall: StoryObj<EmptyStateProps> = {
+  args: { size: 'small', variant: 'inline' }
+}
 
 export const Small: StoryObj<EmptyStateProps> = { args: { size: 'small' } }
 

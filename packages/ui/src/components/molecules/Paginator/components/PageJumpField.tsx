@@ -1,7 +1,7 @@
 'use client'
 
 import { KeyboardEvent, useState } from 'react'
-import { Field } from '@church/ui/atoms/Field'
+import { Field } from '@church/ui/molecules/Field'
 import { paginator } from '../Paginator.styles'
 import { LabeledControl } from './LabeledControl'
 

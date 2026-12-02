@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fireEvent, render, screen } from '@testing-library/react'
+import { SKELETON_PULSE } from '@church/ui/utils'
 import { Icon } from '../Icon'
 import { Avatar } from './Avatar'
 import story from './Avatar.stories'
@@ -84,6 +85,21 @@ describe('Avatar', () => {
     expect(screen.getByRole('img')).toHaveTextContent(
       new RegExp(`^${expected}$`)
     )
+  })
+
+  it('M160 largePlus is the 64px Upload avatar with h3 initials', () => {
+    render(<Avatar alt="Pessoa Fictícia" size="largePlus" src="" />)
+    const avatar = screen.getByRole('img', { name: 'Pessoa Fictícia' })
+
+    expect(avatar).toHaveClass('size-16', 'text-size-200', 'font-semibold')
+    expect(avatar).not.toHaveClass('size-14')
+  })
+
+  it('M160 initials replace the ones derived from alt, which stays the name', () => {
+    render(<Avatar alt="Foto do perfil" initials="PE" src="" />)
+    const avatar = screen.getByRole('img', { name: 'Foto do perfil' })
+
+    expect(avatar).toHaveTextContent(/^PE$/)
   })
 
   it('falls back to initials on error', () => {
@@ -206,9 +222,21 @@ describe('Avatar', () => {
     )
     const avatar = screen.getByRole('img')
 
-    expect(avatar).toHaveClass('bg-hover', 'animate-skeleton-pulse')
+    expect(avatar).toHaveClass('bg-hover', 'motion-safe:animate-skeleton-pulse')
     expect(avatar).toHaveAttribute('aria-busy', 'true')
     expect(avatar).toBeEmptyDOMElement()
+  })
+
+  // invariant: pending item A of the molecules audit (criterion 68) - the
+  // Avatar skeleton shares `SKELETON_PULSE`, so it stays still under
+  // `prefers-reduced-motion: reduce`.
+  it('L4A the loading pulse runs only under motion-safe', () => {
+    render(<Avatar alt="Pessoa Fictícia" loading src="" />)
+    const avatar = screen.getByRole('img')
+
+    expect(avatar).toHaveClass(SKELETON_PULSE)
+    expect(avatar).toHaveClass('motion-safe:animate-skeleton-pulse')
+    expect(avatar).not.toHaveClass('animate-skeleton-pulse')
   })
 
   // invariant: criterion 99 - with no `size` the Avatar is Figma's Default,

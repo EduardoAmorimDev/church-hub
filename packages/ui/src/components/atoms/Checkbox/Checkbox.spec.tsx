@@ -183,11 +183,12 @@ describe('Checkbox', () => {
       )
     })
 
-    it('helper text is red-67 for error and green-67 for success, but label stays text-primary regardless of state', () => {
+    it('M018 helper text is text-danger for error and text-positive for success, but label stays text-primary regardless of state', () => {
       const { rerender } = render(
         <Checkbox helperText="Campo obrigatório" label="Termos" state="error" />
       )
-      expect(screen.getByText('Campo obrigatório').className).toContain(
+      expect(screen.getByText('Campo obrigatório')).toHaveClass('text-danger')
+      expect(screen.getByText('Campo obrigatório')).not.toHaveClass(
         'text-red-67'
       )
       expect(screen.getByText('Termos').className).toContain('text-primary')
@@ -195,9 +196,8 @@ describe('Checkbox', () => {
       rerender(
         <Checkbox helperText="Tudo certo" label="Termos" state="success" />
       )
-      expect(screen.getByText('Tudo certo').className).toContain(
-        'text-green-67'
-      )
+      expect(screen.getByText('Tudo certo')).toHaveClass('text-positive')
+      expect(screen.getByText('Tudo certo')).not.toHaveClass('text-green-67')
       expect(screen.getByText('Termos').className).toContain('text-primary')
     })
   })
@@ -270,7 +270,7 @@ describe('Checkbox', () => {
       expect(control.className).toContain('bg-disabled')
     })
 
-    it('dims the label to text-disabled and helper text to neutral-67 while disabled, for any state', () => {
+    it('M018 dims the label to text-disabled and keeps the helper text-secondary while disabled, for any state', () => {
       render(
         <Checkbox
           disabled
@@ -280,7 +280,8 @@ describe('Checkbox', () => {
         />
       )
       expect(screen.getByText('Aceito').className).toContain('text-disabled')
-      expect(screen.getByText('Indisponível').className).toContain(
+      expect(screen.getByText('Indisponível')).toHaveClass('text-secondary')
+      expect(screen.getByText('Indisponível')).not.toHaveClass(
         'text-neutral-67'
       )
     })

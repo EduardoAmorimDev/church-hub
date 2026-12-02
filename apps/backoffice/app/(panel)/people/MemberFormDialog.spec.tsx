@@ -298,3 +298,17 @@ describe('MemberFormDialog — C29: save failure', () => {
     ).toHaveAttribute('aria-hidden', 'true')
   })
 })
+
+describe('MemberFormDialog — figma audit molecules', () => {
+  it('M027 the Gênero Select keeps the medium height of the TextFields beside it', () => {
+    renderDialog({ kind: 'create' })
+    const genderBox = screen.getByRole('combobox', {
+      name: /Gênero/
+    }).parentElement
+    const emailBox = field('E-mail').parentElement
+
+    expect(genderBox).toHaveClass('h-12')
+    expect(genderBox).not.toHaveClass('h-14')
+    expect(emailBox).toHaveClass('h-12')
+  })
+})

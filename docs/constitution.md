@@ -1,4 +1,11 @@
 <!--
+Sync Impact Report - Version: 2.0.0 -> 2.0.1 (PATCH: wording)
+- Principle XIII: the grandfathered `Field.tsx` moved from `atoms/` to `molecules/` (Figma audit,
+  stage 3); the path is updated. No rule changed.
+- Templates/docs updated: none.
+
+Previous reports:
+
 Sync Impact Report - Version: 1.1.1 -> 2.0.0 (MAJOR: principles' fundamentals moved out)
 - Split: the stack-independent fundament of every principle now lives in the general
   constitution at `~/Documents/docs/constitution.md` (2.0.0). This file keeps only how each
@@ -17,8 +24,6 @@ Sync Impact Report - Version: 1.1.1 -> 2.0.0 (MAJOR: principles' fundamentals mo
 - Harness: the "Relationship to the Harness Toolkit" section is reduced to a pointer — the harness
   is global (`~/.tlc/harness`) and the general constitution states its precedence.
 - Templates/docs updated: `AGENTS.md`, `CLAUDE.md`.
-
-Previous reports:
 
 Sync Impact Report - Version: 1.1.0 -> 1.1.1 (PATCH: wording)
 - Principle XV: `apps/web` is the backoffice, not a separate planned app; the landing page may
@@ -163,7 +168,7 @@ No repository-specific binding: the general principle applies in full.
 
 The five lines count the `/**`, `*/` and `//` markers. Literal content such as a Portuguese UI
 label stays verbatim. Binds comments added or modified from version 1.0.0 onward (the long blocks
-in `packages/ui/src/components/atoms/Field/Field.tsx` are conforming until edited).
+in `packages/ui/src/components/molecules/Field/Field.tsx` are conforming until edited).
 
 ### XIV. No debug output in delivered code — here
 
@@ -264,4 +269,4 @@ MAY bind a principle more strictly, never relax one; a rule with no general coun
 binding; MINOR: add one; PATCH: wording). `Last Amended` changes on every amendment; `Ratified`
 stays fixed.
 
-**Version**: 2.0.0 | **Ratified**: 2026-09-25 | **Last Amended**: 2026-10-07
+**Version**: 2.0.1 | **Ratified**: 2026-09-25 | **Last Amended**: 2026-12-01

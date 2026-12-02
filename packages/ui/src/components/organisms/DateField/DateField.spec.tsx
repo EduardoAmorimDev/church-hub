@@ -2,7 +2,8 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderToString } from 'react-dom/server'
 import { useForm } from 'react-hook-form'
-import { toISO } from '@church/ui/molecules/DatePicker'
+import { resolveIconName } from '@church/ui/atoms/Icon'
+import { toISO } from '@church/ui/organisms/DatePicker'
 import { Dialog } from '@church/ui/organisms/Dialog'
 import { APP_MEDIA_QUERY, LAYER } from '@church/ui/utils'
 import { layer } from '@church/tokens'
@@ -60,8 +61,8 @@ const helperOf = () => {
   if (!helper) throw new Error('no helper text')
   return helper
 }
-// invariant: the message span, without the state icon's glyph text.
-const messageOf = () => helperOf().lastElementChild
+// invariant: the helper carries no state icon (M018), so it is the message.
+const messageOf = () => helperOf()
 const dayOf = (day: number, month: string, year = 2026) =>
   screen.getByRole('button', {
     name: new RegExp(`^[^,]+, ${day} de ${month} de ${year}(,|$)`)
@@ -172,12 +173,12 @@ describe('DateField', () => {
     expect(input).toHaveAttribute('maxlength', '10')
     expect(input).toHaveAttribute('aria-required', 'true')
     expect(screen.getByText('*')).toHaveAttribute('aria-hidden', 'true')
-    expect(input.parentElement).toHaveClass('h-12', 'border-control')
+    expect(input.parentElement).toHaveClass('h-12', 'border-emphasis')
     expect(input.parentElement).toContainElement(button)
     expect(button).toHaveAttribute('aria-haspopup', 'dialog')
     expect(button).toHaveAttribute('aria-expanded', 'false')
     expect(button).toHaveClass('size-8', '-m-1')
-    expect(button).toHaveTextContent('calendar_month')
+    expect(button).toHaveTextContent(resolveIconName('expand_more'))
 
     await user.click(button)
     expect(button).toHaveAttribute('aria-expanded', 'true')
@@ -188,12 +189,12 @@ describe('DateField', () => {
     unlabelled.unmount()
 
     const small = renderField({ size: 'small' })
-    expect(inputOf().parentElement).toHaveClass('h-8')
+    expect(inputOf().parentElement).toHaveClass('h-10')
     small.unmount()
 
     const large = renderField({ optional: true, size: 'large' })
     expect(inputOf().parentElement).toHaveClass('h-14')
-    expect(screen.getByText('(Opcional)')).toBeInTheDocument()
+    expect(screen.getByText('Opcional')).toBeInTheDocument()
     expect(inputOf()).not.toHaveAttribute('aria-required')
     large.unmount()
 
@@ -207,16 +208,16 @@ describe('DateField', () => {
 
     expect(helperOf().tagName).toBe('P')
     expect(helperOf()).toHaveTextContent(
-      'Use a data do encontro. Formato dd/mm/aaaa.'
+      'Use a data do encontro. Use dia, mês e ano.'
     )
     expect(inputOf()).toHaveAccessibleDescription(
-      'Use a data do encontro. Formato dd/mm/aaaa.'
+      'Use a data do encontro. Use dia, mês e ano.'
     )
     unmount()
 
     renderField()
-    expect(messageOf()).toHaveTextContent(/^Formato dd\/mm\/aaaa\.$/)
-    expect(inputOf()).toHaveAccessibleDescription('Formato dd/mm/aaaa.')
+    expect(messageOf()).toHaveTextContent(/^Use dia, mês e ano\.$/)
+    expect(inputOf()).toHaveAccessibleDescription('Use dia, mês e ano.')
   })
 
   it('mask (C26)', async () => {
@@ -265,7 +266,7 @@ describe('DateField', () => {
       expect(helperOf()).toHaveTextContent(message)
       expect(helperOf()).toHaveClass('text-danger')
       expect(inputOf()).toHaveAttribute('aria-invalid', 'true')
-      expect(inputOf().parentElement).toHaveClass('border-red-67')
+      expect(inputOf().parentElement).toHaveClass('border-danger-solid')
       unmount()
     }
     expect(onChange).not.toHaveBeenCalled()
@@ -284,7 +285,7 @@ describe('DateField', () => {
     await user.type(input, '2026')
     expect(onChange).toHaveBeenCalledTimes(1)
     expect(onChange).toHaveBeenCalledWith('2026-03-15')
-    expect(messageOf()).toHaveTextContent(/^Formato dd\/mm\/aaaa\.$/)
+    expect(messageOf()).toHaveTextContent(/^Use dia, mês e ano\.$/)
     expect(input).not.toHaveAttribute('aria-invalid')
     await user.tab()
     expect(onChange).toHaveBeenCalledTimes(1)
@@ -294,7 +295,7 @@ describe('DateField', () => {
     expect(helperOf()).toHaveTextContent('Essa data não existe.')
     await user.type(input, '{Backspace}')
     expect(input).toHaveValue('31/02/202')
-    expect(messageOf()).toHaveTextContent(/^Formato dd\/mm\/aaaa\.$/)
+    expect(messageOf()).toHaveTextContent(/^Use dia, mês e ano\.$/)
     expect(input).not.toHaveAttribute('aria-invalid')
     unmount()
 
@@ -618,5 +619,102 @@ describe('DateField', () => {
     await user.type(inputOf(), '1503')
     await user.tab()
     expect(messageOf()).toHaveTextContent(/^Informe a data\.$/)
+  })
+
+  it('M030 the box starts with the event icon, uses the dd/mm/aaaa mask and shows "Use dia, mês e ano."', async () => {
+    const user = userEvent.setup()
+    renderField()
+    const box = inputOf().parentElement
+    const event = within(box ?? document.body).getByText('event')
+
+    expect(box?.firstElementChild).toBe(event)
+    expect(event).toHaveAttribute('aria-hidden', 'true')
+    expect(inputOf()).toHaveAttribute('placeholder', 'dd/mm/aaaa')
+    expect(messageOf()).toHaveTextContent(/^Use dia, mês e ano\.$/)
+    expect(messageOf()).toHaveClass('text-size-50', 'text-secondary')
+
+    await user.type(inputOf(), '01022026')
+    expect(inputOf()).toHaveValue('01/02/2026')
+  })
+
+  it('M030 the DateField box follows the field family: emphasis border, danger contour and label, status glyph', async () => {
+    const user = userEvent.setup()
+    renderField({ size: 'medium' })
+    const box = inputOf().parentElement
+
+    expect(box).toHaveClass('border-emphasis', 'bg-surface')
+    expect(inputOf()).toHaveClass('placeholder:text-placeholder')
+
+    await user.type(inputOf(), '31022026')
+
+    expect(box).toHaveClass('border-danger-solid', 'ring-danger-solid')
+    expect(screen.getByText(LABEL)).toHaveClass('text-danger')
+    // why: with the calendar button as end adornment, criterion 92 groups
+    // the status glyph after it, 12px apart in `medium`.
+    const glyph = box?.lastElementChild?.lastElementChild
+    expect(box?.lastElementChild).toHaveClass('gap-3')
+    expect(glyph).toHaveTextContent('error')
+    expect(glyph).toHaveClass('text-secondary', 'text-icon-24!')
+  })
+
+  it('M030 a disabled DateField has the disabled box and a text-disabled label', () => {
+    renderField({ disabled: true })
+
+    expect(inputOf().parentElement).toHaveClass(
+      'bg-subtle',
+      'border-transparent'
+    )
+    expect(screen.getByText(LABEL)).toHaveClass('text-disabled')
+  })
+
+  it.each([
+    ['small', 'text-icon-20!'],
+    ['medium', 'text-icon-24!'],
+    ['large', 'text-icon-28!']
+  ] as const)(
+    'M013 the %s DateField draws its event icon and chevron at %s',
+    (size, iconClass) => {
+      renderField({ size })
+      const chevron = within(buttonOf()).getByText(
+        resolveIconName('expand_more')
+      )
+
+      expect(screen.getByText('event')).toHaveClass(iconClass)
+      expect(chevron).toHaveClass(iconClass)
+    }
+  )
+
+  it('M013 the DateField chevron turns while the calendar is open', async () => {
+    const user = userEvent.setup()
+    renderField()
+    const chevron = within(buttonOf()).getByText(resolveIconName('expand_more'))
+
+    expect(chevron).not.toHaveClass('rotate-180')
+    await user.click(buttonOf())
+    expect(chevron).toHaveClass('rotate-180')
+  })
+
+  it('M031 without size the DateField is medium (48px)', () => {
+    renderField()
+    const box = inputOf().parentElement
+
+    expect(box).toHaveClass('h-12', 'rounded-xl')
+    expect(box).not.toHaveClass('h-14')
+  })
+
+  it('M069 a loading DateField keeps label and help and pulses its box', () => {
+    const { container } = render(<DateField label="Nascimento" loading />)
+    const block = container.querySelector('[aria-busy="true"]')
+
+    expect(screen.getByText('Nascimento')).toBeInTheDocument()
+    expect(screen.getByText('Use dia, mês e ano.')).toBeInTheDocument()
+    expect(block).toHaveClass(
+      'h-12',
+      'rounded-xl',
+      'bg-hover',
+      'motion-safe:animate-skeleton-pulse'
+    )
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 })
