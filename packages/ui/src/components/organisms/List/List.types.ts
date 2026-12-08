@@ -4,6 +4,8 @@ import type { ListItemProps } from '@church/ui/molecules/ListItem'
 
 export type ListDensity = NonNullable<ListItemProps['density']>
 
+export type ListVariant = 'plain' | 'inset'
+
 export type ListProps = {
   /** why: ListItems, or ListSections holding ListItems. */
   children?: ReactNode
@@ -11,6 +13,8 @@ export type ListProps = {
   label?: string
   /** invariant: applied to each ListItem that sets no `density` itself. */
   density?: ListDensity
+  /** why: Figma Style; `inset` boxes the list with a border (default `plain`). */
+  variant?: ListVariant
   /** invariant: wins over `empty`. */
   loading?: boolean
   skeletonCount?: number

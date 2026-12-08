@@ -3,7 +3,9 @@
 import {
   cloneElement,
   CSSProperties,
+  Fragment,
   KeyboardEvent,
+  KeyboardEventHandler,
   MouseEvent,
   MouseEventHandler,
   ReactElement,
@@ -23,8 +25,10 @@ const menuDropdown = tv({
     menu: [
       'flex min-w-45 flex-col p-2',
       LAYER.floating,
-      'rounded-2xl border border-default bg-surface shadow-elevation-low-bottom-12'
-    ]
+      'rounded-2xl border border-default bg-surface shadow-elevation-low-bottom-24'
+    ],
+    separator: 'py-1.5',
+    separatorLine: 'block border-t border-default'
   },
   variants: {
     align: { start: {}, end: {} },
@@ -61,6 +65,7 @@ const fixedPosition = (
 
 type MenuTriggerProps = {
   onClick?: MouseEventHandler<HTMLElement>
+  onKeyDown?: KeyboardEventHandler<HTMLElement>
   'aria-controls'?: string
   'aria-expanded'?: boolean
   'aria-haspopup'?: 'menu'
@@ -82,6 +87,32 @@ export type MenuDropdownProps = {
 
 const ENABLED_ITEM = '[role="menuitem"]:not(:disabled)'
 
+type Placement = { flip: boolean; shift: number }
+
+// why: Figma Menu "Perto do fim da tela: vira para cima e desliza na
+// lateral"; the slide comes from the trigger and the menu width, so it never
+// feeds back on its own result.
+const placeMenu = (
+  trigger: DOMRect,
+  menu: DOMRect,
+  align: 'start' | 'end',
+  side: 'bottom' | 'top'
+): Placement => {
+  const left = align === 'start' ? trigger.left : trigger.right - menu.width
+  const right = left + menu.width
+  return {
+    flip:
+      side === 'bottom' &&
+      window.innerHeight - trigger.bottom - FIXED_GAP < menu.height,
+    shift:
+      right > window.innerWidth
+        ? window.innerWidth - right
+        : left < 0
+          ? -left
+          : 0
+  }
+}
+
 export const MenuDropdown = ({
   align = 'start',
   items,
@@ -92,10 +123,17 @@ export const MenuDropdown = ({
 }: MenuDropdownProps) => {
   const [open, setOpen] = useState(false)
   const [position, setPosition] = useState<CSSProperties>()
+  const [placement, setPlacement] = useState<Placement>({
+    flip: false,
+    shift: 0
+  })
+  const openedBy = useRef<'keyboard' | 'pointer'>('pointer')
   const anchorRef = useRef<HTMLSpanElement>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuId = useId()
-  const slots = menuDropdown({ align, side, strategy })
+  const shownSide = placement.flip ? 'top' : side
+  const slots = menuDropdown({ align, side: shownSide, strategy })
+  const firstDestructive = items.findIndex(item => item.color === 'destructive')
 
   const triggerOf = () =>
     anchorRef.current?.querySelector<HTMLElement>('[aria-haspopup="menu"]')
@@ -103,10 +141,15 @@ export const MenuDropdown = ({
   const focusTrigger = () => triggerOf()?.focus()
 
   useLayoutEffect(() => {
-    if (!open || strategy !== 'fixed') return
+    if (!open) return
     const place = () => {
       const rect = triggerOf()?.getBoundingClientRect()
-      if (rect) setPosition(fixedPosition(rect, align, side))
+      const menu = menuRef.current?.getBoundingClientRect()
+      if (!rect || !menu) return
+      const next = placeMenu(rect, menu, align, side)
+      setPlacement(next)
+      if (strategy === 'fixed')
+        setPosition(fixedPosition(rect, align, next.flip ? 'top' : side))
     }
     place()
     window.addEventListener('scroll', place, true)
@@ -117,11 +160,14 @@ export const MenuDropdown = ({
     }
   }, [align, open, side, strategy])
 
-  // why: with no enabled item the menu itself takes focus, so Esc still
-  // reaches its key handler (task Unresolved 4).
+  // why: Figma Menu: a pointer opens on the menu itself, the keyboard on the
+  // first enabled item; with none, the menu keeps Esc in reach.
   useEffect(() => {
     if (!open) return
-    const first = menuRef.current?.querySelector<HTMLElement>(ENABLED_ITEM)
+    const first =
+      openedBy.current === 'keyboard'
+        ? menuRef.current?.querySelector<HTMLElement>(ENABLED_ITEM)
+        : null
     ;(first ?? menuRef.current)?.focus()
 
     const closeOutside = (event: globalThis.MouseEvent) => {
@@ -152,6 +198,12 @@ export const MenuDropdown = ({
     } else if (event.key === 'ArrowUp') {
       event.preventDefault()
       step(-1)
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      enabled[0]?.focus()
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      enabled[enabled.length - 1]?.focus()
     } else if (event.key === 'Escape') {
       // why: the Esc that closes the menu must not also close the overlay
       // (Dialog, Drawer, BottomSheet) the menu sits in.
@@ -166,9 +218,21 @@ export const MenuDropdown = ({
     }
   }
 
+  // invariant: Enter and Space reach here as the button's own click, with
+  // `detail` 0; a pointer click counts its presses from 1.
   const onTriggerClick = (event: MouseEvent<HTMLElement>) => {
     trigger.props.onClick?.(event)
+    openedBy.current = event.detail === 0 ? 'keyboard' : 'pointer'
     setOpen(current => !current)
+  }
+
+  const onTriggerKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    trigger.props.onKeyDown?.(event)
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    event.preventDefault()
+    openedBy.current = 'keyboard'
+    if (open) menuRef.current?.querySelector<HTMLElement>(ENABLED_ITEM)?.focus()
+    else setOpen(true)
   }
 
   return (
@@ -177,7 +241,8 @@ export const MenuDropdown = ({
         'aria-controls': menuId,
         'aria-expanded': open,
         'aria-haspopup': 'menu',
-        onClick: onTriggerClick
+        onClick: onTriggerClick,
+        onKeyDown: onTriggerKeyDown
       })}
       {open && (
         <div
@@ -188,19 +253,30 @@ export const MenuDropdown = ({
           ref={menuRef}
           role="menu"
           // why: runtime geometry from the trigger, which no token expresses.
-          style={strategy === 'fixed' ? position : undefined}
+          style={{
+            ...(strategy === 'fixed' ? position : undefined),
+            ...(placement.shift
+              ? { transform: `translateX(${placement.shift}px)` }
+              : undefined)
+          }}
           tabIndex={-1}
         >
           {items.map((item, index) => (
-            <MenuItem
-              key={`${item.label}-${index}`}
-              {...item}
-              onSelect={() => {
-                setOpen(false)
-                focusTrigger()
-                item.onSelect?.()
-              }}
-            />
+            <Fragment key={`${item.label}-${index}`}>
+              {index > 0 && index === firstDestructive && (
+                <div className={slots.separator()} role="separator">
+                  <span className={slots.separatorLine()} />
+                </div>
+              )}
+              <MenuItem
+                {...item}
+                onSelect={() => {
+                  setOpen(false)
+                  focusTrigger()
+                  item.onSelect?.()
+                }}
+              />
+            </Fragment>
           ))}
         </div>
       )}

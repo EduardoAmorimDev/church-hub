@@ -25,9 +25,8 @@ const dialog = tv({
       'bg-surface text-primary shadow-elevation-deep-high-bottom focus-visible:outline-none'
     ],
     header: ['flex items-center gap-3 pb-2', DIALOG_HEADER_DENSITY],
-    icon: 'inline-flex size-8 shrink-0 items-center justify-center rounded-full',
+    icon: 'inline-flex size-10 shrink-0 items-center justify-center rounded-full p-2',
     title: 'm-0 min-w-0 flex-1 text-size-200 font-semibold',
-    close: '-mt-1 -mr-2 self-start',
     body: [
       'flex flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pt-2',
       DIALOG_BODY_DENSITY
@@ -42,17 +41,18 @@ const dialog = tv({
       large: { panel: 'max-w-180' }
     },
     color: {
-      neutral: { icon: 'bg-hover text-primary' },
+      neutral: { icon: 'bg-subtle text-secondary' },
       destructive: { icon: 'bg-danger-subtle text-danger' },
       positive: { icon: 'bg-positive-subtle text-positive' },
-      attention: { icon: 'bg-attention-subtle text-attention' }
+      attention: { icon: 'bg-attention-subtle text-attention' },
+      info: { icon: 'bg-accent-subtle text-accent' }
     },
     loading: {
       true: { footer: 'opacity-80' },
       false: {}
     }
   },
-  defaultVariants: { loading: false, size: 'medium' }
+  defaultVariants: { loading: false, size: 'small' }
 })
 
 export const Dialog = ({
@@ -63,12 +63,13 @@ export const Dialog = ({
   description,
   dismissible = true,
   footer,
+  iconName,
   loading = false,
   onClose,
   open,
   primaryAction,
   secondaryAction,
-  size = 'medium',
+  size = 'small',
   title
 }: DialogProps) => {
   const panelRef = useRef<HTMLDivElement>(null)
@@ -104,7 +105,7 @@ export const Dialog = ({
           data-dialog-secondary=""
           disabled={loading || secondaryAction.disabled}
           onClick={secondaryAction.onClick}
-          size="medium"
+          size="small"
           variant="ghost"
         >
           {secondaryAction.label}
@@ -116,7 +117,7 @@ export const Dialog = ({
           data-dialog-primary=""
           disabled={loading || primaryAction.disabled}
           onClick={primaryAction.onClick}
-          size="medium"
+          size="small"
           startIcon={
             loading ? (
               <Spinner aria-hidden className="text-icon-18" />
@@ -156,9 +157,9 @@ export const Dialog = ({
             <span aria-hidden="true" className={slots.icon()}>
               <Icon
                 className="text-current"
-                fill={1}
-                name={DIALOG_ICON[color]}
-                size="medium"
+                fill={0}
+                name={iconName ?? DIALOG_ICON[color]}
+                size="large"
               />
             </span>
           )}
@@ -168,12 +169,11 @@ export const Dialog = ({
           {onClose && (
             <IconButton
               aria-label={closeLabel}
-              className={slots.close()}
               color="neutral"
               disabled={loading}
               onClick={close}
               size="small"
-              variant="transparent"
+              variant="ghost"
             >
               <Icon name="close" />
             </IconButton>

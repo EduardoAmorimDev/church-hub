@@ -110,8 +110,8 @@ describe('SideMenu', () => {
     rerender(<SideMenu collapsed items={ITEMS} />)
     const symbolLogo = within(head ?? document.body).getByRole('img')
 
-    expect(head).toHaveClass('px-3')
-    expect(head).not.toHaveClass('px-4')
+    expect(head).toHaveClass('p-4')
+    expect(head).not.toHaveClass('px-3')
     expect(symbolLogo).toHaveClass('h-8')
     expect(symbolLogo.querySelector('svg')).toHaveAttribute(
       'viewBox',
@@ -139,7 +139,7 @@ describe('SideMenu', () => {
       'size-7',
       'rounded-full',
       'border',
-      'border-neutral-17',
+      'border-default',
       'bg-surface',
       'hover:bg-hover',
       'text-neutral-83',
@@ -149,7 +149,7 @@ describe('SideMenu', () => {
       'z-2'
     )
     expect(within(button).getByText('chevron_left')).toHaveClass(
-      'text-icon-20!'
+      'text-icon-18!'
     )
 
     rerender(<SideMenu collapsed items={ITEMS} />)
@@ -158,7 +158,7 @@ describe('SideMenu', () => {
     expect(expand).toBe(button)
     expect(expand).toHaveAttribute('aria-expanded', 'false')
     expect(within(expand).getByText('chevron_right')).toHaveClass(
-      'text-icon-20!'
+      'text-icon-18!'
     )
   })
 
@@ -225,7 +225,7 @@ describe('SideMenu', () => {
       'flex-1',
       'min-h-0',
       'overflow-y-auto',
-      'px-1.5',
+      'px-4',
       'py-4'
     )
 
@@ -235,7 +235,6 @@ describe('SideMenu', () => {
     })
 
     expect(collapsedNav.parentElement).toHaveClass('px-4', 'py-4')
-    expect(collapsedNav.parentElement).not.toHaveClass('px-1.5')
     expect(
       within(collapsedNav).getByRole('button', { name: 'Início' })
     ).toHaveAttribute('title', 'Início')
@@ -245,16 +244,7 @@ describe('SideMenu', () => {
     const { rerender } = render(<SideMenu items={ITEMS} />)
     const emptyFooter = getFooter()
 
-    expect(emptyFooter).toHaveClass(
-      'flex',
-      'flex-col',
-      'gap-2',
-      'border-t',
-      'border-default',
-      'pt-3',
-      'px-1.5',
-      'pb-4'
-    )
+    expect(emptyFooter).toHaveClass('flex', 'flex-col', 'gap-4', 'px-4', 'pb-4')
     expect(emptyFooter).toBeEmptyDOMElement()
 
     rerender(<SideMenu footerItems={FOOTER} items={ITEMS} />)
@@ -272,9 +262,8 @@ describe('SideMenu', () => {
 
     rerender(<SideMenu collapsed footerItems={FOOTER} items={ITEMS} />)
 
-    expect(getFooter()).toHaveClass('px-4', 'py-3', 'border-t', 'gap-2')
-    for (const utility of ['px-1.5', 'pt-3', 'pb-4'])
-      expect(getFooter()).not.toHaveClass(utility)
+    expect(getFooter()).toHaveClass('px-4', 'py-3', 'gap-4')
+    expect(getFooter()).not.toHaveClass('pb-4')
     expect(
       screen.getByRole('button', { name: 'Configurações' })
     ).toHaveAttribute('title', 'Configurações')
@@ -302,10 +291,10 @@ describe('SideMenu', () => {
     expect(getFooter().lastElementChild).toBe(profile)
     expect(profile).toHaveClass(
       'w-full',
-      'gap-2',
+      'gap-3',
       'px-2.5',
       'py-2',
-      'rounded-lg',
+      'rounded-full',
       'hover:bg-hover'
     )
     expect(profile).not.toHaveAttribute('aria-label')
@@ -321,10 +310,10 @@ describe('SideMenu', () => {
       encodeURIComponent('/avatar-exemplo.png')
     )
     expect(name).toHaveClass('text-size-50', 'font-medium', 'text-primary')
-    expect(role).toHaveClass('text-size-25', 'font-normal', 'text-secondary')
+    expect(role).toHaveClass('text-size-25', 'font-medium', 'text-secondary')
     expect(name.parentElement).toContainElement(role)
     expect(
-      within(profile).getByText(resolveIconName('expand_more'))
+      within(profile).getByText(resolveIconName('unfold_more'))
     ).toBeInTheDocument()
 
     fireEvent.click(profile)
@@ -363,7 +352,7 @@ describe('SideMenu', () => {
     expect(profile.firstElementChild).toHaveClass('size-8')
     expect(within(profile).queryByText('Pessoa Exemplo')).toBeNull()
     expect(
-      within(profile).queryByText(resolveIconName('expand_more'))
+      within(profile).queryByText(resolveIconName('unfold_more'))
     ).toBeNull()
 
     rerender(
@@ -439,5 +428,76 @@ describe('SideMenu', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(profile).toHaveFocus()
     expect(profile).toHaveAttribute('aria-expanded', 'false')
+  })
+  it('O033 expanded: navigation and footer inside 16px, footer without border', () => {
+    render(<SideMenu footerItems={FOOTER} items={ITEMS} user={USER} />)
+    const middle = screen.getByRole('navigation', {
+      name: 'Menu principal'
+    }).parentElement
+    const footer = getFooter()
+
+    expect(middle).toHaveClass('px-4')
+    expect(middle).not.toHaveClass('px-1.5')
+    expect(footer).toHaveClass('px-4', 'pb-4', 'gap-4')
+    expect(footer).not.toHaveClass('border-t')
+    expect(footer).not.toHaveClass('px-1.5')
+    expect(footer).not.toHaveClass('gap-2')
+  })
+
+  it('O034 the collapse button has border-default and the low bottom elevation', () => {
+    render(<SideMenu items={ITEMS} />)
+    const button = screen.getByRole('button', { name: 'Recolher menu' })
+
+    expect(button).toHaveClass(
+      'border',
+      'border-default',
+      'shadow-elevation-low-bottom-24'
+    )
+    expect(button).not.toHaveClass('border-neutral-17')
+  })
+
+  it('O035 profile: 12px gap, full radius, unfold_more in text-secondary', () => {
+    render(<SideMenu items={ITEMS} user={USER} />)
+    const profile = screen.getByRole('button', { name: /Pessoa Exemplo/ })
+    const icon = within(profile).getByText(resolveIconName('unfold_more'))
+
+    expect(profile).toHaveClass('gap-3', 'rounded-full')
+    expect(profile).not.toHaveClass('gap-2')
+    expect(profile).not.toHaveClass('rounded-lg')
+    expect(icon).toHaveClass('text-secondary')
+    expect(icon).not.toHaveClass('text-current')
+    expect(
+      within(profile).queryByText(resolveIconName('expand_more'))
+    ).toBeNull()
+  })
+
+  it('R106 the collapsed head pads 16 on every side, logo at x=16', () => {
+    render(<SideMenu collapsed items={ITEMS} />)
+    const head = getHead()
+
+    expect(head).toHaveClass('p-4', 'h-16', 'items-center')
+    expect(head).not.toHaveClass('px-3')
+  })
+
+  it.each([
+    [false, 'Recolher menu', 'chevron_left'],
+    [true, 'Expandir menu', 'chevron_right']
+  ])(
+    'R107 collapsed=%s: the collapse glyph is 18px',
+    (collapsed, name, glyph) => {
+      render(<SideMenu collapsed={collapsed} items={ITEMS} />)
+      const icon = within(screen.getByRole('button', { name })).getByText(glyph)
+
+      expect(icon).toHaveClass('text-icon-18!')
+      expect(icon).not.toHaveClass('text-icon-20!')
+    }
+  )
+
+  it('R108 the profile role line is 12/16 Medium in text-secondary', () => {
+    render(<SideMenu items={ITEMS} user={USER} />)
+    const role = screen.getByText('Função Exemplo')
+
+    expect(role).toHaveClass('text-size-25', 'font-medium', 'text-secondary')
+    expect(role).not.toHaveClass('font-normal')
   })
 })

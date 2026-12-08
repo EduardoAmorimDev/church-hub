@@ -18,7 +18,11 @@ import {
   TableHeader,
   TableRow
 } from './components'
-import { TableSelectionCell, TableSelectionHead } from './components'
+import {
+  TableSelectionCell,
+  TableSelectionHead,
+  TableSkeletonBody
+} from './components'
 import { HeaderSelectionState, TableProps } from './Table.types'
 
 type TableRootProps = TableProps & { children?: ReactNode }
@@ -54,6 +58,7 @@ export const Table = ({
   rows,
   selectable = false,
   selectedIds,
+  skeletonCount = 3,
   state = 'default'
 }: TableRootProps) => {
   const slots = tableStyles({ captionHidden })
@@ -122,9 +127,14 @@ export const Table = ({
     ]
   )
 
+  // why: Figma "cabeçalho real; linhas com células em Skeleton"; a consumer
+  // message in `loadingContent` keeps the old single-row state.
+  const skeleton =
+    layout === 'row' && state === 'loading' && loadingContent === undefined
+
   const stateContent =
     state === 'loading'
-      ? (loadingContent ?? 'Carregando…')
+      ? (loadingContent ?? null)
       : state === 'error'
         ? (errorContent ?? 'Não foi possível carregar os dados.')
         : rows.length === 0
@@ -133,18 +143,19 @@ export const Table = ({
 
   // Column headers stay visible in every non-default state so the table's shape
   // remains legible (FR-030).
-  const body =
-    stateContent === null ? (
-      <TableBody />
-    ) : (
-      <tbody>
-        <tr>
-          <td colSpan={orderedColumns.length + (selectable ? 1 : 0)}>
-            <div className={slots.stateMessage()}>{stateContent}</div>
-          </td>
-        </tr>
-      </tbody>
-    )
+  const body = skeleton ? (
+    <TableSkeletonBody count={skeletonCount} />
+  ) : stateContent === null ? (
+    <TableBody />
+  ) : (
+    <tbody>
+      <tr>
+        <td colSpan={orderedColumns.length + (selectable ? 1 : 0)}>
+          <div className={slots.stateMessage()}>{stateContent}</div>
+        </td>
+      </tr>
+    </tbody>
+  )
 
   const defaultComposition =
     layout === 'column' ? (
@@ -160,7 +171,11 @@ export const Table = ({
         </div>
       </div>
     ) : (
-      <table className={slots.grid()} data-density={density}>
+      <table
+        aria-busy={skeleton ? 'true' : undefined}
+        className={slots.grid()}
+        data-density={density}
+      >
         <caption className={slots.caption()}>{caption}</caption>
         <TableHeader />
         {body}
@@ -172,6 +187,11 @@ export const Table = ({
       <ColumnDragDropProvider columnIds={columnIds} onReorder={setOrder}>
         <div className={twMerge(slots.root(), className)}>
           {children ?? defaultComposition}
+          {skeleton && (
+            <span className="sr-only" role="status">
+              Carregando…
+            </span>
+          )}
         </div>
         <ColumnDragOverlay>
           {columnId => {

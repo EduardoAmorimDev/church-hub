@@ -179,6 +179,22 @@ describe('PeoplePage — C37: loading, empty, paginator', () => {
     expect(title.parentElement?.parentElement).not.toHaveClass('border-dashed')
   })
 
+  it('L3B the first load skeletons the member column as circle and bar', () => {
+    mockApiFetch.mockImplementation(() => new Promise(() => undefined))
+    render(<PeoplePage />)
+    const table = screen.getByRole('table', { name: 'Lista de membros' })
+    const cells = Array.from(table.querySelectorAll('tbody tr:first-child td'))
+
+    expect(table).toHaveAttribute('aria-busy', 'true')
+    expect(cells[0]?.firstElementChild?.children).toHaveLength(2)
+    expect(cells[0]?.firstElementChild?.firstElementChild).toHaveClass(
+      'rounded-full'
+    )
+    cells
+      .slice(1)
+      .forEach(cell => expect(cell.firstElementChild?.children).toHaveLength(1))
+  })
+
   it('renders the Paginator with the total from the BFF', async () => {
     mockApiFetch.mockResolvedValue({ data: fakeMembers, total: 50, page: 1 })
     render(<PeoplePage />)

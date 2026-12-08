@@ -153,6 +153,35 @@ describe('BottomSheet', () => {
     expect(LAYER.sheet).toBe(`z-${layer.sheet}`)
   })
 
+  it('O001 the panel casts the high above elevation', () => {
+    renderSheet()
+
+    expect(sheetOf()).toHaveClass('shadow-elevation-high-above')
+    expect(sheetOf()).not.toHaveClass('shadow-elevation-low-above')
+  })
+
+  it('O002 the close button is the ghost neutral small IconButton', () => {
+    renderSheet()
+    const close = buttonOf('Fechar')
+
+    expect(close).toHaveClass('size-10', 'p-2', 'rounded-lg', 'bg-subtle')
+    expect(close).not.toHaveClass('size-12')
+    expect(close.querySelector('[aria-hidden="true"]')).toHaveClass(
+      'text-icon-16!'
+    )
+  })
+
+  it('O003 the mock indicator fills with text/primary', () => {
+    renderSheet({ safeArea: 'mock' })
+
+    expect(lastOf()).toHaveClass(
+      'before:h-1.25',
+      'before:w-33.5',
+      'before:bg-text-primary'
+    )
+    expect(lastOf()).not.toHaveClass('before:bg-neutral-999')
+  })
+
   it('sheet markup (C26)', async () => {
     const user = userEvent.setup()
     const onClose = jest.fn()
@@ -179,7 +208,7 @@ describe('BottomSheet', () => {
       'max-h-sheet',
       'bg-surface',
       'rounded-t-2xl',
-      'shadow-elevation-low-above',
+      'shadow-elevation-high-above',
       'flex',
       'flex-col'
     )
@@ -242,7 +271,7 @@ describe('BottomSheet', () => {
     )
     expect(headingOf().tagName).toBe('H2')
     expect(headingOf()).toHaveClass('flex-1', 'text-size-75', 'font-semibold')
-    expect(close).toHaveClass('bg-subtle', 'text-action', 'size-12')
+    expect(close).toHaveClass('bg-subtle', 'text-action', 'size-10')
     expect(close).toHaveTextContent('close')
 
     await user.click(close)
@@ -316,7 +345,7 @@ describe('BottomSheet', () => {
       'before:w-33.5',
       'before:h-1.25',
       'before:rounded-full',
-      'before:bg-neutral-999'
+      'before:bg-text-primary'
     )
     expect(lastOf()).not.toHaveClass('h-safe-area')
     mock.unmount()

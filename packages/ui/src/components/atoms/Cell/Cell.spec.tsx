@@ -20,14 +20,13 @@ describe('Cell', () => {
       expect(container?.className).toContain('py-3')
     })
 
-    it('renders a data default cell 48px tall with 8px padding', () => {
-      render(<Cell label="Ana Beatriz" type="default" />)
+    it('renders a data default cell 56px tall with 4/8px padding', () => {
+      render(<Cell label="Pessoa Exemplo A" type="default" />)
       const container = screen
-        .getByText('Ana Beatriz')
+        .getByText('Pessoa Exemplo A')
         .closest('div')?.parentElement
 
-      expect(container?.className).toContain('h-12')
-      expect(container?.className).toContain('p-2')
+      expect(container).toHaveClass('h-14', 'px-2', 'py-1')
     })
 
     it.each([[true], [false]])(
@@ -48,11 +47,9 @@ describe('Cell', () => {
       }
     )
 
-    it('renders tag and action cells 48px tall', () => {
+    it('renders tag and action cells 56px tall', () => {
       const { rerender } = render(<Cell tag={<Tag>Ativo</Tag>} type="tag" />)
-      expect(screen.getByText('Ativo').parentElement?.className).toContain(
-        'h-12'
-      )
+      expect(screen.getByText('Ativo').parentElement).toHaveClass('h-14')
 
       rerender(
         <Cell
@@ -69,27 +66,30 @@ describe('Cell', () => {
       const actionContainer =
         screen.getByRole('button').parentElement?.parentElement
 
-      expect(actionContainer?.className).toContain('h-12')
+      expect(actionContainer).toHaveClass('h-14')
     })
   })
 
   describe('typography and colour (FR-004)', () => {
-    it('renders the heading label medium weight, 12px, text-secondary', () => {
+    it('renders the heading label medium weight, 14px, text-secondary', () => {
       render(<Cell heading label="Cargo" type="default" />)
-      const label = screen.getByText('Cargo')
 
-      expect(label.className).toContain('font-medium')
-      expect(label.className).toContain('text-size-25')
-      expect(label.className).toContain('text-secondary')
+      expect(screen.getByText('Cargo')).toHaveClass(
+        'font-medium',
+        'text-size-50',
+        'text-secondary'
+      )
     })
 
     it('renders the primary line 14px text-primary and the secondary 12px text-secondary', () => {
-      render(<Cell label="Ana Beatriz" paragraph="Diaconia" type="default" />)
+      render(
+        <Cell label="Pessoa Exemplo A" paragraph="Diaconia" type="default" />
+      )
 
-      expect(screen.getByText('Ana Beatriz').className).toContain(
+      expect(screen.getByText('Pessoa Exemplo A').className).toContain(
         'text-size-50'
       )
-      expect(screen.getByText('Ana Beatriz').className).toContain(
+      expect(screen.getByText('Pessoa Exemplo A').className).toContain(
         'text-primary'
       )
       expect(screen.getByText('Diaconia').className).toContain('text-size-25')
@@ -99,15 +99,17 @@ describe('Cell', () => {
 
   describe('optional secondary line (FR-005)', () => {
     it('renders nothing for the secondary line when paragraph is omitted', () => {
-      render(<Cell label="Ana Beatriz" type="default" />)
-      const content = screen.getByText('Ana Beatriz').parentElement
+      render(<Cell label="Pessoa Exemplo A" type="default" />)
+      const content = screen.getByText('Pessoa Exemplo A').parentElement
 
       expect(content?.childElementCount).toBe(1)
     })
 
     it('renders the secondary line when paragraph is provided', () => {
-      render(<Cell label="Ana Beatriz" paragraph="Diaconia" type="default" />)
-      const content = screen.getByText('Ana Beatriz').parentElement
+      render(
+        <Cell label="Pessoa Exemplo A" paragraph="Diaconia" type="default" />
+      )
+      const content = screen.getByText('Pessoa Exemplo A').parentElement
 
       expect(content?.childElementCount).toBe(2)
     })
@@ -115,8 +117,12 @@ describe('Cell', () => {
 
   describe('truncation (FR-007)', () => {
     it('truncates the primary line and the heading label on one line', () => {
-      const { rerender } = render(<Cell label="Ana Beatriz" type="default" />)
-      expect(screen.getByText('Ana Beatriz').className).toContain('truncate')
+      const { rerender } = render(
+        <Cell label="Pessoa Exemplo A" type="default" />
+      )
+      expect(screen.getByText('Pessoa Exemplo A').className).toContain(
+        'truncate'
+      )
 
       rerender(<Cell heading label="Cargo" type="default" />)
       expect(screen.getByText('Cargo').className).toContain('truncate')
@@ -249,8 +255,10 @@ describe('Cell', () => {
 
   describe('Lamb alignment (C35)', () => {
     it('default: label 500 14/16 text-primary, paragraph 400 12/16 text-secondary, gap 2', () => {
-      render(<Cell label="Ana Beatriz" paragraph="Diaconia" type="default" />)
-      const label = screen.getByText('Ana Beatriz')
+      render(
+        <Cell label="Pessoa Exemplo A" paragraph="Diaconia" type="default" />
+      )
+      const label = screen.getByText('Pessoa Exemplo A')
       const paragraph = screen.getByText('Diaconia')
 
       expect(label).toHaveClass('font-medium', 'text-size-50', 'text-primary')
@@ -262,12 +270,12 @@ describe('Cell', () => {
       expect(label.parentElement).toHaveClass('gap-0.5')
     })
 
-    it('heading: label 500 12/16 text-secondary', () => {
+    it('heading: label 500 14 text-secondary', () => {
       render(<Cell heading label="Cargo" type="default" />)
 
       expect(screen.getByText('Cargo')).toHaveClass(
         'font-medium',
-        'text-size-25',
+        'text-size-50',
         'text-secondary'
       )
     })
@@ -348,7 +356,7 @@ describe('Cell', () => {
     expect(items).toHaveLength(4)
     items.forEach(item => expect(item).toHaveClass('size-6'))
     expect(items[3]).toHaveTextContent(/^\+1$/)
-    expect(containerOf(group)).toHaveClass('h-12', 'p-2')
+    expect(containerOf(group)).toHaveClass('h-14', 'px-2', 'py-1')
   })
 
   describe('action menu', () => {
@@ -409,5 +417,42 @@ describe('Cell', () => {
       expect(screen.queryByRole('menu')).not.toBeInTheDocument()
       expect(trigger).toHaveFocus()
     })
+  })
+  it('O050 the heading label is 14px medium text-secondary, 40px tall', () => {
+    render(<Cell heading label="Cargo" type="default" />)
+    const label = screen.getByText('Cargo')
+
+    expect(label).toHaveClass('text-size-50', 'font-medium', 'text-secondary')
+    expect(label).not.toHaveClass('text-size-25')
+    expect(label.parentElement?.parentElement).toHaveClass('h-10')
+  })
+
+  it.each([
+    ['default' as const, <Cell key="d" label="Rótulo" type="default" />],
+    ['avatar' as const, <Cell key="a" label="Rótulo" type="avatar" />]
+  ])('O051 a %s data cell is 56px with 4/8 padding', (_type, element) => {
+    render(element)
+    const container = screen.getByText('Rótulo').parentElement?.parentElement
+
+    expect(container).toHaveClass('h-14', 'px-2', 'py-1')
+    expect(container).not.toHaveClass('h-12')
+    expect(container).not.toHaveClass('p-2')
+  })
+
+  it.each([
+    [
+      'default' as const,
+      <Cell key="d" label="Rótulo" paragraph="Linha" type="default" />
+    ],
+    [
+      'avatar' as const,
+      <Cell key="a" label="Rótulo" paragraph="Linha" type="avatar" />
+    ]
+  ])('O051 a %s data cell with a paragraph is 64px', (_type, element) => {
+    render(element)
+    const container = screen.getByText('Rótulo').parentElement?.parentElement
+
+    expect(container).toHaveClass('h-16', 'px-2', 'py-1')
+    expect(container).not.toHaveClass('h-14')
   })
 })

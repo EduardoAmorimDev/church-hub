@@ -15,7 +15,7 @@ const bottomSheet = tv({
     overlay: ['absolute inset-0 bg-scrim', SHEET_FADE],
     panel: [
       'absolute inset-x-0 bottom-0 mx-auto flex max-h-sheet w-full max-w-150 flex-col',
-      'rounded-t-2xl bg-surface text-primary shadow-elevation-low-above focus-visible:outline-none',
+      'rounded-t-2xl bg-surface text-primary shadow-elevation-high-above focus-visible:outline-none',
       SHEET_SLIDE
     ],
     grab: 'cursor-grab touch-none pt-2',
@@ -43,7 +43,7 @@ const bottomSheet = tv({
       mock: {
         safe: [
           'flex h-8.5 items-center justify-center',
-          'before:block before:h-1.25 before:w-33.5 before:rounded-full before:bg-neutral-999'
+          'before:block before:h-1.25 before:w-33.5 before:rounded-full before:bg-text-primary'
         ]
       },
       none: {}
@@ -177,7 +177,7 @@ export const BottomSheet = ({
               aria-label={closeLabel}
               color="neutral"
               onClick={onClose}
-              size="medium"
+              size="small"
               variant="ghost"
             >
               <Icon name="close" />

@@ -101,7 +101,7 @@ describe('FilterBar', () => {
     const withPanel = renderBar({ panel: PANEL })
     const button = filtersButton()
 
-    expect(button).toHaveClass('bg-subtle', 'text-action', 'h-10')
+    expect(button).toHaveClass('bg-subtle', 'h-10')
     expect(button).toHaveAttribute('aria-haspopup', 'dialog')
     expect(button).toHaveAttribute('aria-expanded', 'false')
     expect(button).toHaveTextContent('Filtros')
@@ -123,27 +123,16 @@ describe('FilterBar', () => {
   it('active count (C38)', () => {
     const active = renderBar({ filters: FILTERS, panel: PANEL })
     const button = screen.getByRole('button', { name: 'Filtros, 3 ativos' })
-    const pill = button.querySelector(
-      '[aria-hidden="true"]:not(.material-symbols-outlined)'
-    )
+    const pill = button.lastElementChild
 
     expect(pill).toHaveTextContent('3')
-    expect(pill).toHaveClass(
-      'h-5',
-      'min-w-5',
-      'px-1',
-      'ml-1',
-      'rounded-full',
-      'bg-action-primary',
-      'text-inverse',
-      'text-size-25',
-      'font-semibold'
-    )
+    expect(pill).toHaveAttribute('aria-hidden', 'true')
+    expect(pill).toHaveClass('h-5', 'min-w-5', 'rounded-full')
     active.unmount()
 
     renderBar({ panel: PANEL })
     const plain = screen.getByRole('button', { name: 'Filtros' })
-    expect(plain.querySelector('.bg-action-primary')).toBeNull()
+    expect(plain).not.toHaveTextContent(/\d/)
   })
 
   it('result count (C39)', () => {
@@ -462,5 +451,35 @@ describe('FilterBar', () => {
     expect(filtersButton()).toHaveFocus()
 
     expect(onApply).not.toHaveBeenCalled()
+  })
+  it('O048 the trigger is the Filter atom, variant icon, with the count', () => {
+    renderBar({ filters: FILTERS, panel: PANEL })
+    const button = filtersButton()
+
+    expect(button).toHaveAccessibleName('Filtros, 3 ativos')
+    expect(button).toHaveClass(
+      'h-10',
+      'rounded-lg',
+      'bg-subtle',
+      'gap-2',
+      'px-3'
+    )
+    expect(button).not.toHaveClass('text-action')
+    expect(button).toHaveTextContent('Filtros')
+    expect(button).toHaveAttribute('aria-expanded', 'false')
+    expect(within(button).getByText('3').parentElement).toHaveClass(
+      'bg-current',
+      'text-action-primary'
+    )
+  })
+
+  it('O048 the trigger reads filtersLabel and opens as the Filter open state', async () => {
+    const user = userEvent.setup()
+    renderBar({ filtersLabel: 'Refinar', panel: PANEL })
+    const button = screen.getByRole('button', { name: 'Refinar' })
+
+    await user.click(button)
+    expect(button).toHaveAttribute('aria-expanded', 'true')
+    expect(button).toHaveClass('bg-selected')
   })
 })

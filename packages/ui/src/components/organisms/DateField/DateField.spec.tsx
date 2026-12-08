@@ -389,7 +389,7 @@ describe('DateField', () => {
       'bg-surface',
       'border',
       'border-default',
-      'shadow-elevation-low-bottom-12'
+      'shadow-elevation-high-bottom'
     )
     expect(anchor).toHaveClass('relative')
     expect(anchor?.firstElementChild).toContainElement(inputOf())
@@ -517,6 +517,15 @@ describe('DateField', () => {
 
     await user.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('O014 the popover casts the high bottom elevation', async () => {
+    const user = userEvent.setup()
+    renderField()
+
+    await user.click(buttonOf())
+    expect(popoverOf()).toHaveClass('shadow-elevation-high-bottom')
+    expect(popoverOf()).not.toHaveClass('shadow-elevation-low-bottom-12')
   })
 
   it('sheet presentation (C34)', async () => {

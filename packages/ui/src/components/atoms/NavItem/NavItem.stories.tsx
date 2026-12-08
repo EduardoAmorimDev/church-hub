@@ -23,17 +23,22 @@ const meta: Meta<NavItemStoryArgs> = {
   parameters: {
     design: [
       {
-        name: 'Nav item',
+        name: 'Nav item in the SideMenu',
         type: 'figma',
-        url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=12966-3837&m=dev'
+        url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=12967-3606&m=dev'
       },
       {
-        name: 'Nav sub-item',
+        name: 'Nav item in the MenuDrawer',
         type: 'figma',
-        url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13506-10602&m=dev'
+        url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13506-21084&m=dev'
       }
     ],
-    docs: { description: { component: 'The Lamb NavItem component' } }
+    docs: {
+      description: {
+        component:
+          'The Lamb DS `NavItem`: one item of the Painel navigation, drawn inside the SideMenu (`12967:3606`) and the MenuDrawer (`13506:21084`) of the Navigation page.'
+      }
+    }
   },
   args: {
     label: 'Ensino',

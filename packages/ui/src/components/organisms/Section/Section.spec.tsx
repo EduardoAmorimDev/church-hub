@@ -1,6 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { Button } from '@church/ui/atoms/Button'
+import { Filter } from '@church/ui/atoms/Filter'
+import { FilterChip } from '@church/ui/atoms/FilterChip'
 import { SearchField } from '@church/ui/molecules/SearchField'
+import { isValidElement } from 'react'
+import meta from './Section.stories'
 import { Section, SectionProps } from '.'
 
 // why: jsdom loads no Tailwind CSS and has no layout, so these specs assert
@@ -58,23 +62,21 @@ describe('Section', () => {
       name: 'Importar'
     }).parentElement
 
-    expect(head).toHaveClass('border-b', 'border-default')
+    expect(head).toHaveClass('flex', 'flex-col', 'gap-4')
     expect(top).toHaveClass(
       'flex',
       'flex-wrap',
       'items-start',
       'justify-between',
-      'gap-4',
-      'p-4'
+      'gap-4'
     )
-    expect(heading).toHaveClass('text-size-200', 'font-semibold')
+    expect(heading).toHaveClass('text-size-100', 'font-medium')
     expect(description.tagName).toBe('P')
     expect(description).toHaveClass(
       'text-size-50',
       'leading-5',
       'font-normal',
-      'text-secondary',
-      'mt-0.5'
+      'text-secondary'
     )
     expect(description.previousElementSibling).toBe(heading)
     expect(actions?.parentElement).toBe(top)
@@ -108,22 +110,14 @@ describe('Section', () => {
     const searchWrapper = screen.getByRole('search').parentElement
     const filters = screen.getByRole('button', { name: 'GC' }).parentElement
 
-    expect(tools).toHaveClass(
-      'flex',
-      'flex-wrap',
-      'items-center',
-      'justify-between',
-      'gap-4',
-      'pt-0',
-      'px-4',
-      'pb-4'
-    )
+    expect(tools).toHaveClass('flex', 'flex-wrap', 'items-center', 'gap-3')
     expect(searchWrapper?.parentElement).toBe(tools)
     expect(searchWrapper).toHaveClass(
       'grow',
       'shrink',
-      'basis-60',
-      'max-w-77.25'
+      'basis-80',
+      'min-w-70',
+      'max-w-90'
     )
     expect(filters?.parentElement).toBe(tools)
     expect(filters).toHaveClass('flex', 'flex-wrap', 'items-center', 'gap-2')
@@ -152,7 +146,7 @@ describe('Section', () => {
 
     expect(body?.parentElement).toBe(regionOf())
     expect(body?.previousElementSibling).toBe(headOf())
-    expect(body).toHaveClass('p-4', 'flex', 'flex-col', 'gap-2.5', 'min-w-0')
+    expect(body).toHaveClass('flex', 'flex-col', 'gap-2.5', 'min-w-0')
   })
 
   it('footer (C55)', () => {
@@ -162,14 +156,8 @@ describe('Section', () => {
     }).parentElement
 
     expect(buttonFooter?.parentElement).toBe(regionOf())
-    expect(buttonFooter).toHaveClass(
-      'border-t',
-      'border-default',
-      'flex',
-      'items-center',
-      'gap-4',
-      'p-4'
-    )
+    expect(buttonFooter).toHaveClass('flex', 'items-center', 'gap-4')
+    expect(buttonFooter).toHaveAttribute('data-type', 'button')
     button.unmount()
 
     const paginator = renderSection({
@@ -179,14 +167,8 @@ describe('Section', () => {
     const paginatorFooter = screen.getByRole('button', {
       name: 'Próxima'
     }).parentElement
-    expect(paginatorFooter).toHaveClass(
-      'border-t',
-      'border-default',
-      'gap-4',
-      'px-4',
-      'py-2'
-    )
-    expect(paginatorFooter).not.toHaveClass('p-4')
+    expect(paginatorFooter).toHaveClass('flex', 'items-center', 'gap-4')
+    expect(paginatorFooter).toHaveAttribute('data-type', 'paginator')
     paginator.unmount()
 
     renderSection()
@@ -206,7 +188,7 @@ describe('Section', () => {
     expect(heading).toHaveClass('sr-only')
     expect(heading.parentElement).toBe(headOf())
     expect(tools?.parentElement).toBe(headOf())
-    expect(tools).toHaveClass('pt-4')
+    expect(tools).not.toHaveClass('pt-4')
   })
 
   it('titleHidden keeps the top row when there are actions', () => {
@@ -214,6 +196,261 @@ describe('Section', () => {
     const heading = screen.getByRole('heading', { level: 2, name: 'Membros' })
 
     expect(heading).toHaveClass('sr-only')
-    expect(heading.parentElement?.parentElement).toHaveClass('p-4')
+    expect(heading.parentElement?.parentElement).toHaveClass('gap-4')
+  })
+  it('O041 the root is a bordered card with 24px padding and 16px bands', () => {
+    renderSection()
+
+    expect(regionOf()).toHaveClass(
+      'flex',
+      'flex-col',
+      'p-6',
+      'gap-4',
+      'rounded-2xl',
+      'border',
+      'border-default',
+      'bg-surface'
+    )
+  })
+
+  it('O042 no divider and no padding of their own in the bands', () => {
+    renderSection({
+      description: '1.234 pessoas cadastradas',
+      filters: <Button>GC</Button>,
+      footer: <Button>Próxima</Button>,
+      footerType: 'paginator',
+      search: <SearchField size="small" />
+    })
+    const head = headOf()
+    const top = head.firstElementChild
+    const tools = toolsOf()
+    const body = screen.getByText('Conteúdo da seção').parentElement
+    const footer = screen.getByRole('button', { name: 'Próxima' }).parentElement
+
+    expect(head).not.toHaveClass('border-b')
+    expect(footer).not.toHaveClass('border-t')
+    for (const band of [top, tools, body, footer])
+      for (const utility of ['p-4', 'px-4', 'py-2', 'pb-4'])
+        expect(band).not.toHaveClass(utility)
+  })
+
+  it('O043 title in f1 text-primary; description in p2l, 4px below', () => {
+    renderSection({ description: '1.234 pessoas cadastradas' })
+    const heading = screen.getByRole('heading', { level: 2, name: 'Membros' })
+    const description = screen.getByText('1.234 pessoas cadastradas')
+
+    expect(heading).toHaveClass('font-medium', 'text-size-100', 'text-primary')
+    expect(heading).not.toHaveClass('text-size-200')
+    expect(heading).not.toHaveClass('font-semibold')
+    expect(description).toHaveClass(
+      'text-size-50',
+      'leading-5',
+      'font-normal',
+      'text-secondary'
+    )
+    expect(description).not.toHaveClass('mt-0.5')
+    expect(heading.parentElement).toBe(description.parentElement)
+    expect(heading.parentElement).toHaveClass('flex', 'flex-col', 'gap-1')
+  })
+
+  it('O044 actions 8px apart and 16px from the title block', () => {
+    renderSection({
+      actions: (
+        <>
+          <Button size="small">Importar</Button>
+          <Button size="small">Novo membro</Button>
+        </>
+      )
+    })
+    const actions = screen.getByRole('button', {
+      name: 'Importar'
+    }).parentElement
+
+    expect(actions).toHaveClass('gap-2')
+    expect(actions?.parentElement).toHaveClass('gap-4')
+  })
+
+  it('O045 bar: 12px gap, search 280-320-360, filters pushed right 8px apart', () => {
+    renderSection({
+      filters: <Button>GC</Button>,
+      search: <SearchField size="small" />
+    })
+    const search = screen.getByRole('search').parentElement
+    const filters = screen.getByRole('button', { name: 'GC' }).parentElement
+
+    expect(toolsOf()).toHaveClass('gap-3')
+    expect(search).toHaveClass('basis-80', 'min-w-70', 'max-w-90')
+    expect(search).not.toHaveClass('basis-60')
+    expect(search).not.toHaveClass('max-w-77.25')
+    expect(filters).toHaveClass('ml-auto', 'gap-2')
+  })
+
+  it.each([
+    ['default' as const, false],
+    ['empty' as const, true],
+    ['loading' as const, true],
+    ['error' as const, true]
+  ])('O046 state %s replaces body and footer: %s', (state, replaced) => {
+    renderSection({
+      empty: { title: 'Nenhum membro' },
+      error: { title: 'Falha de exemplo' },
+      footer: <Button>Próxima</Button>,
+      state
+    })
+    const area = regionOf().querySelector('[data-state]')
+
+    expect(screen.queryByText('Conteúdo da seção') === null).toBe(replaced)
+    expect(screen.queryByRole('button', { name: 'Próxima' }) === null).toBe(
+      replaced
+    )
+    if (!replaced) expect(area).toBeNull()
+    else
+      expect(area).toHaveClass(
+        'flex',
+        'flex-1',
+        'items-center',
+        'justify-center'
+      )
+    if (state === 'loading')
+      expect(regionOf()).toHaveAttribute('aria-busy', 'true')
+    else expect(regionOf()).not.toHaveAttribute('aria-busy')
+  })
+
+  it('O046 loading shows the medium neutral Spinner', () => {
+    renderSection({ state: 'loading' })
+    const spinner = within(regionOf()).getByRole('status', {
+      name: 'Carregando'
+    })
+
+    expect(spinner).toHaveClass('size-5', 'text-primary')
+    expect(spinner).toHaveAttribute('data-spinner')
+  })
+
+  it('O047 empty is the page EmptyState, medium and neutral, with its props', () => {
+    renderSection({
+      empty: {
+        description: 'Descrição de exemplo',
+        status: 'success',
+        title: 'Nenhum membro'
+      },
+      state: 'empty'
+    })
+    const title = screen.getByRole('heading', { name: 'Nenhum membro' })
+    const root = title.parentElement?.parentElement
+    const circle = root?.firstElementChild
+
+    expect(screen.getByText('Descrição de exemplo')).toBeInTheDocument()
+    expect(root).toHaveClass('min-h-90', 'justify-center')
+    expect(root).not.toHaveClass('border-dashed')
+    expect(circle).toHaveClass('bg-hover', 'text-secondary')
+    expect(circle).not.toHaveClass('bg-positive-subtle')
+  })
+
+  it('O047 error is the page EmptyState in the error status, with its props', () => {
+    renderSection({
+      error: { title: 'Falha de exemplo', variant: 'inline' },
+      state: 'error'
+    })
+    const title = screen.getByRole('heading', { name: 'Falha de exemplo' })
+    const root = title.parentElement?.parentElement
+    const circle = root?.firstElementChild
+
+    expect(root).toHaveAttribute('role', 'status')
+    expect(root).toHaveClass('min-h-90', 'justify-center')
+    expect(root).not.toHaveClass('border-dashed')
+    expect(circle).toHaveClass('bg-danger-subtle', 'text-danger')
+  })
+
+  it('O047 a state without its props leaves the centred area empty', () => {
+    renderSection({ state: 'empty' })
+
+    expect(regionOf().querySelector('[data-state]')).toBeEmptyDOMElement()
+  })
+
+  it('O048 filters take Filter atoms', () => {
+    renderSection({
+      filters: (
+        <>
+          <Filter label="Situação" value="Ativo" />
+          <Filter count={2} variant="icon" />
+        </>
+      )
+    })
+
+    expect(
+      screen.getByRole('button', { name: 'Filtros, 2 ativos' }).parentElement
+    ).toHaveClass('ml-auto', 'gap-2')
+  })
+
+  it('O048 the Section story fills the bar with Filter atoms', () => {
+    const filters = meta.args?.filters
+
+    expect(Array.isArray(filters)).toBe(true)
+    const nodes: unknown[] = Array.isArray(filters) ? filters : []
+    expect(nodes.length).toBeGreaterThan(0)
+    for (const node of nodes)
+      expect(isValidElement(node) && node.type === Filter).toBe(true)
+  })
+
+  describe('R109 chips band', () => {
+    const chips = (
+      <FilterChip label="Situação" onRemove={jest.fn()} value="Ativo" />
+    )
+    const search = <SearchField placeholder="Buscar membro" size="small" />
+    const chipOf = () => screen.getByText('Ativo')
+
+    it('R109 chips sit in a band 12px below the bar', () => {
+      renderSection({ chips, search })
+      const bar = toolsOf()
+      const band = bar?.lastElementChild
+
+      expect(bar).toHaveClass('flex', 'flex-col', 'gap-3')
+      expect(bar?.firstElementChild).toContainElement(
+        screen.getByRole('searchbox')
+      )
+      expect(band).toHaveClass('flex', 'flex-wrap', 'items-center', 'gap-2')
+      expect(band).toContainElement(chipOf())
+      expect(headOf()).toHaveClass('gap-4')
+    })
+
+    it('R109 without chips there is no band; the bar stays 16px from the rest', () => {
+      renderSection({ search })
+      const bar = toolsOf()
+
+      expect(bar).toHaveClass('flex', 'flex-wrap', 'items-center', 'gap-3')
+      expect(bar).not.toHaveClass('flex-col')
+      expect(headOf()).toHaveClass('gap-4')
+      expect(headOf()).not.toHaveClass('-mb-1')
+      expect(headOf().children).toHaveLength(2)
+    })
+
+    it('R109 with chips the body sits 12px below the band, the footer 16px below the body', () => {
+      renderSection({ chips, footer: <p>Rodapé exemplo</p>, search })
+      const body = screen.getByText('Conteúdo da seção').parentElement
+
+      expect(regionOf()).toHaveClass('gap-4')
+      expect(headOf()).toHaveClass('-mb-1')
+      expect(headOf().nextElementSibling).toBe(body)
+      expect(body?.nextElementSibling).toHaveTextContent('Rodapé exemplo')
+      expect(body).not.toHaveClass('-mb-1')
+    })
+
+    it('R109 with chips and a state, the state area sits 12px below the band', () => {
+      renderSection({ chips, state: 'loading' })
+
+      expect(headOf()).toHaveClass('-mb-1')
+      expect(headOf().nextElementSibling).toHaveAttribute(
+        'data-state',
+        'loading'
+      )
+    })
+
+    it('R109 chips without a bar sit right in the head', () => {
+      renderSection({ chips, simple: true })
+      const band = toolsOf()
+
+      expect(band).toHaveClass('flex', 'flex-wrap', 'gap-2')
+      expect(band).toContainElement(chipOf())
+    })
   })
 })

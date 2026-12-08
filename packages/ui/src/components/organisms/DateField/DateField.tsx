@@ -47,7 +47,7 @@ const dateField = tv({
     popover: [
       'absolute top-full left-0 mt-1 p-4',
       LAYER.floating,
-      'rounded-2xl border border-default bg-surface shadow-elevation-low-bottom-12'
+      'rounded-2xl border border-default bg-surface shadow-elevation-high-bottom'
     ],
     sheetPicker: 'max-w-none'
   }
@@ -346,8 +346,8 @@ const DateFieldBase = ({
           open
           title={label || 'Escolher data'}
         >
-          {/* why: the App density gives the days their 44px touch target
-              even when `presentation="sheet"` opens on a wide window. */}
+          {/* why: the sheet is the App presentation, so the picker keeps the
+              App density even when it opens on a wide window. */}
           <div data-viewport="mobile">{picker(slots.sheetPicker())}</div>
         </BottomSheet>
       )}

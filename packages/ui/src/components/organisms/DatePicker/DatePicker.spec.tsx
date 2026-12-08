@@ -113,12 +113,12 @@ describe('DatePicker', () => {
     expect(dayOf(1)).toHaveAccessibleName('quinta-feira, 1 de outubro de 2026')
   })
 
-  it('month and year select arrows keep 20px F51', () => {
+  it('month and year select arrows are 16px (F51, Figma Flat Small)', () => {
     render(<DatePicker initialMonth="2026-10-01" />)
     const arrows = screen.getAllByText('keyboard_arrow_down')
 
     expect(arrows).toHaveLength(2)
-    arrows.forEach(arrow => expect(arrow).toHaveClass('text-icon-20!'))
+    arrows.forEach(arrow => expect(arrow).toHaveClass('text-icon-16!'))
   })
 
   it('today (C86)', () => {
@@ -153,8 +153,6 @@ describe('DatePicker', () => {
       'font-normal',
       'tabular-nums',
       'size-11',
-      'panel:not-in-data-[viewport=mobile]:size-10',
-      'in-data-[viewport=desktop]:size-10',
       'hover:bg-hover',
       'active:bg-selected'
     )
@@ -336,12 +334,10 @@ describe('DatePicker', () => {
     const { unmount } = render(<RangeHarness onChange={onChange} />)
 
     await user.click(dayOf(10))
-    expect(onChange).toHaveBeenNthCalledWith(1, {
-      end: null,
-      start: '2026-10-10'
-    })
     await user.click(dayOf(6))
-    expect(onChange).toHaveBeenNthCalledWith(2, {
+    expect(onChange).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }))
+    expect(onChange).toHaveBeenNthCalledWith(1, {
       end: '2026-10-10',
       start: '2026-10-06'
     })
@@ -398,7 +394,13 @@ describe('DatePicker', () => {
     const row = today.parentElement
 
     expect(row).toBe(yesterday.parentElement)
-    expect(row).toHaveClass('border-t', 'border-default', 'gap-2', 'pt-2')
+    expect(row).toHaveClass('flex', 'gap-2')
+    expect(row?.parentElement).toHaveClass(
+      'border-t',
+      'border-default',
+      'gap-2',
+      'pt-2'
+    )
     expect(
       screen.getByRole('grid').compareDocumentPosition(today) &
         Node.DOCUMENT_POSITION_FOLLOWING
@@ -421,7 +423,7 @@ describe('DatePicker', () => {
     expect(screen.getByRole('button', { name: 'Ontem' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Hoje' })).toBeEnabled()
 
-    rerender(<DatePicker mode="range" shortcuts={['today', 'yesterday']} />)
+    rerender(<DatePicker shortcuts={[]} />)
     expect(
       screen.queryByRole('button', { name: 'Hoje' })
     ).not.toBeInTheDocument()
@@ -505,5 +507,196 @@ describe('DatePicker', () => {
         .getAllByRole('gridcell')
         .filter(cell => cell.getAttribute('aria-selected') === 'true')
     ).toHaveLength(0)
+  })
+
+  it('O011 the day is 44px in every viewport', () => {
+    ;['mobile', 'desktop', undefined].forEach(viewport => {
+      const { unmount } = render(
+        <div data-viewport={viewport}>
+          <DatePicker initialMonth="2026-10-01" />
+        </div>
+      )
+      const day = dayOf(15)
+
+      expect(day).toHaveClass('size-11')
+      expect(day).not.toHaveClass('panel:not-in-data-[viewport=mobile]:size-10')
+      expect(day).not.toHaveClass('in-data-[viewport=desktop]:size-10')
+      unmount()
+    })
+  })
+
+  it('O012 a plain day is p2l; today, the selected day and the range ends are h5', async () => {
+    const user = setup()
+    const { unmount } = render(
+      <DatePicker initialMonth="2026-10-01" value="2026-10-15" />
+    )
+
+    expect(dayOf(9)).toHaveClass('text-size-50', 'leading-5', 'font-normal')
+    expect(dayOf(9)).not.toHaveClass('font-semibold')
+    expect(dayOf(8)).toHaveClass('font-semibold', 'text-size-50')
+    expect(dayOf(15)).toHaveClass('font-semibold', 'text-size-50')
+    unmount()
+
+    render(<DatePicker initialMonth="2026-10-01" mode="range" />)
+    await user.click(dayOf(12))
+    await user.click(dayOf(16))
+    expect(dayOf(12)).toHaveClass('font-semibold', 'text-size-50')
+    expect(dayOf(16)).toHaveClass('font-semibold', 'text-size-50')
+    expect(dayOf(14)).toHaveClass('font-normal')
+  })
+
+  it('O013 the header controls are Flat Small: 40px month and year, small arrows', () => {
+    render(<DatePicker initialMonth="2026-10-01" />)
+    const month = screen.getByRole('combobox', { name: 'Mês' })
+    const year = screen.getByRole('combobox', { name: 'Ano' })
+    const previous = screen.getByRole('button', { name: 'Mês anterior' })
+    const next = screen.getByRole('button', { name: 'Próximo mês' })
+
+    ;[month, year].forEach(select => {
+      expect(select.tagName).toBe('SELECT')
+      expect(select).toHaveClass(
+        'font-sans',
+        'font-medium',
+        'text-size-50',
+        'text-action'
+      )
+      expect(select.parentElement).toHaveClass('h-10')
+      expect(select.parentElement).not.toHaveClass('h-8')
+      const arrow = select.nextElementSibling
+      expect(arrow).toHaveTextContent('keyboard_arrow_down')
+      expect(arrow).toHaveClass('text-icon-16!')
+    })
+    ;[
+      [previous, 'chevron_left'],
+      [next, 'chevron_right']
+    ].forEach(([button, glyph]) => {
+      if (!(button instanceof HTMLElement) || typeof glyph !== 'string')
+        throw new Error('no arrow button')
+      expect(button).toHaveClass('size-10', 'bg-transparent', 'text-action')
+      expect(button.firstElementChild).toHaveTextContent(glyph)
+      expect(button.firstElementChild).toHaveClass('text-icon-16!')
+    })
+  })
+
+  it('O015 the shortcuts sit under the "Filtros rápidos" label', () => {
+    const { rerender } = render(
+      <DatePicker
+        initialMonth="2026-10-01"
+        shortcuts={['today', 'yesterday']}
+      />
+    )
+    const label = screen.getByText('Filtros rápidos')
+    const row = screen.getByRole('button', { name: 'Hoje' }).parentElement
+    const block = label.parentElement
+
+    expect(label).toHaveClass(
+      'font-sans',
+      'font-medium',
+      'text-size-25',
+      'text-secondary'
+    )
+    expect(block).toHaveClass(
+      'flex',
+      'flex-col',
+      'gap-2',
+      'border-t',
+      'border-default'
+    )
+    expect(block?.firstElementChild).toBe(label)
+    expect(label.nextElementSibling).toBe(row)
+
+    rerender(
+      <DatePicker
+        initialMonth="2026-10-01"
+        shortcuts={['today']}
+        shortcutsLabel="Atalhos de exemplo"
+      />
+    )
+    expect(screen.getByText('Atalhos de exemplo')).toBeInTheDocument()
+
+    rerender(<DatePicker initialMonth="2026-10-01" />)
+    expect(screen.queryByText('Filtros rápidos')).not.toBeInTheDocument()
+    expect(
+      screen.queryByRole('button', { name: 'Hoje' })
+    ).not.toBeInTheDocument()
+  })
+
+  it('O016 range applies on "Aplicar" and drops the draft on "Cancelar"', async () => {
+    const user = setup()
+    const onChange = jest.fn()
+    const onCancel = jest.fn()
+    render(
+      <DatePicker
+        initialMonth="2026-10-01"
+        mode="range"
+        onCancel={onCancel}
+        onChange={onChange}
+        shortcuts={['today', 'yesterday']}
+      />
+    )
+    const cancel = screen.getByRole('button', { name: 'Cancelar' })
+    const apply = screen.getByRole('button', { name: 'Aplicar' })
+    const row = apply.parentElement
+
+    expect(cancel).toHaveClass(
+      'h-10',
+      'bg-transparent',
+      'text-action',
+      'ml-auto'
+    )
+    expect(apply).toHaveClass('h-10', 'bg-action-primary', 'text-on-primary')
+    expect(row).toBe(cancel.parentElement)
+    expect(row).toBe(screen.getByRole('button', { name: 'Hoje' }).parentElement)
+    expect(row?.lastElementChild).toBe(apply)
+    expect(apply).toBeDisabled()
+
+    await user.click(dayOf(20))
+    expect(apply).toBeDisabled()
+    await user.click(dayOf(14))
+    expect(onChange).not.toHaveBeenCalled()
+    expect(apply).toBeEnabled()
+    expect(cellOf(17)).toHaveClass('bg-selected')
+
+    await user.click(cancel)
+    expect(onCancel).toHaveBeenCalledTimes(1)
+    expect(onChange).not.toHaveBeenCalled()
+    expect(cellOf(17)).not.toHaveClass('bg-selected')
+    expect(apply).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: 'Ontem' }))
+    expect(onChange).not.toHaveBeenCalled()
+    expect(cellOf(7)).toHaveAttribute('aria-selected', 'true')
+    await user.click(apply)
+    expect(onChange).toHaveBeenCalledWith({
+      end: '2026-10-07',
+      start: '2026-10-07'
+    })
+  })
+
+  it('O016 single applies on click and shows no Cancelar or Aplicar', async () => {
+    const user = setup()
+    const onChange = jest.fn()
+    render(<DatePicker initialMonth="2026-10-01" onChange={onChange} />)
+
+    await user.click(dayOf(15))
+    expect(onChange).toHaveBeenCalledWith('2026-10-15')
+    expect(screen.queryByRole('button', { name: 'Aplicar' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cancelar' })).toBeNull()
+  })
+
+  const expectNoShortcuts = () => {
+    expect(screen.queryByRole('button', { name: 'Hoje' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Ontem' })).toBeNull()
+    expect(screen.queryByText('Filtros rápidos')).toBeNull()
+  }
+
+  it('R101 shortcuts stay opt-in: single without shortcuts shows none', () => {
+    render(<DatePicker initialMonth="2026-10-01" />)
+    expectNoShortcuts()
+  })
+
+  it('R101 shortcuts stay opt-in: range without shortcuts shows none', () => {
+    render(<DatePicker initialMonth="2026-10-01" mode="range" />)
+    expectNoShortcuts()
   })
 })

@@ -379,7 +379,7 @@ describe('Page', () => {
     const drawer = screen.getByRole('dialog', { name: 'Navegação da igreja' })
 
     expect(opener).toHaveAttribute('aria-expanded', 'true')
-    expect(drawer).toHaveClass('right-0', 'shadow-elevation-low-left')
+    expect(drawer).toHaveClass('right-0', 'shadow-elevation-high-left')
     expect(
       within(drawer).getByRole('navigation', { name: 'Navegação da igreja' })
     ).toBeInTheDocument()

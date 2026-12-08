@@ -31,7 +31,7 @@ type StatsState = {
 const TO_DO = 'a fazer'
 
 const COLUMNS: ReadonlyArray<ColumnDefinition> = [
-  { id: 'member', header: 'Membro' },
+  { id: 'member', header: 'Membro', skeleton: 'avatar' },
   { id: 'contact', header: 'Contato' },
   { id: 'group', header: 'Grupo de Crescimento' },
   { id: 'joinedAt', header: 'Data de ingresso' },

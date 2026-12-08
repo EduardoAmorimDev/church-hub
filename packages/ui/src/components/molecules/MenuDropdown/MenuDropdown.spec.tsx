@@ -83,12 +83,12 @@ describe('MenuDropdown', () => {
       'p-2',
       'rounded-2xl',
       'bg-surface',
-      'shadow-elevation-low-bottom-12',
+      'shadow-elevation-low-bottom-24',
       'border',
       'border-default'
     )
     expect(menu).not.toHaveClass('right-0')
-    expect(itemOf('Editar')).toHaveFocus()
+    expect(menu).toHaveFocus()
     unmount()
 
     renderMenu({ align: 'end' })
@@ -126,7 +126,7 @@ describe('MenuDropdown', () => {
     expect(item).toHaveAttribute('type', 'button')
     expect(item).toHaveAttribute('tabindex', '-1')
     expect(item).toHaveClass(
-      'min-h-9',
+      'min-h-10',
       'px-3',
       'py-2',
       'gap-2',
@@ -168,7 +168,8 @@ describe('MenuDropdown', () => {
   it('arrow navigation wraps (C81)', async () => {
     const user = userEvent.setup()
     renderMenu()
-    await user.click(triggerOf())
+    triggerOf().focus()
+    await user.keyboard('{Enter}')
 
     expect(itemOf('Editar')).toHaveFocus()
     await user.keyboard('{ArrowDown}')
@@ -193,12 +194,13 @@ describe('MenuDropdown', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(onSelect).toHaveBeenCalledTimes(1)
 
-    await user.click(triggerOf())
+    expect(triggerOf()).toHaveFocus()
+    await user.keyboard('{Enter}')
     await user.keyboard('{Enter}')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(onSelect).toHaveBeenCalledTimes(2)
 
-    await user.click(triggerOf())
+    await user.keyboard('{Enter}')
     await user.keyboard(' ')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     expect(onSelect).toHaveBeenCalledTimes(3)
@@ -332,4 +334,184 @@ describe('MenuDropdown', () => {
       left: '20px'
     })
   })
+
+  const rect = (
+    left: number,
+    top: number,
+    width: number,
+    height: number
+  ): DOMRect => ({
+    bottom: top + height,
+    height,
+    left,
+    right: left + width,
+    toJSON: () => ({}),
+    top,
+    width,
+    x: left,
+    y: top
+  })
+
+  // why: jsdom has no layout; the trigger and the menu report the given
+  // rects, every other element an empty one.
+  const mockRects = (trigger: DOMRect, menu: DOMRect) =>
+    jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.getAttribute('role') === 'menu') return menu
+        if (this.getAttribute('aria-haspopup') === 'menu') return trigger
+        return rect(0, 0, 0, 0)
+      })
+
+  it('O027 the menu casts the low bottom elevation', async () => {
+    renderMenu()
+    await userEvent.click(triggerOf())
+
+    expect(menuOf()).toHaveClass('shadow-elevation-low-bottom-24')
+    expect(menuOf()).not.toHaveClass('shadow-elevation-low-bottom-12')
+  })
+
+  it('O028 a menu item is at least 40px tall', async () => {
+    renderMenu()
+    await userEvent.click(triggerOf())
+
+    expect(itemOf('Editar')).toHaveClass('min-h-10')
+    expect(itemOf('Editar')).not.toHaveClass('min-h-9')
+  })
+
+  it('O029 a divider comes before the first destructive item', async () => {
+    const user = userEvent.setup()
+    const { unmount } = renderMenu({
+      items: [
+        { label: 'Editar' },
+        { color: 'destructive', label: 'Arquivar' },
+        { color: 'destructive', label: 'Excluir' }
+      ]
+    })
+    await user.click(triggerOf())
+    const separators = within(menuOf()).getAllByRole('separator')
+    const [separator] = separators
+
+    expect(separators).toHaveLength(1)
+    expect(separator).toHaveClass('py-1.5')
+    expect(separator?.firstElementChild).toHaveClass(
+      'block',
+      'border-t',
+      'border-default'
+    )
+    expect(separator?.previousElementSibling).toBe(itemOf('Editar'))
+    expect(separator?.nextElementSibling).toBe(itemOf('Arquivar'))
+    unmount()
+
+    const plain = renderMenu({ items: [{ label: 'Editar' }] })
+    await user.click(triggerOf())
+    expect(within(menuOf()).queryByRole('separator')).toBeNull()
+    plain.unmount()
+
+    renderMenu({
+      items: [{ color: 'destructive', label: 'Excluir' }, { label: 'Editar' }]
+    })
+    await user.click(triggerOf())
+    expect(within(menuOf()).queryByRole('separator')).toBeNull()
+  })
+
+  it('O030 a pointer opens the menu with no item focused', async () => {
+    renderMenu()
+    await userEvent.click(triggerOf())
+
+    expect(menuOf()).toHaveFocus()
+    expect(
+      within(menuOf())
+        .getAllByRole('menuitem')
+        .some(item => item === document.activeElement)
+    ).toBe(false)
+  })
+
+  it.each(['{Enter}', ' ', '{ArrowDown}', '{ArrowUp}'])(
+    'O030 %s on the trigger opens on the first enabled item',
+    async key => {
+      const user = userEvent.setup()
+      renderMenu({
+        items: [
+          { disabled: true, label: 'Compartilhar' },
+          { label: 'Editar' },
+          { label: 'Duplicar' }
+        ]
+      })
+      triggerOf().focus()
+
+      await user.keyboard(key)
+      expect(menuOf()).toBeInTheDocument()
+      expect(itemOf('Editar')).toHaveFocus()
+    }
+  )
+
+  it('O031 Home and End reach the first and the last enabled item', async () => {
+    const user = userEvent.setup()
+    renderMenu({
+      items: [
+        { label: 'Editar' },
+        { label: 'Duplicar' },
+        { color: 'destructive', label: 'Excluir' },
+        { disabled: true, label: 'Compartilhar' }
+      ]
+    })
+    triggerOf().focus()
+    await user.keyboard('{Enter}')
+
+    await user.keyboard('{End}')
+    expect(itemOf('Excluir')).toHaveFocus()
+    await user.keyboard('{Home}')
+    expect(itemOf('Editar')).toHaveFocus()
+  })
+
+  it.each(['absolute', 'fixed'] as const)(
+    'O032 with no room below, the %s menu opens upward',
+    async strategy => {
+      const user = userEvent.setup()
+      const spy = mockRects(rect(20, 700, 32, 32), rect(20, 0, 180, 200))
+      renderMenu({ strategy })
+
+      await user.click(triggerOf())
+      if (strategy === 'absolute') {
+        expect(menuOf()).toHaveClass('bottom-full', 'mb-1')
+        expect(menuOf()).not.toHaveClass('top-full')
+      } else
+        expect(menuOf()).toHaveStyle({
+          bottom: `${window.innerHeight - 700 + 4}px`
+        })
+      spy.mockRestore()
+    }
+  )
+
+  it('O032 with room below, the menu stays below', async () => {
+    const user = userEvent.setup()
+    const spy = mockRects(rect(20, 100, 32, 32), rect(20, 0, 180, 200))
+    renderMenu()
+
+    await user.click(triggerOf())
+    expect(menuOf()).toHaveClass('top-full', 'mt-1')
+    expect(menuOf()).not.toHaveClass('bottom-full')
+    expect(menuOf().style.transform).toBe('')
+    spy.mockRestore()
+  })
+
+  it.each([
+    ['absolute', 'start', rect(950, 100, 32, 32), 'translateX(-106px)'],
+    ['fixed', 'start', rect(950, 100, 32, 32), 'translateX(-106px)'],
+    ['absolute', 'end', rect(68, 100, 32, 32), 'translateX(80px)'],
+    ['fixed', 'end', rect(68, 100, 32, 32), 'translateX(80px)']
+  ] as const)(
+    'O032 the %s menu aligned %s slides back inside the window',
+    async (strategy, align, trigger, transform) => {
+      const user = userEvent.setup()
+      const spy = mockRects(trigger, rect(0, 0, 180, 200))
+      renderMenu({ align, strategy })
+
+      await user.click(triggerOf())
+      expect(window.innerWidth).toBe(1024)
+      expect(menuOf()).toHaveStyle({ transform })
+      spy.mockRestore()
+    }
+  )
 })

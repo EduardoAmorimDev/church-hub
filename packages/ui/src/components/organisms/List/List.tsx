@@ -13,7 +13,7 @@ import { tv } from '@church/ui/lib/tailwind-variants'
 import { EmptyState, EmptyStateProps } from '@church/ui/molecules/EmptyState'
 import { ListItem, ListItemProps } from '@church/ui/molecules/ListItem'
 import { SKELETON_PULSE, SKELETON_ROW_HEIGHT } from './data'
-import { ListDensityContext } from './List.context'
+import { ListDensityContext, ListVariantContext } from './List.context'
 import { ListDensity, ListProps, ListSectionProps } from './List.types'
 
 const list = tv({
@@ -21,12 +21,22 @@ const list = tv({
     root: 'flex flex-col text-primary',
     ul: 'm-0 list-none p-0',
     section: '[[data-list-section]+&]:mt-2',
-    heading: 'm-0 px-4 pt-3 pb-1 text-size-25 font-medium text-secondary',
+    heading: 'm-0 px-4 text-size-25 font-medium text-secondary',
     row: 'flex items-center gap-3 px-4 py-2',
     circle: ['size-8 shrink-0 rounded-full bg-selected', SKELETON_PULSE],
     lines: 'flex min-w-0 flex-1 flex-col gap-0.5',
     line: ['block h-3 rounded-lg bg-selected', SKELETON_PULSE]
-  }
+  },
+  variants: {
+    variant: {
+      plain: { heading: 'pt-3 pb-1' },
+      inset: {
+        root: 'rounded-xl border border-default bg-surface py-2',
+        heading: 'py-2'
+      }
+    }
+  },
+  defaultVariants: { variant: 'plain' }
 })
 
 // why: React's `isValidElement` guard does not narrow the props branch of
@@ -51,8 +61,9 @@ export const ListSection = ({
 }: ListSectionProps) => {
   const headingId = useId()
   const density = useContext(ListDensityContext)
+  const variant = useContext(ListVariantContext)
   const Heading = `h${headingLevel}` as const
-  const slots = list()
+  const slots = list({ variant })
 
   return (
     <section
@@ -77,9 +88,10 @@ export const List = ({
   empty,
   label,
   loading = false,
-  skeletonCount = 3
+  skeletonCount = 3,
+  variant = 'plain'
 }: ListProps) => {
-  const slots = list()
+  const slots = list({ variant })
   const items = Children.toArray(children)
   const hasSections = items.some(
     child => isValidElement(child) && child.type === ListSection
@@ -120,13 +132,15 @@ export const List = ({
 
   return (
     <ListDensityContext.Provider value={density}>
-      <div
-        aria-label={label}
-        className={slots.root({ className })}
-        role={label ? 'region' : undefined}
-      >
-        {body}
-      </div>
+      <ListVariantContext.Provider value={variant}>
+        <div
+          aria-label={label}
+          className={slots.root({ className })}
+          role={label ? 'region' : undefined}
+        >
+          {body}
+        </div>
+      </ListVariantContext.Provider>
     </ListDensityContext.Provider>
   )
 }

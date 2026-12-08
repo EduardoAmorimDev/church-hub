@@ -12,7 +12,7 @@ type ColumnPreviewProps = {
  * makes dragging move the entire column rather than just its header. */
 export const ColumnPreview = ({ column, rows }: ColumnPreviewProps) => (
   <div
-    className="bg-neutral-00 flex flex-col rounded-lg shadow-lg"
+    className="bg-surface shadow-elevation-low-bottom-24 flex flex-col rounded-lg"
     data-testid="column-preview"
   >
     <Cell heading label={column.header} type="default" />

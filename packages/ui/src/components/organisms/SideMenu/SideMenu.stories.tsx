@@ -71,6 +71,7 @@ export default {
 
 type Story = StoryObj<SideMenuProps>
 
+// invariant: Figma use case `14301:6506`, "Menu lateral" of the Painel.
 export const Default: Story = {}
 
 export const Collapsed: Story = {

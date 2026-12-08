@@ -20,7 +20,6 @@ import { Button } from '@church/ui/atoms/Button'
 import { Icon } from '@church/ui/atoms/Icon'
 import { IconButton } from '@church/ui/atoms/IconButton'
 import { Tooltip } from '@church/ui/atoms/Tooltip'
-import { fieldControl } from '@church/ui/utils'
 import { tv } from '@church/ui/lib/tailwind-variants'
 
 const datePicker = tv({
@@ -28,15 +27,21 @@ const datePicker = tv({
     root: 'flex w-full max-w-84 flex-col gap-2',
     head: 'flex items-center justify-between gap-1',
     caption: 'flex gap-1',
-    selectBox: [fieldControl(), 'relative flex h-8 items-center rounded-lg'],
-    select: [
-      'h-full cursor-pointer appearance-none rounded-lg bg-transparent pr-8 pl-2',
-      'font-sans text-size-50 text-primary outline-none'
+    selectBox: [
+      'relative flex h-10 items-center rounded-lg text-action transition-colors',
+      'hover:bg-hover'
     ],
-    selectIcon: 'pointer-events-none absolute right-2 text-secondary',
+    select: [
+      'h-full cursor-pointer appearance-none rounded-lg bg-transparent pr-8 pl-3',
+      'font-sans text-size-50 font-medium text-action'
+    ],
+    selectIcon: 'pointer-events-none absolute right-3',
     grid: 'w-full table-fixed border-separate border-spacing-x-0 border-spacing-y-0.5',
     weekday: 'py-1 text-center text-size-25 font-medium text-secondary',
-    shortcuts: 'flex gap-2 border-t border-default pt-2'
+    footer: 'flex flex-col gap-2 border-t border-default pt-2',
+    footerLabel: 'm-0 font-sans text-size-25 font-medium text-secondary',
+    footerRow: 'flex items-center gap-2',
+    cancel: 'ml-auto'
   }
 })
 
@@ -53,7 +58,7 @@ const dayCell = tv({
 const dayButton = tv({
   base: [
     'relative mx-auto inline-flex items-center justify-center rounded-full border-0 bg-transparent',
-    'text-size-50 font-normal tabular-nums text-primary transition-colors',
+    'text-size-50 leading-5 font-normal tabular-nums text-primary transition-colors',
     DAY_SIZE
   ],
   variants: {
@@ -81,6 +86,10 @@ const SHORTCUT_LABEL: Record<DatePickerShortcut, string> = {
   yesterday: 'Ontem'
 }
 
+type Draft = { start: Date | null; end: Date | null }
+
+const toKey = (date: Date | null) => (date ? toISO(date) : '')
+
 const capitalize = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1)
 
@@ -96,6 +105,7 @@ export const DatePicker = (props: DatePickerProps) => {
     onCancel,
     onChange,
     shortcuts = [],
+    shortcutsLabel = 'Filtros rápidos',
     value,
     yearRange,
     ...divProps
@@ -109,8 +119,22 @@ export const DatePicker = (props: DatePickerProps) => {
   const min = fromISO(minISO)
   const max = fromISO(maxISO)
   const selected = mode === 'range' ? null : fromISO(value)
-  const rangeStart = mode === 'range' ? fromISO(value?.start) : null
-  const rangeEnd = mode === 'range' ? fromISO(value?.end) : null
+  const committed: Draft = {
+    start: mode === 'range' ? fromISO(value?.start) : null,
+    end: mode === 'range' ? fromISO(value?.end) : null
+  }
+  const committedKey = `${toKey(committed.start)}|${toKey(committed.end)}`
+
+  // why: a range is a draft until "Aplicar" (Figma Date picker 14179:966);
+  // a new `value` from the consumer replaces the draft.
+  const [draft, setDraft] = useState<Draft>(committed)
+  const [draftOf, setDraftOf] = useState(committedKey)
+  if (draftOf !== committedKey) {
+    setDraftOf(committedKey)
+    setDraft(committed)
+  }
+  const rangeStart = draft.start
+  const rangeEnd = draft.end
 
   const [focus, setFocus] = useState<Date>(() => {
     const initial = selected ?? rangeStart ?? fromISO(initialMonth)
@@ -138,12 +162,29 @@ export const DatePicker = (props: DatePickerProps) => {
       return
     }
     if (!rangeStart || rangeEnd) {
-      onChange?.({ start: toISO(date), end: null })
+      setDraft({ start: date, end: null })
       return
     }
     const [low, high] =
       date < rangeStart ? [date, rangeStart] : [rangeStart, date]
-    onChange?.({ start: toISO(low), end: toISO(high) })
+    setDraft({ start: low, end: high })
+  }
+
+  const apply = () => {
+    if (mode !== 'range' || !rangeStart || !rangeEnd) return
+    onChange?.({ start: toISO(rangeStart), end: toISO(rangeEnd) })
+  }
+
+  const cancel = () => {
+    setDraft(committed)
+    onCancel?.()
+  }
+
+  const pickShortcut = (date: Date) => {
+    if (isBlocked(date)) return
+    setFocus(date)
+    if (mode === 'range') setDraft({ start: date, end: date })
+    else pick(date)
   }
 
   const moveFocus = (date: Date) => {
@@ -180,7 +221,7 @@ export const DatePicker = (props: DatePickerProps) => {
       pick(focus)
     } else if (key === 'Escape' && onCancel) {
       event.preventDefault()
-      onCancel()
+      cancel()
     }
   }
 
@@ -251,7 +292,7 @@ export const DatePicker = (props: DatePickerProps) => {
             <Icon
               className={slots.selectIcon()}
               name="expand_more"
-              size="medium"
+              size="small"
             />
           </span>
           <span className={slots.selectBox()}>
@@ -274,7 +315,7 @@ export const DatePicker = (props: DatePickerProps) => {
             <Icon
               className={slots.selectIcon()}
               name="expand_more"
-              size="medium"
+              size="small"
             />
           </span>
         </div>
@@ -377,26 +418,47 @@ export const DatePicker = (props: DatePickerProps) => {
           ))}
         </tbody>
       </table>
-      {mode !== 'range' && shortcuts.length > 0 && (
-        <div className={slots.shortcuts()}>
-          {shortcuts.map(shortcut => {
-            const date = shortcutDates[shortcut]
-            return (
+      {(mode === 'range' || shortcuts.length > 0) && (
+        <div className={slots.footer()}>
+          {shortcuts.length > 0 && (
+            <p className={slots.footerLabel()}>{shortcutsLabel}</p>
+          )}
+          <div className={slots.footerRow()}>
+            {shortcuts.map(shortcut => (
               <Button
                 color="neutral"
-                disabled={Boolean(isBlocked(date))}
+                disabled={Boolean(isBlocked(shortcutDates[shortcut]))}
                 key={shortcut}
-                onClick={() => {
-                  setFocus(date)
-                  pick(date)
-                }}
+                onClick={() => pickShortcut(shortcutDates[shortcut])}
                 size="small"
                 variant="ghost"
               >
                 {SHORTCUT_LABEL[shortcut]}
               </Button>
-            )
-          })}
+            ))}
+            {mode === 'range' && (
+              <>
+                <Button
+                  className={slots.cancel()}
+                  color="neutral"
+                  onClick={cancel}
+                  size="small"
+                  variant="transparent"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  color="neutral"
+                  disabled={!rangeStart || !rangeEnd}
+                  onClick={apply}
+                  size="small"
+                  variant="filled"
+                >
+                  Aplicar
+                </Button>
+              </>
+            )}
+          </div>
         </div>
       )}
     </div>

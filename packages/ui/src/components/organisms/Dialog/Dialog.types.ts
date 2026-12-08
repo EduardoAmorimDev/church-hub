@@ -1,7 +1,12 @@
 import { ReactNode } from 'react'
 import { IconName } from '@church/ui/atoms/Icon'
 
-export type DialogColor = 'neutral' | 'destructive' | 'positive' | 'attention'
+export type DialogColor =
+  | 'neutral'
+  | 'destructive'
+  | 'positive'
+  | 'attention'
+  | 'info'
 
 export type DialogAction = {
   label: string
@@ -27,8 +32,11 @@ export type DialogProps = {
   primaryAction?: DialogPrimaryAction
   secondaryAction?: DialogAction
   size?: 'small' | 'medium' | 'large'
-  /** invariant: Lamb's `status`; `attention` keeps the primary `neutral`. */
+  // invariant: Lamb's `status` (`destructive` = Danger, `attention` =
+  // Warning); only `destructive` turns the primary action red.
   color?: DialogColor
+  // why: Figma `⇄ Icon` swaps only the glyph; without `color` there is no icon.
+  iconName?: IconName
   dismissible?: boolean
   /** invariant: locks the footer, Fechar, Esc and the scrim click. */
   loading?: boolean

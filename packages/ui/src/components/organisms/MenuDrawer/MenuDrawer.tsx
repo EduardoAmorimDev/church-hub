@@ -8,7 +8,8 @@ import { NavItem } from '@church/ui/atoms/NavItem'
 import { tv } from '@church/ui/lib/tailwind-variants'
 import { Navigation } from '@church/ui/molecules/Navigation'
 import { ProfileButton } from '@church/ui/organisms/SideMenu/components'
-import { LAYER, useModalLayer } from '@church/ui/utils'
+import { LAYER, useExitPresence, useModalLayer } from '@church/ui/utils'
+import { MENU_DRAWER_EXIT_MS, MENU_DRAWER_MOTION } from './data'
 import { MenuDrawerProps } from './MenuDrawer.types'
 
 const menuDrawer = tv({
@@ -21,19 +22,45 @@ const menuDrawer = tv({
     ],
     bar: [
       'flex h-16 shrink-0 items-center justify-between',
-      'border-b border-default bg-surface px-5'
+      'border-b border-default bg-surface px-4'
     ],
-    middle: 'min-h-0 flex-1 overflow-y-auto px-5 py-4',
-    footer: 'flex flex-col gap-2 border-t border-default px-5 pt-3 pb-5',
+    middle: 'flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4',
+    footer: 'flex flex-col gap-2 border-t border-default px-4 pt-3 pb-4',
     footerList: 'flex flex-col gap-2'
   },
   variants: {
     side: {
-      right: { panel: 'right-0 shadow-elevation-low-left' },
-      left: { panel: 'left-0 shadow-elevation-low-right' }
+      right: { panel: 'right-0 shadow-elevation-high-left' },
+      left: { panel: 'left-0 shadow-elevation-high-right' }
+    },
+    closing: {
+      true: {},
+      false: {}
     }
   },
-  defaultVariants: { side: 'right' }
+  compoundVariants: [
+    {
+      side: 'right',
+      closing: false,
+      class: { panel: MENU_DRAWER_MOTION.right.enter }
+    },
+    {
+      side: 'right',
+      closing: true,
+      class: { panel: MENU_DRAWER_MOTION.right.exit }
+    },
+    {
+      side: 'left',
+      closing: false,
+      class: { panel: MENU_DRAWER_MOTION.left.enter }
+    },
+    {
+      side: 'left',
+      closing: true,
+      class: { panel: MENU_DRAWER_MOTION.left.exit }
+    }
+  ],
+  defaultVariants: { closing: false, side: 'right' }
 })
 
 export const MenuDrawer = ({
@@ -49,6 +76,7 @@ export const MenuDrawer = ({
 }: MenuDrawerProps) => {
   const panelRef = useRef<HTMLDivElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
+  const presence = useExitPresence(open, MENU_DRAWER_EXIT_MS)
 
   const layer = useModalLayer(open, {
     ref: panelRef,
@@ -56,9 +84,9 @@ export const MenuDrawer = ({
     initialFocus: () => closeRef.current
   })
 
-  if (!open) return null
+  if (!presence.mounted) return null
 
-  const slots = menuDrawer({ side })
+  const slots = menuDrawer({ closing: presence.closing, side })
 
   return (
     <>
@@ -77,7 +105,7 @@ export const MenuDrawer = ({
         tabIndex={-1}
       >
         <div className={slots.bar()}>
-          <Logo className="h-9" variant="full" />
+          <Logo className="h-8" variant="full" />
           <IconButton
             aria-label="Fechar menu"
             color="neutral"
@@ -104,6 +132,7 @@ export const MenuDrawer = ({
           )}
           {user && (
             <ProfileButton
+              icon="expand_more"
               menuItems={profileMenuItems}
               onClick={onProfileClick}
               user={user}

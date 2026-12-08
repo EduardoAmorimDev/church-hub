@@ -3,7 +3,7 @@
 import { Cell } from '@church/ui/atoms/Cell'
 import { Icon } from '@church/ui/atoms/Icon'
 import { useTableContext } from '../Table.context'
-import { columnAlign, table } from '../Table.styles'
+import { columnAlign, edgeCell, table } from '../Table.styles'
 import {
   useColumnSortable,
   useDraggingColumnId
@@ -37,7 +37,8 @@ export const TableHeadContent = ({
   column,
   dragHandleRef
 }: TableHeadContentProps) => {
-  const { onSortChange } = useTableContext()
+  const { columns, onSortChange, selectable } = useTableContext()
+  const index = columns.findIndex(item => item.id === column.id)
   const draggingColumnId = useDraggingColumnId()
   const reorderable = column.reorderable !== false
   const direction = column.sortDirection ?? 'none'
@@ -75,7 +76,13 @@ export const TableHeadContent = ({
     <Cell
       className={columnAlign({
         align: column.align,
-        className: draggingColumnId === column.id ? 'opacity-40' : undefined
+        className: [
+          edgeCell({
+            first: !selectable && index === 0,
+            last: index === columns.length - 1
+          }),
+          draggingColumnId === column.id ? 'opacity-40' : undefined
+        ]
       })}
       heading
       iconLeft={dragHandle}

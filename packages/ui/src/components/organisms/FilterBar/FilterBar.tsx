@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@church/ui/atoms/Button'
-import { Icon } from '@church/ui/atoms/Icon'
+import { Filter } from '@church/ui/atoms/Filter'
 import { tv } from '@church/ui/lib/tailwind-variants'
 import { FilterChip } from '@church/ui/atoms/FilterChip'
 import { BottomSheet } from '@church/ui/organisms/BottomSheet'
@@ -24,10 +24,6 @@ const filterBar = tv({
     count: [
       'm-0 text-size-50 font-medium whitespace-nowrap text-secondary',
       COUNT_DENSITY
-    ],
-    pill: [
-      'ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1',
-      'bg-action-primary text-size-25 font-semibold text-inverse'
     ],
     chips: ['flex items-center gap-2', CHIPS_ROW_DENSITY],
     list: ['m-0 flex list-none gap-2', CHIP_LIST_DENSITY],
@@ -105,26 +101,15 @@ export const FilterBar = ({
           <div className={slots.search()}>{search}</div>
         )}
         {panel != null && panel !== false && (
-          <Button
-            aria-expanded={openAs !== null}
+          <Filter
             aria-haspopup="dialog"
-            aria-label={
-              count > 0 ? `${filtersLabel}, ${count} ativos` : filtersLabel
-            }
-            color="neutral"
+            count={count}
             onClick={open}
+            open={openAs !== null}
             ref={buttonRef}
-            size="small"
-            startIcon={<Icon name="tune" />}
-            variant="ghost"
-          >
-            {filtersLabel}
-            {count > 0 && (
-              <span aria-hidden="true" className={slots.pill()}>
-                {count}
-              </span>
-            )}
-          </Button>
+            text={filtersLabel}
+            variant="icon"
+          />
         )}
         {resultCount != null && (
           <p aria-live="polite" className={slots.count()} role="status">

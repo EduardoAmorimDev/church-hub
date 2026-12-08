@@ -608,4 +608,27 @@ describe('NavItem', () => {
     expect(screen.getByRole('button', { name: 'Avisos' })).toBeInTheDocument()
     expect(screen.queryByText(/novos/)).not.toBeInTheDocument()
   })
+  it('O040 the collapsed pop-up has border-default and the low bottom elevation', () => {
+    render(
+      <ul>
+        <NavItem
+          collapsed
+          iconName="group"
+          label="Pessoas"
+          subItems={[{ label: 'Membros' }]}
+        />
+      </ul>
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Pessoas' }))
+    const popup = screen.getByRole('button', { name: 'Membros' }).closest('ul')
+
+    expect(popup).toHaveClass(
+      'border',
+      'border-default',
+      'shadow-elevation-low-bottom-24'
+    )
+    expect(popup).not.toHaveClass('shadow-xl')
+    expect(popup).not.toHaveClass('border-neutral-17')
+  })
 })

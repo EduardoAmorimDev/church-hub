@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Button } from '@church/ui/atoms/Button'
 import { IconButton } from '@church/ui/atoms/IconButton'
@@ -16,8 +16,13 @@ const renderDrawer = (props: Partial<DrawerProps> = {}) =>
 
 const dialogOf = () => screen.getByRole('dialog', { name: TITLE })
 const headingOf = () => screen.getByRole('heading', { name: TITLE })
+const startOf = () => {
+  const start = headingOf().parentElement?.parentElement
+  if (!start) throw new Error('no start group')
+  return start
+}
 const headerOf = () => {
-  const header = headingOf().parentElement?.parentElement
+  const header = startOf().parentElement
   if (!header) throw new Error('no header')
   return header
 }
@@ -29,9 +34,56 @@ const scrimOf = (container: HTMLElement) => {
   return scrim
 }
 
+// why: `motion` reads the reduced-motion preference through matchMedia,
+// which jsdom does not provide (same stub as BottomSheet.spec).
+let prefersReducedMotion = false
+const preferenceListeners = new Set<EventListenerOrEventListenerObject>()
+
+const setReducedMotion = (reduce: boolean) => {
+  prefersReducedMotion = reduce
+  const change = new Event('change')
+  preferenceListeners.forEach(listener =>
+    typeof listener === 'function'
+      ? listener(change)
+      : listener.handleEvent(change)
+  )
+}
+
+beforeAll(() => {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    value: (query: string): MediaQueryList => ({
+      get matches() {
+        return query.includes('prefers-reduced-motion') && prefersReducedMotion
+      },
+      media: query,
+      onchange: null,
+      addEventListener: (
+        _type: string,
+        listener: EventListenerOrEventListenerObject
+      ) => {
+        preferenceListeners.add(listener)
+      },
+      removeEventListener: (
+        _type: string,
+        listener: EventListenerOrEventListenerObject
+      ) => {
+        preferenceListeners.delete(listener)
+      },
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false
+    })
+  })
+})
+
 afterEach(() => {
+  jest.useRealTimers()
+  setReducedMotion(false)
   document.body.style.overflow = ''
 })
+
+const NAVIGATION = { position: '3 de 120' }
 
 describe('Drawer', () => {
   it('modal drawer layer F30: Figma z/drawer', () => {
@@ -61,13 +113,13 @@ describe('Drawer', () => {
     expect(dialog).toHaveClass(
       'fixed',
       'z-41',
-      'top-6',
-      'right-6',
-      'bottom-6',
+      'top-3',
+      'right-3',
+      'bottom-3',
       'w-drawer',
       'max-w-drawer-modal',
       'bg-surface',
-      'rounded-3xl',
+      'rounded-xl',
       'shadow-elevation-high-left',
       'overflow-hidden',
       'flex',
@@ -91,15 +143,14 @@ describe('Drawer', () => {
     expect(headerOf()).toHaveClass(
       'flex',
       'items-center',
-      'gap-3',
+      'gap-2',
       'px-6',
-      'pt-6',
-      'pb-3',
+      'min-h-16',
       'border-b',
       'border-default'
     )
     expect(headingOf().tagName).toBe('H2')
-    expect(headingOf()).toHaveClass('text-size-75', 'font-semibold')
+    expect(headingOf()).toHaveClass('text-size-75', 'font-medium')
     expect(description).toHaveClass(
       'text-size-50',
       'leading-5',
@@ -131,10 +182,14 @@ describe('Drawer', () => {
     const children = Array.from(headerOf().children)
 
     expect(children).toEqual([
-      back,
-      headingOf().parentElement,
+      startOf(),
       buttonOf('Editar'),
+      headerOf().querySelector('[aria-hidden="true"].w-px'),
       close
+    ])
+    expect(Array.from(startOf().children)).toEqual([
+      back,
+      headingOf().parentElement
     ])
     ;[back, close].forEach(button =>
       expect(button).toHaveClass('bg-transparent', 'text-action', 'size-10')
@@ -166,7 +221,8 @@ describe('Drawer', () => {
     expect(body).toHaveClass(
       'flex-1',
       'overflow-auto',
-      'p-6',
+      'px-6',
+      'py-8',
       'flex',
       'flex-col',
       'gap-4',
@@ -183,8 +239,9 @@ describe('Drawer', () => {
     expect(footer).toHaveClass(
       'flex',
       'items-center',
-      'p-6',
-      'gap-2.5',
+      'px-6',
+      'py-4',
+      'gap-4',
       'border-t',
       'border-default'
     )
@@ -273,5 +330,318 @@ describe('Drawer', () => {
     expect(screen.getByRole('region', { name: TITLE })).not.toHaveClass(
       'motion-safe:animate-drawer-in'
     )
+  })
+
+  it('O017 the modal panel floats 12px from the edges with a 12px radius', () => {
+    renderDrawer()
+
+    expect(dialogOf()).toHaveClass(
+      'top-3',
+      'right-3',
+      'bottom-3',
+      'rounded-xl',
+      'w-drawer',
+      'max-w-drawer-modal'
+    )
+    ;['top-6', 'right-6', 'bottom-6', 'rounded-3xl'].forEach(name =>
+      expect(dialogOf()).not.toHaveClass(name)
+    )
+  })
+
+  it('O018 the header is 64px, padded 0/24, with a medium f2 title', () => {
+    const { unmount } = renderDrawer()
+
+    expect(headerOf()).toHaveClass(
+      'h-16',
+      'px-6',
+      'items-center',
+      'border-b',
+      'border-default'
+    )
+    expect(headingOf()).toHaveClass('font-medium', 'text-size-75')
+    expect(headingOf()).not.toHaveClass('font-semibold')
+    unmount()
+
+    renderDrawer({ description: 'Membro desde 0000' })
+    expect(headerOf()).toHaveClass('min-h-16')
+    expect(headerOf()).not.toHaveClass('h-16')
+  })
+
+  it('O019 the body is padded 32/24 with 16px gaps and the scrollbar', () => {
+    renderDrawer({ children: <p>Dados de exemplo</p> })
+
+    expect(bodyOf()).toHaveClass('px-6', 'py-8', 'gap-4', 'scrollbar')
+  })
+
+  it('O020 the footer is padded 16/24 with 16px gaps and a top border', () => {
+    renderDrawer({ footer: <Button>Aprovar</Button> })
+    const footer = buttonOf('Aprovar').parentElement
+
+    expect(footer).toHaveClass(
+      'px-6',
+      'py-4',
+      'gap-4',
+      'border-t',
+      'border-default'
+    )
+    expect(footer).not.toHaveClass('p-6')
+    expect(footer).not.toHaveClass('gap-2.5')
+  })
+
+  it('O021 a 1x20 divider separates the header actions from the close', () => {
+    const { unmount } = renderDrawer({
+      headerActions: <Button size="small">Editar</Button>,
+      onClose: jest.fn()
+    })
+    const close = buttonOf('Fechar')
+    const divider = close.previousElementSibling
+
+    expect(divider).toHaveAttribute('aria-hidden', 'true')
+    expect(divider).toHaveClass('h-5', 'w-px', 'bg-border-default')
+    expect(divider?.previousElementSibling).toBe(buttonOf('Editar'))
+    unmount()
+
+    renderDrawer({ onClose: jest.fn() })
+    expect(buttonOf('Fechar').previousElementSibling).toBe(startOf())
+    expect(headerOf().querySelector('.w-px')).toBeNull()
+  })
+
+  it('O022 navigation shows the arrows, the title and the position', async () => {
+    const user = userEvent.setup()
+    const onPrevious = jest.fn()
+    const onNext = jest.fn()
+    const { unmount } = renderDrawer({
+      navigation: { ...NAVIGATION, onNext, onPrevious }
+    })
+    const previous = buttonOf('Registro anterior')
+    const next = buttonOf('Próximo registro')
+    const stepper = previous.parentElement
+    const position = screen.getByText('3 de 120')
+
+    expect(startOf()).toHaveClass('gap-3', 'items-center')
+    expect(Array.from(startOf().children)).toEqual([
+      stepper,
+      headingOf().parentElement,
+      position
+    ])
+    expect(stepper).toHaveClass('gap-1')
+    expect(stepper?.lastElementChild).toBe(next)
+    ;[previous, next].forEach(button =>
+      expect(button).toHaveClass('bg-subtle', 'text-action', 'size-10')
+    )
+    expect(previous).toHaveTextContent('chevron_left')
+    expect(next).toHaveTextContent('chevron_right')
+    expect(position).toHaveClass(
+      'text-size-25',
+      'font-normal',
+      'text-secondary'
+    )
+
+    await user.click(previous)
+    await user.click(next)
+    expect(onPrevious).toHaveBeenCalledTimes(1)
+    expect(onNext).toHaveBeenCalledTimes(1)
+    unmount()
+
+    renderDrawer({
+      navigation: {
+        ...NAVIGATION,
+        nextLabel: 'Próxima pessoa',
+        onPrevious,
+        previousLabel: 'Pessoa anterior'
+      }
+    })
+    expect(buttonOf('Pessoa anterior')).toBeEnabled()
+    expect(buttonOf('Próxima pessoa')).toBeDisabled()
+  })
+
+  it('O023 ArrowLeft and ArrowRight switch records from inside the panel', () => {
+    const onPrevious = jest.fn()
+    const onNext = jest.fn()
+    renderDrawer({
+      children: <Button>Ação de exemplo</Button>,
+      navigation: { ...NAVIGATION, onNext, onPrevious }
+    })
+
+    fireEvent.keyDown(bodyOf(), { key: 'ArrowLeft' })
+    fireEvent.keyDown(buttonOf('Ação de exemplo'), { key: 'ArrowRight' })
+    expect(onPrevious).toHaveBeenCalledTimes(1)
+    expect(onNext).toHaveBeenCalledTimes(1)
+  })
+
+  it.each([
+    ['input', <input aria-label="Campo" key="field" />],
+    ['textarea', <textarea aria-label="Campo" key="field" />],
+    ['select', <select aria-label="Campo" key="field" />],
+    [
+      'contenteditable',
+      <div aria-label="Campo" contentEditable key="field" role="textbox" />
+    ]
+  ])('O023 the arrows only move the caret in a %s', (_kind, field) => {
+    const onPrevious = jest.fn()
+    const onNext = jest.fn()
+    renderDrawer({
+      children: field,
+      navigation: { ...NAVIGATION, onNext, onPrevious }
+    })
+    const target = screen.getByLabelText('Campo')
+
+    fireEvent.keyDown(target, { key: 'ArrowLeft' })
+    fireEvent.keyDown(target, { key: 'ArrowRight' })
+    expect(onPrevious).not.toHaveBeenCalled()
+    expect(onNext).not.toHaveBeenCalled()
+  })
+
+  it('O024 a new position fades the content in without reopening the panel', () => {
+    const { rerender } = render(
+      <Drawer navigation={NAVIGATION} title={TITLE}>
+        <p>Registro de exemplo</p>
+      </Drawer>
+    )
+    const panel = dialogOf()
+    const first = screen.getByText('Registro de exemplo').parentElement
+
+    expect(first).toHaveClass('motion-safe:animate-content-fade')
+    ;['4 de 120', '5 de 120'].forEach(position => {
+      const before = screen.getByText('Registro de exemplo').parentElement
+      rerender(
+        <Drawer navigation={{ position }} title={TITLE}>
+          <p>Registro de exemplo</p>
+        </Drawer>
+      )
+      const after = screen.getByText('Registro de exemplo').parentElement
+
+      expect(after).not.toBe(before)
+      expect(after).toHaveClass('motion-safe:animate-content-fade')
+      expect(after?.parentElement).toBe(bodyOf())
+      expect(dialogOf()).toBe(panel)
+    })
+  })
+
+  it('O025 closing keeps the panel and the scrim for 200ms, sliding out', () => {
+    jest.useFakeTimers()
+    const { container, rerender } = render(
+      <Drawer onClose={jest.fn()} open title={TITLE} />
+    )
+    const panel = dialogOf()
+    const scrim = scrimOf(container)
+
+    rerender(<Drawer onClose={jest.fn()} open={false} title={TITLE} />)
+    expect(dialogOf()).toBe(panel)
+    expect(scrimOf(container)).toBe(scrim)
+    expect(panel).toHaveClass('animate-drawer-out')
+    expect(panel).not.toHaveClass('motion-safe:animate-drawer-in')
+    act(() => jest.advanceTimersByTime(199))
+    expect(dialogOf()).toBe(panel)
+    act(() => jest.advanceTimersByTime(1))
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('O025 reopening during the exit keeps the panel mounted', () => {
+    jest.useFakeTimers()
+    const { rerender } = render(<Drawer open title={TITLE} />)
+    const panel = dialogOf()
+
+    rerender(<Drawer open={false} title={TITLE} />)
+    act(() => jest.advanceTimersByTime(100))
+    rerender(<Drawer open title={TITLE} />)
+    act(() => jest.advanceTimersByTime(300))
+    expect(dialogOf()).toBe(panel)
+    expect(panel).toHaveClass('motion-safe:animate-drawer-in')
+    expect(panel).not.toHaveClass('animate-drawer-out')
+  })
+
+  it('O025 under reduced motion the drawer unmounts at once', () => {
+    setReducedMotion(true)
+    const { container, rerender } = render(<Drawer open title={TITLE} />)
+
+    rerender(<Drawer open={false} title={TITLE} />)
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('O025 closing returns the focus to the trigger', async () => {
+    const Harness = ({ open }: { open: boolean }) => (
+      <>
+        <button type="button">Abrir registro</button>
+        <Drawer open={open} title={TITLE}>
+          <Button>Ação de exemplo</Button>
+        </Drawer>
+      </>
+    )
+    const { rerender } = render(<Harness open={false} />)
+    const trigger = buttonOf('Abrir registro')
+    trigger.focus()
+
+    rerender(<Harness open />)
+    await waitFor(() => expect(bodyOf()).toHaveFocus())
+    rerender(<Harness open={false} />)
+    expect(trigger).toHaveFocus()
+  })
+
+  it('L2C a focus lost with the switched content goes back to the body', () => {
+    const { rerender } = render(
+      <Drawer navigation={NAVIGATION} title={TITLE}>
+        <Button>Ação de exemplo</Button>
+      </Drawer>
+    )
+    buttonOf('Ação de exemplo').focus()
+
+    rerender(
+      <Drawer navigation={{ position: '4 de 120' }} title={TITLE}>
+        <Button>Ação de exemplo</Button>
+      </Drawer>
+    )
+    expect(bodyOf()).toHaveFocus()
+  })
+
+  it('R104 Editar, the kebab, the divider and Fechar sit 8px apart', () => {
+    renderDrawer({
+      headerActions: (
+        <>
+          <Button size="small">Editar</Button>
+          <IconButton aria-label="Mais ações" size="small">
+            <Icon name="more_vert" />
+          </IconButton>
+        </>
+      ),
+      onClose: jest.fn()
+    })
+    const header = headerOf()
+
+    expect(header).toHaveClass('gap-2')
+    expect(header).not.toHaveClass('gap-3')
+    expect(buttonOf('Editar').parentElement).toBe(header)
+    expect(buttonOf('Mais ações').parentElement).toBe(header)
+    expect(buttonOf('Fechar').parentElement).toBe(header)
+  })
+
+  it('R105 the scrim fades in with the panel and out with its exit', () => {
+    jest.useFakeTimers()
+    const { container, rerender } = render(
+      <Drawer onClose={jest.fn()} open title={TITLE} />
+    )
+    const scrim = scrimOf(container)
+
+    expect(scrim).toHaveClass('motion-safe:animate-scrim-in')
+    expect(scrim).not.toHaveClass('animate-scrim-out')
+    expect(dialogOf()).toHaveClass('motion-safe:animate-drawer-in')
+
+    rerender(<Drawer onClose={jest.fn()} open={false} title={TITLE} />)
+    expect(scrimOf(container)).toBe(scrim)
+    expect(scrim).toHaveClass('animate-scrim-out')
+    expect(scrim).not.toHaveClass('motion-safe:animate-scrim-in')
+    expect(dialogOf()).toHaveClass('animate-drawer-out')
+    act(() => jest.advanceTimersByTime(199))
+    expect(scrim).toBeInTheDocument()
+    act(() => jest.advanceTimersByTime(1))
+    expect(container).toBeEmptyDOMElement()
+  })
+
+  it('R105 under reduced motion the scrim leaves at once with the panel', () => {
+    setReducedMotion(true)
+    const { container, rerender } = render(<Drawer open title={TITLE} />)
+
+    rerender(<Drawer open={false} title={TITLE} />)
+    expect(container).toBeEmptyDOMElement()
   })
 })

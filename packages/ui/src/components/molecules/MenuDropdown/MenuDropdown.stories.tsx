@@ -15,7 +15,7 @@ export default {
     docs: {
       description: {
         component:
-          'The Lamb DS `MenuDropdown`: an action menu anchored to its trigger. Arrows move between enabled items, Esc closes and returns focus, Tab or a click outside closes. A `destructive` item opens its confirmation afterwards.'
+          'The Lamb DS `MenuDropdown`, Figma Menu `org_painel_menu_dropdown` (`13033:3147`): an action menu anchored to its trigger. Arrows move between enabled items, Esc closes and returns focus, Tab or a click outside closes. A `destructive` item opens its confirmation afterwards.'
       }
     }
   },
@@ -61,6 +61,7 @@ export default {
 
 export const Default: StoryObj<MenuDropdownProps> = {}
 
+// invariant: Figma use case `14301:5540`, "Menu de ações" opened from the ⋮.
 export const MoreOptions: StoryObj<MenuDropdownProps> = {
   args: {
     align: 'end',
@@ -98,4 +99,14 @@ export const FixedInsideOverflow: StoryObj<MenuDropdownProps> = {
       </div>
     )
   ]
+}
+
+export const DestructiveAction: StoryObj<MenuDropdownProps> = {
+  args: {
+    items: [
+      { iconName: 'edit', label: 'Editar' },
+      { iconName: 'content_copy', label: 'Duplicar' },
+      { color: 'destructive', iconName: 'delete', label: 'Excluir' }
+    ]
+  }
 }

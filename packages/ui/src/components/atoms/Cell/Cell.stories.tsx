@@ -9,12 +9,12 @@ const meta: Meta<typeof Cell> = {
   parameters: {
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13615-5291&m=dev'
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13616-5097&m=dev'
     },
     docs: {
       description: {
         component:
-          'The Lamb DS `Cell` atom — one table cell. Header cells are 40px tall, data cells 48px.'
+          'The Lamb DS `Cell` atom — one cell of the Table set (`13616:5097`). Header cells are 40px tall, data cells 56px (64px with a paragraph).'
       }
     }
   },
@@ -40,7 +40,7 @@ const meta: Meta<typeof Cell> = {
 export default meta
 
 export const Default: StoryObj<typeof Cell> = {
-  args: { label: 'Ana Beatriz', paragraph: 'Diaconia', type: 'default' }
+  args: { label: 'Pessoa Exemplo A', paragraph: 'Diaconia', type: 'default' }
 }
 
 export const WithIcon: StoryObj<typeof Cell> = {
@@ -53,7 +53,11 @@ export const WithIcon: StoryObj<typeof Cell> = {
 }
 
 export const WithAvatar: StoryObj<typeof Cell> = {
-  args: { label: 'Ana Beatriz', paragraph: 'Membro fictício', type: 'avatar' }
+  args: {
+    label: 'Pessoa Exemplo A',
+    paragraph: 'Membro fictício',
+    type: 'avatar'
+  }
 }
 
 export const WithAvatarGroup: StoryObj<typeof Cell> = {
@@ -103,14 +107,14 @@ export const AllVariants: StoryFn<typeof Cell> = () => (
       <span className="text-secondary text-size-25">Data</span>
       <div className="flex items-center">
         <Cell aria-label="Selecionar linha" checked type="check" />
-        <Cell label="Ana Beatriz" paragraph="Diaconia" type="default" />
+        <Cell label="Pessoa Exemplo A" paragraph="Diaconia" type="default" />
         <Cell label="Sem segunda linha" type="default" />
         <Cell
           icon={<Icon name="event" />}
           label="Culto de domingo"
           type="default"
         />
-        <Cell label="Carlos Menezes" paragraph="Diaconia" type="avatar" />
+        <Cell label="Pessoa Exemplo B" paragraph="Diaconia" type="avatar" />
         <Cell
           action={
             <Cell

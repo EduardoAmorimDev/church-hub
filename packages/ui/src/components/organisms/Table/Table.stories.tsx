@@ -40,7 +40,7 @@ const rows: TableRowData[] = [
         type: 'default'
       },
       name: {
-        label: 'Ana Beatriz',
+        label: 'Pessoa Exemplo A',
         paragraph: 'Membro desde 2019',
         type: 'avatar'
       },
@@ -63,7 +63,7 @@ const rows: TableRowData[] = [
       },
       ministry: { label: 'Diaconia', type: 'default' },
       name: {
-        label: 'Carlos Menezes',
+        label: 'Pessoa Exemplo B',
         paragraph: 'Membro desde 2021',
         type: 'avatar'
       },
@@ -76,7 +76,11 @@ const rows: TableRowData[] = [
     cells: {
       actions: { actions: [], type: 'action' },
       ministry: { label: 'Ensino', type: 'default' },
-      name: { label: 'Denise Prado', paragraph: 'Visitante', type: 'avatar' },
+      name: {
+        label: 'Pessoa Exemplo C',
+        paragraph: 'Visitante',
+        type: 'avatar'
+      },
       attendance: { label: '3', type: 'default' },
       status: { tag: <Tag size="small">Inativa</Tag>, type: 'tag' }
     },
@@ -96,7 +100,7 @@ const meta: Meta<typeof Table> = {
     docs: {
       description: {
         component:
-          'The Lamb DS `Table` organism. Compound API: `Table.Header`, `Table.Body`, `Table.Row`, `Table.Column`, `Table.Head`, `Table.Cell`. Column order and selection live in the root.'
+          'The Lamb DS `Table` organism (`org_painel_table`, `13616:5097`). Compound API: `Table.Header`, `Table.Body`, `Table.Row`, `Table.Column`, `Table.Head`, `Table.Cell`. Column order and selection live in the root.'
       }
     },
     layout: 'padded'
@@ -134,6 +138,10 @@ const meta: Meta<typeof Table> = {
     selectable: {
       control: 'boolean',
       table: { defaultValue: { summary: 'false' } }
+    },
+    skeletonCount: {
+      control: 'number',
+      table: { defaultValue: { summary: '3' } }
     }
   }
 }
@@ -151,6 +159,7 @@ const Selectable: StoryFn<typeof Table> = args => {
   )
 }
 
+// invariant: Figma use case `14301:7839`, "Tabela de membros".
 export const Default: StoryObj<typeof Table> = { render: Selectable }
 
 const OrderControlled: StoryFn<typeof Table> = args => {
@@ -258,5 +267,23 @@ export const NotSelectable: StoryObj<typeof Table> = {
 export const Empty: StoryObj<typeof Table> = { args: { rows: [] } }
 
 export const Loading: StoryObj<typeof Table> = { args: { state: 'loading' } }
+
+// invariant: Figma use case `14312:6947`, "Tabela carregando": real header,
+// skeleton cells, circle and bar in the person column.
+export const LoadingWithAvatar: StoryObj<typeof Table> = {
+  args: {
+    columns: columns.map(
+      (column): ColumnDefinition =>
+        column.id === 'name' ? { ...column, skeleton: 'avatar' } : column
+    ),
+    rows: [],
+    skeletonCount: 5,
+    state: 'loading'
+  }
+}
+
+export const LoadingMessage: StoryObj<typeof Table> = {
+  args: { loadingContent: 'Carregando membros…', state: 'loading' }
+}
 
 export const Error: StoryObj<typeof Table> = { args: { state: 'error' } }

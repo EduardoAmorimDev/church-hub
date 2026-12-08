@@ -5,7 +5,7 @@ import { tv } from '@church/ui/lib/tailwind-variants'
 // choice) like the pressed state; a disabled item keeps neither.
 const menuItem = tv({
   base: [
-    'flex min-h-9 w-full items-center gap-2 rounded-lg border-0 bg-transparent px-3 py-2',
+    'flex min-h-10 w-full items-center gap-2 rounded-lg border-0 bg-transparent px-3 py-2',
     'text-left text-size-50 font-medium transition-colors',
     'not-disabled:hover:bg-hover focus-visible:bg-hover not-disabled:active:bg-selected',
     'data-[active=true]:bg-selected disabled:text-disabled'

@@ -21,9 +21,19 @@ const Render = (args: BottomSheetProps) => {
       <BottomSheet
         {...args}
         footer={
-          <Button color="neutral" onClick={close} size="large">
-            Salvar presença
-          </Button>
+          <>
+            <Button color="neutral" onClick={close} size="medium">
+              Salvar
+            </Button>
+            <Button
+              color="neutral"
+              onClick={close}
+              size="medium"
+              variant="transparent"
+            >
+              Cancelar
+            </Button>
+          </>
         }
         onClose={close}
         open={open}
@@ -36,10 +46,14 @@ export default {
   title: 'organisms/BottomSheet',
   component: BottomSheet,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14178-758&m=dev'
+    },
     docs: {
       description: {
         component:
-          'The Lamb DS `BottomSheet`: a panel anchored to the bottom for quick actions, filters and choices in the App. Drag the handle or header down past 25% of its height (at least 96px), or flick it, to close; Fechar is always there as the alternative. It rises with the virtual keyboard and does not animate under reduced motion. It has no Figma node: the Lamb artifact created it.'
+          'The Lamb DS `BottomSheet`: a panel anchored to the bottom for quick actions, filters and choices in the App. Drag the handle or header down past 25% of its height (at least 96px), or flick it, to close; Fechar is always there as the alternative. It rises with the virtual keyboard and does not animate under reduced motion. Figma `org_core_bottom_sheet` (`14178:758`): Close and Scrim are always there.'
       }
     },
     layout: 'fullscreen'
@@ -78,4 +92,14 @@ export const Half: StoryObj<BottomSheetProps> = {
 
 export const Full: StoryObj<BottomSheetProps> = {
   args: { detents: 'full' }
+}
+
+// invariant: Figma use case `14301:926`, "Filtros no celular" (Auto detent).
+export const MobileFilters: StoryObj<BottomSheetProps> = {
+  args: {
+    children: ['Ativos', 'Visitantes', 'Inativos'].map(name => (
+      <Checkbox key={name} label={name} />
+    )),
+    title: 'Filtros'
+  }
 }

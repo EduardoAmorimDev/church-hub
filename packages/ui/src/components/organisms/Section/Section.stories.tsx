@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/nextjs'
 import { Button } from '@church/ui/atoms/Button'
+import { Filter } from '@church/ui/atoms/Filter'
+import { FilterChip } from '@church/ui/atoms/FilterChip'
 import { Icon } from '@church/ui/atoms/Icon'
 import { SearchField } from '@church/ui/molecules/SearchField'
 import { Paginator } from '@church/ui/molecules/Paginator'
@@ -29,12 +31,12 @@ export default {
   parameters: {
     design: {
       type: 'figma',
-      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13630-9165&m=dev'
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14442-2683&m=dev'
     },
     docs: {
       description: {
         component:
-          'The Lamb DS `Section`: a backoffice content block with a header (title, description, actions, search and filters), a free body and an optional footer. `simple` drops the search/filters row. Where Figma and the artifact CSS differ (actions and filters gap, description, paginator footer padding), it follows the CSS (see the task, Unresolved 1). Do not use it as a page template or an empty state.'
+          'The Lamb DS `Section` (`org_painel_section`, `14442:2683`): a bordered backoffice card with a header (title, description, actions), a bar (search and `Filter` atoms), a free body and an optional footer, 16px apart with no divider. `simple` drops the bar; `state` swaps body and footer for an empty, loading or error state. Do not use it as a page template.'
       }
     },
     layout: 'padded'
@@ -57,22 +59,17 @@ export default {
     ),
     children: <p className="text-secondary m-0">Conteúdo da seção</p>,
     description: '1.234 pessoas cadastradas',
-    filters: ['Situação', 'GC', 'Ministério'].map(label => (
-      <Button
-        color="neutral"
-        endIcon={<Icon name="expand_more" />}
-        key={label}
-        size="small"
-        variant="ghost"
-      >
-        {label}
-      </Button>
-    )),
+    filters: [
+      <Filter key="situacao" label="Situação" value="Ativo" />,
+      <Filter key="gc" label="GC" value="Todos" />,
+      <Filter count={2} key="filtros" variant="icon" />
+    ],
     footer: <PaginatorFooter />,
     footerType: 'paginator',
     headingLevel: 2,
     search: <SearchField placeholder="Buscar membro" size="small" />,
     simple: false,
+    state: 'default',
     title: 'Membros'
   },
   argTypes: {
@@ -81,6 +78,11 @@ export default {
       options: ['button', 'paginator'],
       table: { defaultValue: { summary: 'button' } }
     },
+    state: {
+      control: 'select',
+      options: ['default', 'empty', 'loading', 'error'],
+      table: { defaultValue: { summary: 'default' } }
+    },
     headingLevel: {
       control: 'select',
       options: [2, 3],
@@ -88,12 +90,14 @@ export default {
     },
     actions: { control: false },
     children: { control: false },
+    chips: { control: false },
     filters: { control: false },
     footer: { control: false },
     search: { control: false }
   }
 } as Meta<SectionProps>
 
+// invariant: Figma use case `14301:7151`, "Seção de dados".
 export const Default: StoryObj<SectionProps> = {}
 
 export const Simple: StoryObj<SectionProps> = {
@@ -116,5 +120,50 @@ export const TitleHidden: StoryObj<SectionProps> = {
     actions: undefined,
     description: undefined,
     titleHidden: true
+  }
+}
+
+export const Empty: StoryObj<SectionProps> = {
+  args: {
+    empty: {
+      description: 'Cadastre a primeira pessoa para começar.',
+      title: 'Nenhum membro cadastrado'
+    },
+    state: 'empty'
+  }
+}
+
+export const Loading: StoryObj<SectionProps> = {
+  args: { state: 'loading' }
+}
+
+export const ErrorState: StoryObj<SectionProps> = {
+  args: {
+    error: {
+      description: 'Tente de novo em instantes.',
+      title: 'Não foi possível carregar os membros'
+    },
+    state: 'error'
+  }
+}
+
+// invariant: Figma `_org_painel_section_header` `◇ Sub filters`: the active
+// filters as chips, 12px below the bar.
+export const WithChips: StoryObj<SectionProps> = {
+  args: {
+    chips: [
+      <FilterChip
+        key="situacao"
+        label="Situação"
+        onRemove={() => undefined}
+        value="Ativo"
+      />,
+      <FilterChip
+        key="gc"
+        label="GC"
+        onRemove={() => undefined}
+        value="GC Exemplo"
+      />
+    ]
   }
 }

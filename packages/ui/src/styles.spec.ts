@@ -29,7 +29,7 @@ import {
   DIALOG_FOOTER_DENSITY,
   DIALOG_HEADER_DENSITY
 } from './components/organisms/Dialog/data'
-import { DRAWER_SLIDE } from './components/organisms/Drawer/data'
+import { DRAWER_EXIT, DRAWER_SLIDE } from './components/organisms/Drawer/data'
 import {
   CHIP_LIST_DENSITY,
   CHIPS_ROW_DENSITY,
@@ -400,12 +400,13 @@ const ELEVATION: ReadonlyArray<[string, string]> = [
   ['deep-high-right', '4px 0px 8px 0 #1018280D, 20px 0px 48px 0 #1018281F']
 ]
 
-// invariant: criteria 7, 18, 26, 27 and 31 of `.tasks/lamb-overlays.md` as
+// invariant: criteria 7, 18, 26, 27 and 31 of `.tasks/lamb-overlays.md` (the
+// drawer cap per criterion 17 of `.tasks/figma-audit-organisms.md`) as
 // resolved CSS, written apart from the `@theme` values they check.
 const OVERLAY_GEOMETRY: ReadonlyArray<[string, string, string]> = [
   ['max-h-dialog', 'max-height', 'calc(100% - 16px)'],
   ['w-drawer', 'width', '1000px'],
-  ['max-w-drawer-modal', 'max-width', 'calc(100% - 48px)'],
+  ['max-w-drawer-modal', 'max-width', 'calc(100vw - 320px)'],
   ['max-h-sheet', 'max-height', 'calc(100% - 24px)'],
   ['h-sheet', 'height', 'calc(100% - 24px)'],
   ['h-safe-area', 'height', 'env(safe-area-inset-bottom, 0px)']
@@ -417,7 +418,6 @@ const LAYOUT_SIZES: ReadonlyArray<[string, string, string]> = [
   ['w-sidebar', 'width', '240px'],
   ['w-sidebar-collapsed', 'width', '64px'],
   ['max-w-content-max', 'max-width', '1440px'],
-  ['w-menu-drawer', 'width', '390px'],
   ['w-drawer', 'width', '1000px']
 ]
 
@@ -1022,12 +1022,16 @@ describe('styles.css', () => {
     }
   )
 
-  // invariant: criterion 86 of `.tasks/lamb-molecules.md` as [App px, Painel
-  // px], written apart from `DAY_SIZE`.
+  // invariant: O011 - Figma Date picker "dia 44" in every viewport (stage 4
+  // replaced the 40px Painel day of lamb-molecules criterion 86).
   it.each(['width', 'height'])(
-    'datepicker day size resolves in CSS (C87): %s',
+    'O011 datepicker day %s is 44px with no viewport variant',
     prop => {
-      expectAutoDensity(densityOf(DAY_SIZE, prop), [44, 40])
+      const rule = ruleFor(css, 'size-11')
+
+      expect(DAY_SIZE).toBe('size-11')
+      expect(spacingPx(declIn(rule, prop))).toBe(44)
+      expect(enclosingMedia(rule)).toBeUndefined()
     }
   )
 
@@ -1067,8 +1071,7 @@ describe('styles.css', () => {
       drawer: 1000,
       sidebar: 240,
       sidebarCollapsed: 64,
-      contentMax: 1440,
-      menuDrawer: 390
+      contentMax: 1440
     })
     for (const [utility, prop, expected] of LAYOUT_SIZES) {
       // why: `ruleFor` matches by substring, and `.w-sidebar` is a prefix of
@@ -1132,12 +1135,6 @@ describe('styles.css', () => {
       [20, 24]
     ],
     [
-      'header padding-inline',
-      () => DIALOG_HEADER_DENSITY,
-      'padding-inline',
-      [20, 24]
-    ],
-    [
       'body padding-inline',
       () => DIALOG_BODY_DENSITY,
       'padding-inline',
@@ -1175,6 +1172,31 @@ describe('styles.css', () => {
       expectAutoDensity(densityOf(classes(), prop), expected)
     }
   )
+
+  // invariant: O008 - Figma Dialog header p24/16/8/24 in Painel; App keeps
+  // its 20px inline padding (no criterion changes the App density).
+  it.each([
+    ['padding-right', 16],
+    ['padding-left', 24],
+    ['padding-top', 24]
+  ] as const)('O008 dialog header %s resolves in Painel', (prop, panelPx) => {
+    const tokens = DIALOG_HEADER_DENSITY.split(' ')
+    const panelRule = tokens
+      .filter(token => token.startsWith(PANEL_PREFIX))
+      .map(token => ruleFor(css, token))
+      .find(rule => declIn(rule, prop) !== undefined)
+    const desktopRule = tokens
+      .filter(token => token.startsWith(DESKTOP_PREFIX))
+      .map(token => ruleFor(css, token))
+      .find(rule => declIn(rule, prop) !== undefined)
+
+    if (!panelRule || !desktopRule) throw new Error(`no Painel ${prop}`)
+    expect(spacingPx(declIn(panelRule, prop))).toBe(panelPx)
+    expect(spacingPx(declIn(desktopRule, prop))).toBe(panelPx)
+    expect(enclosingMedia(panelRule)).toBe('(width >= 60rem)')
+    expect(spacingPx(declIn(ruleFor(css, 'px-5'), 'padding-inline'))).toBe(20)
+    expect(tokens).toContain('px-5')
+  })
 
   it('dialog density resolves in CSS (C17): fixed 8px between header and body', () => {
     expect(spacingPx(declIn(ruleFor(css, 'pb-2'), 'padding-bottom'))).toBe(8)
@@ -1491,14 +1513,15 @@ describe('foundations (figma-audit-foundations)', () => {
       .map(file => path.relative(uiRoot, file))
       .sort()
 
-    // why: the inline EmptyState (47:350, criterion 44 of figma-audit-molecules)
-    // and the TopBar (criterion 180) are filled with Figma `bg/page`, a white
-    // fill under the screen's top, not a grey block.
+    // why: the inline EmptyState (47:350, criterion 44 of figma-audit-molecules),
+    // the TopBar (criterion 180) and the NavigationBar (criteria 76 and 79 of
+    // figma-audit-organisms) are filled with Figma `bg/page`, not a grey block.
     expect(users).toEqual([
       '../../apps/backoffice/app/login/LoginPage.tsx',
       '.storybook/decorators.tsx',
       'src/components/molecules/EmptyState/EmptyState.tsx',
       'src/components/molecules/TopBar/TopBar.tsx',
+      'src/components/organisms/NavigationBar/NavigationBar.tsx',
       'src/components/templates/Page/Page.tsx'
     ])
   })
@@ -1977,6 +2000,34 @@ describe('foundations (figma-audit-foundations)', () => {
   )
 })
 
+// invariant: the escaped class must end where the selector's class ends,
+// so a missing class that prefixes a real one still fails (A89 pattern).
+const rulesOfClass = (root: Root, className: string) => {
+  const escaped = `.${escapeClass(className).replace(/!/g, '\\!')}`
+  const exact = new RegExp(
+    `(^|[\\s,>+~(])${escaped.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?![\\w\\\\-])`
+  )
+  const found: Rule[] = []
+  root.walkRules(rule => {
+    if (rule.selectors.some(selector => exact.test(selector))) found.push(rule)
+  })
+  return found
+}
+
+const declOfClass = (root: Root, className: string, prop: string) =>
+  rulesOfClass(root, className)
+    .map(rule => declIn(rule, prop))
+    .find(value => value !== undefined)
+
+// why: the theme spacing and radius resolve to rem (`calc(0.25rem * n)`);
+// the Figma value is that length at the 16px root size.
+const toPx = (value: string) => {
+  const scaled = value.match(/^calc\(([\d.]+)rem \* ([\d.]+)\)$/)
+  if (scaled) return `${Number(scaled[1]) * Number(scaled[2]) * 16}px`
+  const rem = value.match(/^([\d.]+)rem$/)
+  return rem ? `${Number(rem[1]) * 16}px` : value
+}
+
 describe('molecules (figma-audit-molecules)', () => {
   // invariant: the class proofs of criteria 2-28 of
   // `.tasks/figma-audit-molecules.md` as [tag, class, property, Painel Light
@@ -2046,35 +2097,6 @@ describe('molecules (figma-audit-molecules)', () => {
     ['M025', 'py-2', 'padding-block', '8px'],
     ['M025', 'leading-5', 'line-height', '20px']
   ]
-
-  // invariant: the escaped class must end where the selector's class ends,
-  // so a missing class that prefixes a real one still fails (A89 pattern).
-  const rulesOfClass = (root: Root, className: string) => {
-    const escaped = `.${escapeClass(className).replace(/!/g, '\\!')}`
-    const exact = new RegExp(
-      `(^|[\\s,>+~(])${escaped.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&')}(?![\\w\\\\-])`
-    )
-    const found: Rule[] = []
-    root.walkRules(rule => {
-      if (rule.selectors.some(selector => exact.test(selector)))
-        found.push(rule)
-    })
-    return found
-  }
-
-  const declOfClass = (root: Root, className: string, prop: string) =>
-    rulesOfClass(root, className)
-      .map(rule => declIn(rule, prop))
-      .find(value => value !== undefined)
-
-  // why: the theme spacing and radius resolve to rem (`calc(0.25rem * n)`);
-  // the Figma value is that length at the 16px root size.
-  const toPx = (value: string) => {
-    const scaled = value.match(/^calc\(([\d.]+)rem \* ([\d.]+)\)$/)
-    if (scaled) return `${Number(scaled[1]) * Number(scaled[2]) * 16}px`
-    const rem = value.match(/^([\d.]+)rem$/)
-    return rem ? `${Number(rem[1]) * 16}px` : value
-  }
 
   it.each(LOT_1_CLASSES)(
     '%s the class %s generates %s with the Figma value',
@@ -2846,6 +2868,661 @@ describe('molecules (figma-audit-molecules)', () => {
       const classes = classLiteralsOf(source).filter(
         className => !NOT_CLASSES.has(className)
       )
+      const root = await buildCss(classes)
+      const missing = classes.filter(
+        className => rulesOfClass(root, className).length === 0
+      )
+
+      expect(classes.length).toBeGreaterThan(0)
+      expect(missing).toEqual([])
+    }
+  )
+})
+
+describe('organisms (figma-audit-organisms)', () => {
+  const MODES_4 = ['light', 'dark', 'appLight', 'appDark'] as const
+
+  const keyframeDecl = (
+    root: Root,
+    name: string,
+    step: string,
+    prop: string
+  ) => {
+    let found: string | undefined
+    root.walkAtRules('keyframes', rule => {
+      if (rule.params !== name) return
+      rule.walkRules(frame => {
+        if (frame.selector === step) found = declIn(frame, prop)
+      })
+    })
+    return found
+  }
+
+  // why: `calc(var(--spacing) * n)` resolves to `0.25rem * n`; written in px
+  // so the expected values read as the task writes them.
+  const remStepsToPx = (value: string) =>
+    value.replace(
+      /([\d.]+)rem \* ([\d.]+)/g,
+      (_, rem: string, steps: string) => `${Number(rem) * 16 * Number(steps)}px`
+    )
+
+  it('O081 bg-text-primary resolves to text/primary in the four modes', async () => {
+    const root = await buildCss(['bg-text-primary'])
+    const scopes = collectScopes(root)
+    const value = declOfClass(root, 'bg-text-primary', 'background-color') ?? ''
+
+    expect(value).not.toBe('')
+    expect(
+      MODES_4.map(mode => resolveValue(value, scopes[mode]).toUpperCase())
+    ).toEqual(['#27272F', '#FFFFFF', '#27272F', '#FFFFFF'])
+  })
+
+  it.each([
+    ['max-w-drawer-modal', 'max-width', 'calc(100vw - 320px)'],
+    ['w-menu-drawer', 'width', 'calc(100vw - 32px)']
+  ])('O081 %s resolves to the Figma width', async (className, prop, px) => {
+    const root = await buildCss([className])
+    const value = declOfClass(root, className, prop) ?? ''
+
+    expect(value).not.toBe('')
+    expect(remStepsToPx(resolveValue(value, collectScopes(root).light))).toBe(
+      px
+    )
+  })
+
+  it.each([
+    [
+      'animate-drawer-out',
+      'drawer-out 200ms cubic-bezier(0.32, 0.72, 0, 1) forwards',
+      'drawer-out',
+      'to',
+      '100% 0'
+    ],
+    [
+      'animate-drawer-in-left',
+      'drawer-in-left 280ms cubic-bezier(0.32, 0.72, 0, 1)',
+      'drawer-in-left',
+      'from',
+      '-100% 0'
+    ],
+    [
+      'animate-drawer-out-left',
+      'drawer-out-left 200ms cubic-bezier(0.32, 0.72, 0, 1) forwards',
+      'drawer-out-left',
+      'to',
+      '-100% 0'
+    ]
+  ])(
+    'O081 %s slides the panel on the Figma motion tokens',
+    async (className, animation, keyframes, step, translate) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, 'animation') ?? ''
+
+      expect(
+        resolveValue(value, collectScopes(root).light).replace(/\s+/g, ' ')
+      ).toBe(animation)
+      expect(keyframeDecl(root, keyframes, step, 'translate')).toBe(translate)
+    }
+  )
+
+  it('O081 animate-content-fade fades the content in over motion fast', async () => {
+    const root = await buildCss(['animate-content-fade'])
+    const value = declOfClass(root, 'animate-content-fade', 'animation') ?? ''
+
+    expect(resolveValue(value, collectScopes(root).light)).toBe(
+      'content-fade 150ms ease-out'
+    )
+    expect(keyframeDecl(root, 'content-fade', 'from', 'opacity')).toBe('0')
+  })
+
+  // invariant: the class proofs of criteria 1-32 (lot 2) of
+  // `.tasks/figma-audit-organisms.md` as [tag, class, property, Painel Light
+  // value]: stage-1 semantic table, elevation table, 4px spacing unit.
+  const LOT_2_CLASSES: ReadonlyArray<[string, string, string, string]> = [
+    ['O001', 'shadow-elevation-high-above', '--tw-shadow', '0px -10px 28px'],
+    ['O002', 'size-10', 'width', '40px'],
+    ['O002', 'p-2', 'padding', '8px'],
+    ['O003', 'before:bg-text-primary', 'background-color', '#27272F'],
+    ['O003', 'before:w-33.5', 'width', '134px'],
+    ['O003', 'before:h-1.25', 'height', '5px'],
+    ['O004', 'max-w-100', 'max-width', '400px'],
+    ['O004', 'max-w-140', 'max-width', '560px'],
+    ['O004', 'max-w-180', 'max-width', '720px'],
+    ['O005', 'size-10', 'height', '40px'],
+    ['O005', 'p-2', 'padding', '8px'],
+    ['O005', 'rounded-full', 'border-radius', 'calc(infinity * 1px)'],
+    ['O005', 'text-icon-24!', 'font-size', '24px'],
+    ['O007', 'bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['O007', 'text-secondary', 'color', '#686F7A'],
+    [
+      'O008',
+      'panel:not-in-data-[viewport=mobile]:pr-4',
+      'padding-right',
+      '16px'
+    ],
+    [
+      'O008',
+      'panel:not-in-data-[viewport=mobile]:pl-6',
+      'padding-left',
+      '24px'
+    ],
+    ['O008', 'in-data-[viewport=desktop]:pr-4', 'padding-right', '16px'],
+    ['O008', 'size-10', 'width', '40px'],
+    ['O009', 'h-10', 'height', '40px'],
+    ['O010', 'bg-accent-subtle', 'background-color', '#4994FF1A'],
+    ['O010', 'text-accent', 'color', '#3175D4'],
+    ['O011', 'size-11', 'width', '44px'],
+    ['O012', 'text-size-50', 'font-size', '14px'],
+    ['O012', 'leading-5', 'line-height', '20px'],
+    ['O012', 'font-semibold', 'font-weight', '600'],
+    ['O012', 'font-normal', 'font-weight', '400'],
+    ['O013', 'h-10', 'height', '40px'],
+    ['O013', 'font-medium', 'font-weight', '500'],
+    ['O013', 'text-action', 'color', '#686F7A'],
+    ['O013', 'text-icon-16!', 'font-size', '16px'],
+    ['O013', 'pl-3', 'padding-left', '12px'],
+    ['O013', 'pr-8', 'padding-right', '32px'],
+    ['O013', 'right-3', 'right', '12px'],
+    ['O014', 'shadow-elevation-high-bottom', '--tw-shadow', '0px 10px 28px'],
+    ['O015', 'text-size-25', 'font-size', '12px'],
+    ['O015', 'text-secondary', 'color', '#686F7A'],
+    ['O015', 'gap-2', 'gap', '8px'],
+    ['O015', 'border-t', 'border-top-width', '1px'],
+    ['O015', 'border-default', 'border-color', '#DEE1E8'],
+    ['O016', 'ml-auto', 'margin-left', 'auto'],
+    ['O016', 'h-10', 'height', '40px'],
+    ['O017', 'top-3', 'top', '12px'],
+    ['O017', 'right-3', 'right', '12px'],
+    ['O017', 'bottom-3', 'bottom', '12px'],
+    ['O017', 'rounded-xl', 'border-radius', '12px'],
+    ['O017', 'w-drawer', 'width', '1000px'],
+    ['O018', 'h-16', 'height', '64px'],
+    ['O018', 'min-h-16', 'min-height', '64px'],
+    ['O018', 'px-6', 'padding-inline', '24px'],
+    ['O018', 'font-medium', 'font-weight', '500'],
+    ['O018', 'text-size-75', 'font-size', '16px'],
+    ['O018', 'border-b', 'border-bottom-width', '1px'],
+    ['O019', 'py-8', 'padding-block', '32px'],
+    ['O019', 'gap-4', 'gap', '16px'],
+    ['O020', 'py-4', 'padding-block', '16px'],
+    ['O020', 'gap-4', 'gap', '16px'],
+    ['O020', 'border-t', 'border-top-width', '1px'],
+    ['O021', 'h-5', 'height', '20px'],
+    ['O021', 'w-px', 'width', '1px'],
+    ['O021', 'bg-border-default', 'background-color', '#DEE1E8'],
+    ['O022', 'gap-1', 'gap', '4px'],
+    ['O022', 'gap-3', 'gap', '12px'],
+    ['O022', 'text-size-25', 'font-size', '12px'],
+    [
+      'O024',
+      'motion-safe:animate-content-fade',
+      'animation',
+      'content-fade 150ms ease-out'
+    ],
+    [
+      'O025',
+      'animate-drawer-out',
+      'animation',
+      'drawer-out 200ms cubic-bezier(0.32, 0.72, 0, 1) forwards'
+    ],
+    ['O027', 'shadow-elevation-low-bottom-24', '--tw-shadow', '0px 4px 12px'],
+    ['O028', 'min-h-10', 'min-height', '40px'],
+    ['O029', 'py-1.5', 'padding-block', '6px'],
+    ['O029', 'border-t', 'border-top-width', '1px'],
+    ['O029', 'border-default', 'border-color', '#DEE1E8']
+  ]
+
+  it.each(LOT_2_CLASSES)(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+      const resolved = resolveValue(value, collectScopes(root).light)
+        .replace(/\s+/g, ' ')
+        .trim()
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      if (prop === '--tw-shadow') expect(resolved).toContain(expected)
+      else expect(toPx(resolved).toUpperCase()).toBe(expected.toUpperCase())
+    }
+  )
+
+  // invariant: O025 - the closing panel drops the entrance, so the exit
+  // keyframes are not overridden by the later `motion-safe:` rule.
+  it('O025 the exit and entrance classes are distinct rules', async () => {
+    const root = await buildCss([DRAWER_SLIDE, DRAWER_EXIT])
+
+    expect(rulesOfClass(root, DRAWER_EXIT).length).toBeGreaterThan(0)
+    expect(rulesOfClass(root, DRAWER_SLIDE).length).toBeGreaterThan(0)
+    expect(DRAWER_EXIT).toBe('animate-drawer-out')
+  })
+
+  // invariant: the class proofs of criteria 26 and 33-56 (lot 3) of
+  // `.tasks/figma-audit-organisms.md`, same shape and resolution as lot 2.
+  const ORGANISMS_LOT_3_CLASSES: ReadonlyArray<
+    [string, string, string, string]
+  > = [
+    ['O026', 'py-2', 'padding-block', '8px'],
+    ['O026', 'rounded-xl', 'border-radius', '12px'],
+    ['O026', 'border-default', 'border-color', '#DEE1E8'],
+    ['O026', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['O026', 'px-4', 'padding-inline', '16px'],
+    ['O026', 'pt-3', 'padding-top', '12px'],
+    ['O026', 'pb-1', 'padding-bottom', '4px'],
+    ['O026', 'text-size-25', 'font-size', '12px'],
+    ['O026', 'text-secondary', 'color', '#686F7A'],
+    ['O033', 'px-4', 'padding-inline', '16px'],
+    ['O033', 'pb-4', 'padding-bottom', '16px'],
+    ['O033', 'gap-4', 'gap', '16px'],
+    ['O034', 'border-default', 'border-color', '#DEE1E8'],
+    ['O034', 'shadow-elevation-low-bottom-24', '--tw-shadow', '0px 4px 12px'],
+    ['O035', 'gap-3', 'gap', '12px'],
+    ['O035', 'rounded-full', 'border-radius', 'calc(infinity * 1px)'],
+    ['O035', 'text-secondary', 'color', '#686F7A'],
+    ['O036', 'shadow-elevation-high-left', '--tw-shadow', '-10px 0px 28px'],
+    ['O036', 'shadow-elevation-high-right', '--tw-shadow', '10px 0px 28px'],
+    ['O037', 'w-menu-drawer', 'width', 'calc(100vw - 32px)'],
+    ['O038', 'px-4', 'padding-inline', '16px'],
+    ['O038', 'h-8', 'height', '32px'],
+    ['O038', 'p-4', 'padding', '16px'],
+    ['O038', 'gap-5', 'gap', '20px'],
+    ['O038', 'pt-3', 'padding-top', '12px'],
+    ['O038', 'pb-4', 'padding-bottom', '16px'],
+    ['O038', 'gap-2', 'gap', '8px'],
+    [
+      'O039',
+      'motion-safe:animate-drawer-in',
+      'animation',
+      'drawer-in 280ms cubic-bezier(0.32, 0.72, 0, 1)'
+    ],
+    [
+      'O039',
+      'motion-safe:animate-drawer-in-left',
+      'animation',
+      'drawer-in-left 280ms cubic-bezier(0.32, 0.72, 0, 1)'
+    ],
+    [
+      'O039',
+      'animate-drawer-out',
+      'animation',
+      'drawer-out 200ms cubic-bezier(0.32, 0.72, 0, 1) forwards'
+    ],
+    [
+      'O039',
+      'animate-drawer-out-left',
+      'animation',
+      'drawer-out-left 200ms cubic-bezier(0.32, 0.72, 0, 1) forwards'
+    ],
+    ['O040', 'border-default', 'border-color', '#DEE1E8'],
+    ['O040', 'shadow-elevation-low-bottom-24', '--tw-shadow', '0px 4px 12px'],
+    ['O041', 'p-6', 'padding', '24px'],
+    ['O041', 'gap-4', 'gap', '16px'],
+    ['O041', 'rounded-2xl', 'border-radius', '16px'],
+    ['O041', 'border', 'border-width', '1px'],
+    ['O041', 'border-default', 'border-color', '#DEE1E8'],
+    ['O041', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['O043', 'text-size-100', 'font-size', '18px'],
+    ['O043', 'text-size-100', 'line-height', '28px'],
+    ['O043', 'font-medium', 'font-weight', '500'],
+    ['O043', 'text-primary', 'color', '#27272F'],
+    ['O043', 'text-size-50', 'font-size', '14px'],
+    ['O043', 'leading-5', 'line-height', '20px'],
+    ['O043', 'gap-1', 'gap', '4px'],
+    ['O044', 'gap-2', 'gap', '8px'],
+    ['O044', 'gap-4', 'gap', '16px'],
+    ['O045', 'gap-3', 'gap', '12px'],
+    ['O045', 'basis-80', 'flex-basis', '320px'],
+    ['O045', 'min-w-70', 'min-width', '280px'],
+    ['O045', 'max-w-90', 'max-width', '360px'],
+    ['O045', 'ml-auto', 'margin-left', 'auto'],
+    ['O046', 'flex-1', 'flex', '1'],
+    ['O046', 'size-5', 'width', '20px'],
+    ['O046', 'text-primary', 'color', '#27272F'],
+    ['O047', 'min-h-90', 'min-height', '360px'],
+    ['O047', 'bg-hover', 'background-color', '#A3ACBD1A'],
+    ['O047', 'bg-danger-subtle', 'background-color', '#E031161A'],
+    ['O048', 'h-10', 'height', '40px'],
+    ['O048', 'bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['O048', 'gap-2', 'gap', '8px'],
+    ['O048', 'px-3', 'padding-inline', '12px'],
+    ['O048', 'bg-selected', 'background-color', '#A3ACBD33'],
+    ['O049', 'rounded-2xl', 'border-radius', '16px'],
+    ['O049', 'border-default', 'border-color', '#DEE1E8'],
+    ['O049', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['O050', 'bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['O050', 'text-size-50', 'font-size', '14px'],
+    ['O050', 'text-secondary', 'color', '#686F7A'],
+    ['O050', 'h-10', 'height', '40px'],
+    ['O051', 'h-14', 'height', '56px'],
+    ['O051', 'h-16', 'height', '64px'],
+    ['O051', 'h-12', 'height', '48px'],
+    ['O051', 'px-2', 'padding-inline', '8px'],
+    ['O051', 'py-1', 'padding-block', '4px'],
+    ['O051', 'py-0', 'padding-block', '0px'],
+    ['O052', 'pl-4', 'padding-left', '16px'],
+    ['O052', 'pr-4', 'padding-right', '16px'],
+    ['O053', 'border-b', 'border-bottom-width', '1px'],
+    ['O053', 'border-default', 'border-color', '#DEE1E8'],
+    ['O053', 'last:border-b-0', 'border-bottom-width', '0px'],
+    ['O053', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['O054', 'w-14', 'width', '56px'],
+    ['O055', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['O055', 'shadow-elevation-low-bottom-24', '--tw-shadow', '0px 4px 12px'],
+    [
+      'O056',
+      'motion-safe:animate-skeleton-pulse',
+      'animation',
+      'skeleton-pulse 1.5s ease-in-out infinite'
+    ],
+    ['O056', 'size-8', 'width', '32px'],
+    ['O056', 'h-3', 'height', '12px']
+  ]
+
+  it.each(ORGANISMS_LOT_3_CLASSES)(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+      const resolved = resolveValue(value, collectScopes(root).light)
+        .replace(/\s+/g, ' ')
+        .trim()
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      if (prop === '--tw-shadow') expect(resolved).toContain(expected)
+      else if (expected.startsWith('calc(100vw'))
+        expect(remStepsToPx(resolved)).toBe(expected)
+      else expect(toPx(resolved).toUpperCase()).toBe(expected.toUpperCase())
+    }
+  )
+
+  // invariant: the class proofs of criteria 57-80 (lot 4) of
+  // `.tasks/figma-audit-organisms.md`, same shape and resolution as lot 3.
+  const ORGANISMS_LOT_4_CLASSES: ReadonlyArray<
+    [string, string, string, string]
+  > = [
+    ['O057', 'flex-col', 'flex-direction', 'column'],
+    ['O057', 'items-stretch', 'align-items', 'stretch'],
+    ['O057', 'gap-4', 'gap', '16px'],
+    ['O057', 'rounded-2xl', 'border-radius', '16px'],
+    ['O057', 'border', 'border-width', '1px'],
+    ['O057', 'border-default', 'border-color', '#DEE1E8'],
+    ['O057', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['O057', 'bg-subtle', 'background-color', '#A3ACBD1A'],
+    ['O058', 'p-3', 'padding', '12px'],
+    ['O058', 'p-4', 'padding', '16px'],
+    ['O058', 'p-6', 'padding', '24px'],
+    ['O059', 'p-6', 'padding', '24px'],
+    ['O059', 'bg-scrim', 'background-color', '#27272F99'],
+    ['O059', 'rounded-2xl', 'border-radius', '16px'],
+    ['O059', 'bg-surface', 'background-color', '#FEFEFE'],
+    [
+      'O059',
+      'shadow-elevation-deep-high-bottom',
+      '--tw-shadow',
+      '0px 20px 48px'
+    ],
+    ['O059', 'max-w-140', 'max-width', '560px'],
+    ['O059', 'max-w-180', 'max-width', '720px'],
+    ['O059', 'max-w-240', 'max-width', '960px'],
+    ['O060', 'pt-6', 'padding-top', '24px'],
+    ['O060', 'pr-4', 'padding-right', '16px'],
+    ['O060', 'pb-4', 'padding-bottom', '16px'],
+    ['O060', 'pl-6', 'padding-left', '24px'],
+    ['O060', 'gap-3', 'gap', '12px'],
+    ['O060', 'text-size-200', 'font-size', '20px'],
+    ['O060', 'font-semibold', 'font-weight', '600'],
+    ['O060', 'text-primary', 'color', '#27272F'],
+    ['O060', 'text-size-50', 'font-size', '14px'],
+    ['O060', 'leading-5', 'line-height', '20px'],
+    ['O060', 'text-secondary', 'color', '#686F7A'],
+    ['O060', 'gap-1', 'gap', '4px'],
+    ['O061', 'h-10', 'height', '40px'],
+    ['O061', 'px-6', 'padding-inline', '24px'],
+    ['O062', 'border-b', 'border-bottom-width', '1px'],
+    ['O062', 'border-t', 'border-top-width', '1px'],
+    ['O062', 'border-default', 'border-color', '#DEE1E8'],
+    ['O063', 'pt-4', 'padding-top', '16px'],
+    ['O063', 'px-6', 'padding-inline', '24px'],
+    ['O063', 'pb-6', 'padding-bottom', '24px'],
+    ['O063', 'gap-4', 'gap', '16px'],
+    ['O063', 'overflow-y-auto', 'overflow-y', 'auto'],
+    ['O064', 'pt-4', 'padding-top', '16px'],
+    ['O064', 'px-6', 'padding-inline', '24px'],
+    ['O064', 'pb-6', 'padding-bottom', '24px'],
+    ['O064', 'gap-2', 'gap', '8px'],
+    ['O064', 'flex-1', 'flex', '1'],
+    ['O065', 'px-4', 'padding-inline', '16px'],
+    ['O065', 'py-2', 'padding-block', '8px'],
+    ['O065', 'gap-2', 'gap', '8px'],
+    ['O065', 'text-size-100', 'font-size', '18px'],
+    ['O065', 'text-size-100', 'line-height', '28px'],
+    ['O065', 'font-medium', 'font-weight', '500'],
+    ['O065', 'p-4', 'padding', '16px'],
+    ['O065', 'pt-3', 'padding-top', '12px'],
+    ['O065', 'pb-6', 'padding-bottom', '24px'],
+    ['O065', 'h-12', 'height', '48px'],
+    ['O065', 'rounded-none', 'border-radius', '0'],
+    ['O065', 'shadow-none', '--tw-shadow', '0 0 #0000'],
+    ['O067', 'pt-3', 'padding-top', '12px'],
+    ['O067', 'pr-12', 'padding-right', '48px'],
+    ['O067', 'pb-3', 'padding-bottom', '12px'],
+    ['O067', 'pl-4', 'padding-left', '16px'],
+    ['O067', 'gap-3', 'gap', '12px'],
+    ['O067', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['O067', 'size-12', 'width', '48px'],
+    ['O067', 'gap-4', 'gap', '16px'],
+    ['O067', 'gap-0.5', 'gap', '2px'],
+    ['O067', 'gap-2', 'gap', '8px'],
+    ['O067', 'text-size-75', 'font-size', '16px'],
+    ['O067', 'font-medium', 'font-weight', '500'],
+    ['O067', 'text-primary', 'color', '#27272F'],
+    ['O067', 'h-5', 'height', '20px'],
+    ['O067', 'text-size-50', 'font-size', '14px'],
+    ['O067', 'leading-5', 'line-height', '20px'],
+    ['O067', 'text-secondary', 'color', '#686F7A'],
+    ['O069', 'gap-1', 'gap', '4px'],
+    ['O069', 'text-size-25', 'font-size', '12px'],
+    ['O071', 'top-1', 'top', '4px'],
+    ['O071', 'right-0', 'right', '0px'],
+    ['O071', 'size-10', 'width', '40px'],
+    ['O072', 'active:bg-hover', 'background-color', '#A3ACBD1A'],
+    ['O072', 'focus-visible:outline-2', 'outline-width', '2px'],
+    ['O073', 'size-8', 'width', '32px'],
+    ['O073', 'pr-4', 'padding-right', '16px'],
+    [
+      'O074',
+      'motion-safe:animate-skeleton-pulse',
+      'animation',
+      'skeleton-pulse 1.5s ease-in-out infinite'
+    ],
+    ['O074', 'bg-hover', 'background-color', '#A3ACBD1A'],
+    ['O074', 'h-10', 'height', '40px'],
+    ['O074', 'w-24', 'width', '96px'],
+    ['O075', 'rounded-2xl', 'border-radius', '16px'],
+    ['O075', 'border', 'border-width', '1px'],
+    ['O075', 'border-default', 'border-color', '#DEE1E8'],
+    ['O075', 'overflow-hidden', 'overflow', 'hidden'],
+    ['O075', 'border-b', 'border-bottom-width', '1px'],
+    ['O075', 'last:border-b-0', 'border-bottom-width', '0px'],
+    ['O076', 'bg-page', 'background-color', '#FEFEFE'],
+    ['O076', 'shadow-elevation-low-above', '--tw-shadow', '0px -4px 12px'],
+    ['O076', 'h-19', 'height', '76px'],
+    ['O076', 'flex-1', 'flex', '1'],
+    ['O077', 'py-1.5', 'padding-block', '6px'],
+    ['O077', 'gap-1', 'gap', '4px'],
+    ['O077', 'w-16', 'width', '64px'],
+    ['O077', 'h-8', 'height', '32px'],
+    ['O077', 'px-4', 'padding-inline', '16px'],
+    ['O077', 'rounded-lg', 'border-radius', '8px'],
+    ['O077', 'text-secondary', 'color', '#686F7A'],
+    ['O077', 'text-size-100', 'font-size', '18px'],
+    ['O077', 'font-medium', 'font-weight', '500'],
+    ['O078', 'bg-accent-subtle', 'background-color', '#4994FF1A'],
+    ['O078', 'text-accent', 'color', '#3175D4'],
+    ['O079', 'h-safe-area', 'height', 'env(safe-area-inset-bottom, 0px)'],
+    ['O079', 'bg-page', 'background-color', '#FEFEFE'],
+    ['O079', 'h-8.5', 'height', '34px'],
+    ['O079', 'before:h-1.25', 'height', '5px'],
+    ['O079', 'before:w-33.5', 'width', '134px'],
+    ['O079', 'before:bg-text-primary', 'background-color', '#27272F']
+  ]
+
+  it.each(ORGANISMS_LOT_4_CLASSES)(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+      const resolved = resolveValue(value, collectScopes(root).light)
+        .replace(/\s+/g, ' ')
+        .trim()
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      if (prop === '--tw-shadow') expect(resolved).toContain(expected)
+      else expect(toPx(resolved).toUpperCase()).toBe(expected.toUpperCase())
+    }
+  )
+
+  // invariant: lot 6 of `.checks/figma-audit-organisms.md` (stage-4 re-audit,
+  // R103-R116) as [tag, class, property, Painel Light value], with the values
+  // read from the re-audit Figma dump.
+  const ORGANISMS_LOT_6_CLASSES: ReadonlyArray<
+    [string, string, string, string]
+  > = [
+    ['R103', 'items-center', 'align-items', 'center'],
+    ['R104', 'gap-2', 'gap', '8px'],
+    [
+      'R105',
+      'motion-safe:animate-scrim-in',
+      'animation',
+      'content-fade 280ms cubic-bezier(0.32, 0.72, 0, 1)'
+    ],
+    [
+      'R105',
+      'animate-scrim-out',
+      'animation',
+      'scrim-out 200ms cubic-bezier(0.32, 0.72, 0, 1) forwards'
+    ],
+    ['R106', 'p-4', 'padding', '16px'],
+    ['R106', 'h-16', 'height', '64px'],
+    ['R107', 'text-icon-18!', 'font-size', '18px'],
+    ['R108', 'font-medium', 'font-weight', '500'],
+    ['R108', 'text-size-25', 'font-size', '12px'],
+    ['R108', 'text-size-25', 'line-height', '16px'],
+    ['R108', 'text-secondary', 'color', '#686F7A'],
+    ['R109', 'gap-3', 'gap', '12px'],
+    ['R109', 'gap-2', 'gap', '8px'],
+    ['R109', 'gap-4', 'gap', '16px'],
+    ['R109', 'flex-wrap', 'flex-wrap', 'wrap'],
+    ['R110', 'h-14', 'height', '56px'],
+    ['R110', 'h-4', 'height', '16px'],
+    ['R110', 'w-12', 'width', '48px'],
+    ['R110', 'h-2.5', 'height', '10px'],
+    ['R110', 'rounded-lg', 'border-radius', '8px'],
+    ['R110', 'bg-hover', 'background-color', '#A3ACBD1A'],
+    ['R111', 'text-secondary', 'color', '#686F7A'],
+    ['R111', 'in-data-[disabled=true]:text-secondary', 'color', '#686F7A'],
+    ['R112', 'bg-selected', 'background-color', '#A3ACBD33'],
+    ['R112', 'active:bg-hover', 'background-color', '#A3ACBD1A'],
+    ['R112', 'has-[input:focus-visible]:outline-2', 'outline-width', '2px'],
+    [
+      'R112',
+      'has-[input:focus-visible]:-outline-offset-2',
+      'outline-offset',
+      'calc(2px * -1)'
+    ],
+    [
+      'R112',
+      'has-[input:focus-visible]:outline-focus-ring',
+      'outline-color',
+      '#27272F'
+    ],
+    ['R113', 'gap-2', 'gap', '8px'],
+    ['R114', 'pt-3', 'padding-top', '12px'],
+    ['R114', 'pr-2', 'padding-right', '8px'],
+    ['R114', 'pb-3', 'padding-bottom', '12px'],
+    ['R114', 'pl-4', 'padding-left', '16px'],
+    ['R115', 'top-1', 'top', '4px'],
+    ['R115', 'right-0', 'right', '0px'],
+    ['R109', '-mb-1', 'margin-bottom', 'calc(0.25rem * -1)'],
+    ['R114', 'gap-2', 'gap', '8px'],
+    ['R116', 'focus-visible:outline-none', 'outline-style', 'none']
+  ]
+
+  it.each(ORGANISMS_LOT_6_CLASSES)(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+      const resolved = resolveValue(value, collectScopes(root).light)
+        .replace(/\s+/g, ' ')
+        .trim()
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      expect(toPx(resolved).toUpperCase()).toBe(expected.toUpperCase())
+    }
+  )
+
+  it.each([
+    ['content-fade', 'from'],
+    ['scrim-out', 'to']
+  ])(
+    'R105 the %s keyframe fades the scrim opacity at %s',
+    async (name, step) => {
+      const root = await buildCss(['animate-scrim-in', 'animate-scrim-out'])
+
+      expect(keyframeDecl(root, name, step, 'opacity')).toBe('0')
+    }
+  )
+
+  it('R111 the muted label reads an ancestor data-disabled="true"', async () => {
+    const className = 'in-data-[disabled=true]:text-secondary'
+    const root = await buildCss([className])
+    const [rule] = rulesOfClass(root, className)
+
+    expect(rule?.selector).toMatch(/data-disabled="?true"?/)
+    expect(rule?.selector).toMatch(/^:where\(/)
+  })
+
+  // invariant: every class literal in the files stage 4 touches compiles
+  // against the real `styles.css` (A89 pattern); later lots extend the list.
+  const STAGE_4_SOURCES = [
+    'components/molecules/MenuDropdown/MenuDropdown.tsx',
+    'components/molecules/MenuDropdown/components/MenuItem.tsx',
+    'components/organisms/BottomSheet/BottomSheet.tsx',
+    'components/organisms/DateField/DateField.tsx',
+    'components/organisms/DatePicker/DatePicker.tsx',
+    'components/organisms/DatePicker/data/index.ts',
+    'components/organisms/Dialog/Dialog.tsx',
+    'components/organisms/Dialog/data/index.ts',
+    'components/organisms/Drawer/Drawer.tsx',
+    'components/organisms/Drawer/data/index.ts',
+    'components/atoms/Cell/Cell.tsx',
+    'components/atoms/NavItem/NavItem.tsx',
+    'components/organisms/FilterBar/FilterBar.tsx',
+    'components/organisms/List/List.tsx',
+    'components/organisms/MenuDrawer/MenuDrawer.tsx',
+    'components/organisms/MenuDrawer/data/index.ts',
+    'components/organisms/Section/Section.tsx',
+    'components/organisms/SideMenu/SideMenu.tsx',
+    'components/organisms/SideMenu/components/ProfileButton.tsx',
+    'components/organisms/Table/Table.styles.ts',
+    'components/organisms/Table/components/ColumnPreview.tsx',
+    'components/organisms/Card/Card.tsx',
+    'components/organisms/Modal/Modal.tsx',
+    'components/molecules/TableCard/TableCard.tsx',
+    'components/organisms/TableCardList/TableCardList.tsx',
+    'components/organisms/NavigationBar/NavigationBar.tsx'
+  ] as const
+
+  it.each(STAGE_4_SOURCES)(
+    'OSWEEP every class literal in %s generates CSS',
+    async file => {
+      const source = fs.readFileSync(path.join(__dirname, file), 'utf8')
+      const classes = classLiteralsOf(source)
       const root = await buildCss(classes)
       const missing = classes.filter(
         className => rulesOfClass(root, className).length === 0

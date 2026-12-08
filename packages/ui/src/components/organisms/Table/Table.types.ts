@@ -9,7 +9,7 @@ export type TableState = 'default' | 'loading' | 'error'
 
 export type SortDirection = 'ascending' | 'descending' | 'none'
 
-/** Row heights 48, 40 and 32px. */
+/** invariant: data rows of 56 (64 with a paragraph), 48 and 32px. */
 export type TableDensity = 'default' | 'compact' | 'dense'
 
 export type ColumnAlign = 'left' | 'right'
@@ -44,6 +44,8 @@ export type ColumnDefinition = {
   reorderable?: boolean
   sortDirection?: SortDirection
   sortable?: boolean
+  /** invariant: `avatar` draws the circle and bar while loading, rows or not. */
+  skeleton?: 'avatar'
 }
 
 export type TableRowData = {
@@ -83,5 +85,7 @@ export type TableProps = {
   rows: ReadonlyArray<TableRowData>
   selectable?: boolean
   selectedIds?: ReadonlyArray<string>
+  /** invariant: skeleton rows while `state="loading"` with no `loadingContent`. */
+  skeletonCount?: number
   state?: TableState
 }

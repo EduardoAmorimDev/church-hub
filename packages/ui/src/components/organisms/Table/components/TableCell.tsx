@@ -3,7 +3,7 @@
 import { Cell } from '@church/ui/atoms/Cell'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { useTableContext } from '../Table.context'
-import { columnAlign, densityCell, rowSurface } from '../Table.styles'
+import { columnAlign, densityCell, edgeCell, rowSurface } from '../Table.styles'
 import { useDraggingColumnId } from '../hooks/useColumnDragDrop'
 import { ColumnDefinition, TableRowData } from '../Table.types'
 
@@ -20,7 +20,9 @@ export const TableCell = ({
   resolveRowSurface = false,
   row
 }: TableCellProps) => {
-  const { density, isRowSelected, layout } = useTableContext()
+  const { columns, density, isRowSelected, layout, selectable } =
+    useTableContext()
+  const index = columns.findIndex(item => item.id === column.id)
   const align = columnAlign({ align: column.align })
   const draggingColumnId = useDraggingColumnId()
   const content = row.cells[column.id]
@@ -39,7 +41,14 @@ export const TableCell = ({
     dragging ? 'opacity-40' : undefined,
     align
   )
-  const cellClassName = twMerge(densityCell({ density }), align)
+  const cellClassName = twMerge(
+    densityCell({ density }),
+    edgeCell({
+      first: !selectable && index === 0,
+      last: index === columns.length - 1
+    }),
+    align
+  )
 
   // A row that supplies no value for this column renders an empty cell rather
   // than shifting neighbouring values into the wrong column (FR-031).

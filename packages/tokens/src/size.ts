@@ -3,6 +3,5 @@ export const size = {
   drawer: 1000,
   sidebar: 240,
   sidebarCollapsed: 64,
-  contentMax: 1440,
-  menuDrawer: 390
+  contentMax: 1440
 } as const

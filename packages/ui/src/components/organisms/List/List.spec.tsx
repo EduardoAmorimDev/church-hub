@@ -218,4 +218,54 @@ describe('List', () => {
     )
     expect(screen.queryByText('Nada por aqui')).not.toBeInTheDocument()
   })
+  it('O026 plain is the default: no box, title pt-3 px-4 pb-1 in f4 secondary', () => {
+    render(
+      <List label="Participantes">
+        <ListSection title="Hoje">
+          <ListItem title="Pessoa Exemplo" />
+        </ListSection>
+      </List>
+    )
+    const root = screen.getByRole('region', { name: 'Participantes' })
+    const heading = screen.getByRole('heading', { name: 'Hoje' })
+
+    expect(root).not.toHaveClass('border')
+    expect(root).not.toHaveClass('py-2')
+    expect(heading).toHaveClass(
+      'pt-3',
+      'px-4',
+      'pb-1',
+      'text-size-25',
+      'font-medium',
+      'text-secondary'
+    )
+  })
+
+  it('O026 inset boxes the list and pads the section title 8/16', () => {
+    render(
+      <List label="Participantes" variant="inset">
+        <ListSection title="Hoje">
+          <ListItem title="Pessoa Exemplo" />
+        </ListSection>
+      </List>
+    )
+    const root = screen.getByRole('region', { name: 'Participantes' })
+    const heading = screen.getByRole('heading', { name: 'Hoje' })
+
+    expect(root).toHaveClass(
+      'py-2',
+      'rounded-xl',
+      'border',
+      'border-default',
+      'bg-surface'
+    )
+    expect(heading).toHaveClass(
+      'px-4',
+      'py-2',
+      'text-size-25',
+      'text-secondary'
+    )
+    expect(heading).not.toHaveClass('pt-3')
+    expect(heading).not.toHaveClass('pb-1')
+  })
 })

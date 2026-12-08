@@ -243,6 +243,9 @@
   --background-color-text-danger: var(--semantic-light-text-danger);
   --background-color-text-attention: var(--semantic-light-text-attention);
   --background-color-text-positive: var(--semantic-light-text-positive);
+  /* why: the safe-area indicator of BottomSheet and NavigationBar fills with
+     text/primary (Figma "Indicador", 14178:758). */
+  --background-color-text-primary: var(--semantic-light-text-primary);
   --color-chart-series-1: var(--semantic-light-chart-series-1);
   --color-chart-series-2: var(--semantic-light-chart-series-2);
   --color-chart-series-3: var(--semantic-light-chart-series-3);
@@ -301,17 +304,17 @@
     minmax(calc(var(--spacing) * 55), 1fr)
   );
 
-  /* why: overlay geometry the 4px spacing scale cannot name. The Drawer's
-     650px is Lamb's `size.drawer` token; the 48px cap keeps a 24px gap on
-     both sides below 650px (lamb-overlays Unresolved 2). */
+  /* why: overlay geometry the 4px spacing scale cannot name. Figma Drawer
+     (13798:1571): 1000px, capped at "min(1000, tela − 320)". */
   --width-drawer: var(--size-drawer);
-  /* why: Lamb's page-shell sizes (SideMenu, MenuDrawer, Page body). */
+  /* why: Lamb's page-shell sizes (SideMenu, Page body). */
   --width-sidebar: var(--size-sidebar);
   --width-sidebar-collapsed: var(--size-sidebar-collapsed);
-  --width-menu-drawer: var(--size-menu-drawer);
+  /* why: Figma Menu drawer (13506:21084): "100vw − 32 (358 em 390)". */
+  --width-menu-drawer: calc(100vw - var(--spacing) * 8);
   --max-width-content-max: var(--size-content-max);
   --transition-property-width: width;
-  --max-width-drawer-modal: calc(100% - var(--spacing) * 12);
+  --max-width-drawer-modal: calc(100vw - var(--spacing) * 80);
   --max-height-dialog: calc(100% - var(--spacing) * 4);
   --height-sheet: calc(100% - var(--spacing) * 6);
   --height-safe-area: env(safe-area-inset-bottom, 0px);
@@ -390,6 +393,57 @@
   @keyframes drawer-in {
     from {
       translate: 100% 0;
+    }
+  }
+
+  /* why: Figma Drawer and Menu drawer exit, "sai em motion/duration/base
+     (200)" on the panel curve; the `-left` pair mirrors a left-side panel. */
+  --animate-drawer-out: drawer-out var(--motion-duration-base)
+    var(--motion-easing-panel) forwards;
+  --animate-drawer-in-left: drawer-in-left var(--motion-duration-slow)
+    var(--motion-easing-panel);
+  --animate-drawer-out-left: drawer-out-left var(--motion-duration-base)
+    var(--motion-easing-panel) forwards;
+
+  @keyframes drawer-out {
+    to {
+      translate: 100% 0;
+    }
+  }
+
+  @keyframes drawer-in-left {
+    from {
+      translate: -100% 0;
+    }
+  }
+
+  @keyframes drawer-out-left {
+    to {
+      translate: -100% 0;
+    }
+  }
+
+  /* why: Figma Drawer "o scrim escurece ao mesmo tempo": the scrim fades in
+     and out on the panel's own durations and curve (entrance reuses the
+     `content-fade` keyframe, opacity from 0). */
+  --animate-scrim-in: content-fade var(--motion-duration-slow)
+    var(--motion-easing-panel);
+  --animate-scrim-out: scrim-out var(--motion-duration-base)
+    var(--motion-easing-panel) forwards;
+
+  @keyframes scrim-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* why: Figma Drawer record switch, "crossfade do conteúdo em
+     motion/duration/fast (150), sem reabrir". */
+  --animate-content-fade: content-fade var(--motion-duration-fast) ease-out;
+
+  @keyframes content-fade {
+    from {
+      opacity: 0;
     }
   }
 
@@ -631,6 +685,7 @@
   --background-color-text-danger: var(--semantic-dark-text-danger);
   --background-color-text-attention: var(--semantic-dark-text-attention);
   --background-color-text-positive: var(--semantic-dark-text-positive);
+  --background-color-text-primary: var(--semantic-dark-text-primary);
   --color-chart-series-1: var(--semantic-dark-chart-series-1);
   --color-chart-series-2: var(--semantic-dark-chart-series-2);
   --color-chart-series-3: var(--semantic-dark-chart-series-3);

@@ -59,7 +59,7 @@ export default {
     docs: {
       description: {
         component:
-          'The Lamb DS `MenuDrawer`: the hamburger navigation of the responsive web (below 960px), a modal dialog 390px wide with 48px items. Focus is trapped on open and returns to the menu button on close; Esc, the scrim and "Fechar menu" call `onClose`. It opens on the side of the menu button (`side="right"` by default). The `Page` template already wires it.'
+          'The Lamb DS `MenuDrawer`: the hamburger navigation of the responsive web (below 960px), a modal dialog the screen width minus 32px (`org_painel_menu_drawer`, `13506:21084`) with 48px items. Focus is trapped on open and returns to the menu button on close; Esc, the scrim and "Fechar menu" call `onClose`. It opens on the side of the menu button (`side="right"` by default). The `Page` template already wires it.'
       }
     },
     layout: 'fullscreen'

@@ -23,10 +23,14 @@ export default {
   title: 'organisms/DatePicker',
   component: DatePicker,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14179-966&m=dev'
+    },
     docs: {
       description: {
         component:
-          'The Lamb DS `DatePicker`: a pt-BR month calendar (Sunday first) for one date or a range. Values are local `YYYY-MM-DD` strings (`ISODate`). Days are 40px in Painel and 44px in App. Created in Lamb, no Figma node.'
+          'The Lamb DS `DatePicker`: a pt-BR month calendar (Sunday first) for one date or a range. Values are local `YYYY-MM-DD` strings (`ISODate`). Days are 44px in every viewport; a range is a draft until "Aplicar". Figma `org_core_date_picker` (`14179:966`); the Popover container is the `DateField`.'
       }
     }
   },
@@ -44,6 +48,11 @@ export const Single: StoryObj<DatePickerSingleProps> = {
 
 export const Range: StoryObj<DatePickerRangeProps> = {
   args: { mode: 'range' },
+  render: args => <RangeDemo {...args} />
+}
+
+export const RangeWithShortcuts: StoryObj<DatePickerRangeProps> = {
+  args: { mode: 'range', shortcuts: ['today', 'yesterday'] },
   render: args => <RangeDemo {...args} />
 }
 

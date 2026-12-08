@@ -1,33 +1,41 @@
 import { tv } from '@church/ui/lib/tailwind-variants'
+import { SKELETON_PULSE } from '@church/ui/utils'
 
-// Row fill and divider are the only two surface tokens the Figma prototype
-// binds (neutral-00 and neutral-17). The divider is an inset box-shadow rather
-// than a border so it stays out of the box model and cannot alter the 40/48px
-// cell heights required by FR-003.
+// invariant: Figma Table divider "1 px, some na última linha" in
+// border/default; the frame's own border closes the last row.
 export const rowSurface = tv({
   base: [
-    'bg-neutral-00 shadow-[inset_0_-1px_0_0_var(--color-neutral-17)]',
+    'border-b border-default bg-surface last:border-b-0',
     'hover:bg-hover'
   ],
   variants: {
-    // why: Lamb paints no disabled row; the data-* attribute stays the hook.
-    // A selected row keeps its fill under the pointer, as in Lamb.
-    disabled: { true: '' },
+    // why: Lamb "linha atenuada (GC inativo)" paints the text text/secondary;
+    // a selected row keeps its fill under the pointer, as in Lamb.
+    disabled: { true: 'text-secondary' },
     selected: { true: 'bg-selected hover:bg-selected' }
   }
 })
 
-// invariant: the Cell inside a data cell owns the row height, so density is
-// applied to it; dense also trims the vertical padding to 4px (Lamb).
+// invariant: the Cell owns the default height (56, 64 with a paragraph);
+// compact is 48 with no vertical padding and dense, code only, 32.
 export const densityCell = tv({
   variants: {
     density: {
-      default: 'h-12',
-      compact: 'h-10',
+      default: '',
+      compact: 'h-12 py-0',
       dense: 'h-8 py-1'
     }
   },
   defaultVariants: { density: 'default' }
+})
+
+// invariant: Figma Table "16 na lateral externa": the outer side of the first
+// and last columns, over the Cell's 8px.
+export const edgeCell = tv({
+  variants: {
+    first: { true: 'pl-4' },
+    last: { true: 'pr-4' }
+  }
 })
 
 export const columnAlign = tv({
@@ -42,16 +50,24 @@ export const columnAlign = tv({
 
 export const table = tv({
   slots: {
-    root: 'w-full overflow-x-auto',
+    root: [
+      'w-full overflow-x-auto',
+      'rounded-2xl border border-default bg-surface'
+    ],
     grid: 'w-full border-collapse text-left',
     columnGrid: 'grid w-full grid-flow-col auto-cols-fr',
     column: 'flex flex-col',
-    headerRow: 'border-b border-default bg-surface',
+    headerRow: 'border-b border-default bg-subtle',
     caption: 'pb-2 text-left font-medium text-secondary text-size-50',
-    selectionColumn: 'w-10',
+    selectionColumn: 'w-14 pl-4',
     sortButton: 'inline-flex cursor-pointer items-center gap-1 rounded-sm',
     stateMessage:
-      'flex items-center justify-center px-4 py-10 text-secondary text-size-50'
+      'flex items-center justify-center px-4 py-10 text-secondary text-size-50',
+    skeletonCell: 'flex h-14 items-center gap-2 px-2 py-1',
+    skeletonCircle: ['size-8 shrink-0 rounded-full bg-hover', SKELETON_PULSE],
+    skeletonLines: 'flex flex-col',
+    skeletonLine: 'flex h-4 w-12 items-center',
+    skeletonBar: ['block h-2.5 w-12 rounded-lg bg-hover', SKELETON_PULSE]
   },
   variants: {
     captionHidden: {

@@ -19,10 +19,14 @@ export default {
   title: 'organisms/List',
   component: List,
   parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14178-334&m=dev'
+    },
     docs: {
       description: {
         component:
-          'The Lamb DS `List`: a `role="list"` container for ListItems, with optional sections (`ListSection`, from the same import), a loading skeleton and an embedded EmptyState. `density` applies to every ListItem that sets none. It has no Figma node: the Lamb artifact created it.'
+          'The Lamb DS `List`: a `role="list"` container for ListItems, with optional sections (`ListSection`, from the same import), a loading skeleton and an embedded EmptyState. `density` applies to every ListItem that sets none. Figma `org_core_list` (`14178:334`): Style Plain or Inset is `variant`; the loading skeleton and the EmptyState exist only in code.'
       }
     },
     layout: 'padded'
@@ -31,6 +35,7 @@ export default {
     children: ['A', 'B', 'C'].map(person),
     density: 'default',
     label: 'Aniversariantes',
+    variant: 'plain',
     loading: false,
     skeletonCount: 3
   },
@@ -41,6 +46,11 @@ export default {
       table: { defaultValue: { summary: 'default' } }
     },
     skeletonCount: { table: { defaultValue: { summary: '3' } } },
+    variant: {
+      control: 'select',
+      options: ['plain', 'inset'],
+      table: { defaultValue: { summary: 'plain' } }
+    },
     children: { control: false },
     empty: { control: false }
   }
@@ -59,6 +69,11 @@ export const Sections: StoryObj<ListProps> = {
       </ListSection>
     ]
   }
+}
+
+// invariant: Figma use case `14301:2577`, "Lista inset".
+export const Inset: StoryObj<ListProps> = {
+  args: { variant: 'inset' }
 }
 
 export const Loading: StoryObj<ListProps> = {

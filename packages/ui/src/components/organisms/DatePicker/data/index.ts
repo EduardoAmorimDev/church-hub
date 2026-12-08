@@ -15,11 +15,9 @@ export {
   WEEK
 } from '@church/ui/utils'
 
-// invariant: Lamb's day is 40px in Painel and the 44px touch target in App.
-// Base = App; `panel:` and an ancestor `[data-viewport]` switch to Painel
-// (Stack `auto` pattern). Literal so Tailwind sees every class.
-export const DAY_SIZE =
-  'size-11 panel:not-in-data-[viewport=mobile]:size-10 in-data-[viewport=desktop]:size-10'
+// invariant: Figma Date picker (14179:966) "célula 48, dia 44" in every
+// viewport; literal so Tailwind sees it.
+export const DAY_SIZE = 'size-11'
 
 // invariant: keeps the day of month, clamped to the target month's last day.
 export const addMonths = (date: Date, months: number) => {

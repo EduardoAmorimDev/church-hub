@@ -23,18 +23,19 @@ const sideMenu = tv({
     // on the menu's border line; `z-2` keeps it over the content beside it.
     collapse: [
       'absolute top-4.5 -right-3.5 z-2 inline-flex size-7 items-center justify-center',
-      'rounded-full border border-neutral-17 bg-surface text-neutral-83',
+      'rounded-full border border-default bg-surface text-neutral-83',
+      'shadow-elevation-low-bottom-24',
       'transition-colors hover:bg-hover'
     ],
-    middle: 'min-h-0 flex-1 overflow-y-auto px-1.5 py-4',
-    footer: 'flex flex-col gap-2 border-t border-default px-1.5 pt-3 pb-4',
+    middle: 'min-h-0 flex-1 overflow-y-auto px-4 py-4',
+    footer: 'flex flex-col gap-4 px-4 pb-4',
     footerList: 'flex flex-col gap-2'
   },
   variants: {
     collapsed: {
       true: {
         root: 'w-sidebar-collapsed',
-        head: 'px-3',
+        head: 'p-4',
         middle: 'px-4',
         footer: 'px-4 py-3'
       },
@@ -85,9 +86,8 @@ export const SideMenu = ({
           type="button"
         >
           <Icon
-            className="text-current"
+            className="text-icon-18! text-current"
             name={collapsed ? 'chevron_right' : 'chevron_left'}
-            size="medium"
           />
         </button>
       </div>

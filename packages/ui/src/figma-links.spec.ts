@@ -72,6 +72,15 @@ import comboBoxMeta from './components/organisms/ComboBox/ComboBox.stories'
 import dateFieldMeta from './components/organisms/DateField/DateField.stories'
 import multiSelectMeta from './components/organisms/MultiSelect/MultiSelect.stories'
 import selectMeta from './components/organisms/Select/Select.stories'
+import bottomSheetMeta from './components/organisms/BottomSheet/BottomSheet.stories'
+import cardMeta from './components/organisms/Card/Card.stories'
+import datePickerMeta from './components/organisms/DatePicker/DatePicker.stories'
+import dialogMeta from './components/organisms/Dialog/Dialog.stories'
+import listMeta from './components/organisms/List/List.stories'
+import modalMeta from './components/organisms/Modal/Modal.stories'
+import navigationBarMeta from './components/organisms/NavigationBar/NavigationBar.stories'
+import tableCardListMeta from './components/organisms/TableCardList/TableCardList.stories'
+import tableCardMeta from './components/molecules/TableCard/TableCard.stories'
 import type { DateRange, ISODate } from '@church/ui/organisms/DatePicker'
 
 const FIGMA_FILE =
@@ -130,6 +139,40 @@ const STAGE_3_PAGES: ReadonlyArray<[string, StoryMeta, string, string]> = [
   ['TopBar', topBarMeta, '14248:618', 'molecules/TopBar']
 ]
 
+// invariant: criterion 85 of `.tasks/figma-audit-organisms.md`: each story
+// links its stage-4 set or component. Row: doc name, story, nodes, import.
+const STAGE_4_SETS: ReadonlyArray<
+  [string, StoryMeta, ReadonlyArray<string>, string]
+> = [
+  ['BottomSheet', bottomSheetMeta, ['14178:758'], 'organisms/BottomSheet'],
+  ['Card', cardMeta, ['14284:35108'], 'organisms/Card'],
+  ['DatePicker', datePickerMeta, ['14179:966'], 'organisms/DatePicker'],
+  ['Dialog', dialogMeta, ['14178:662'], 'organisms/Dialog'],
+  ['List', listMeta, ['14178:334'], 'organisms/List'],
+  ['Modal', modalMeta, ['14219:381'], 'organisms/Modal'],
+  ['Drawer', drawerMeta, ['14118:1237'], 'organisms/Drawer'],
+  ['MenuDropdown', menuDropdownMeta, ['13033:3147'], 'molecules/MenuDropdown'],
+  ['SideMenu', sideMenuMeta, ['12967:3606'], 'organisms/SideMenu'],
+  ['MenuDrawer', menuDrawerMeta, ['13506:21084'], 'organisms/MenuDrawer'],
+  ['NavItem', navItemMeta, ['12967:3606', '13506:21084'], 'atoms/NavItem'],
+  ['Section', sectionMeta, ['14442:2683'], 'organisms/Section'],
+  ['Table', tableMeta, ['13616:5097'], 'organisms/Table'],
+  ['Cell', cellMeta, ['13616:5097'], 'atoms/Cell'],
+  ['TableCard', tableCardMeta, ['14436:715'], 'molecules/TableCard'],
+  [
+    'TableCardList',
+    tableCardListMeta,
+    ['14436:809'],
+    'organisms/TableCardList'
+  ],
+  [
+    'NavigationBar',
+    navigationBarMeta,
+    ['13158:4048'],
+    'organisms/NavigationBar'
+  ]
+]
+
 // invariant: the Figma nodes of the task's Sources table, one row per component.
 const NODES: ReadonlyArray<[string, StoryMeta, ReadonlyArray<string>]> = [
   ...STAGE_3_PAGES.map(
@@ -137,6 +180,13 @@ const NODES: ReadonlyArray<[string, StoryMeta, ReadonlyArray<string>]> = [
       name,
       meta,
       [page]
+    ]
+  ),
+  ...STAGE_4_SETS.map(
+    ([name, meta, ids]): [string, StoryMeta, ReadonlyArray<string>] => [
+      name,
+      meta,
+      ids
     ]
   ),
   // invariant: criterion 84 of `.tasks/figma-audit-atoms.md`: the atoms point
@@ -160,22 +210,14 @@ const NODES: ReadonlyArray<[string, StoryMeta, ReadonlyArray<string>]> = [
   ['Spinner', spinnerMeta, ['14165:207']],
   ['Toggle', toggleMeta, ['47:346']],
   ['Tooltip', tooltipMeta, ['12967:2750']],
-  ['NavItem', navItemMeta, ['12966:3837', '13506:10602']],
   ['Navigation', navigationMeta, ['13020:3345']],
-  ['Table', tableMeta, ['13616:5097']],
-  ['Cell', cellMeta, ['13615:5291']],
   ['Divider', dividerMeta, ['47:351']],
   ['Logo', logoMeta, ['14079:205']],
   ['Typography', typographyMeta, ['14069:223']],
   ['Icon', iconMeta, ['14288:34306']],
   ['Chip', chipMeta, ['47:352']],
   ['AvatarContent', avatarContentMeta, ['13803:10719']],
-  ['MenuDropdown', menuDropdownMeta, ['13033:3147']],
-  ['Drawer', drawerMeta, ['13803:11075']],
-  ['Section', sectionMeta, ['13630:9165']],
   ['PageHeader', pageHeaderMeta, ['13505:4430']],
-  ['SideMenu', sideMenuMeta, ['12967:3606']],
-  ['MenuDrawer', menuDrawerMeta, ['13506:21084']],
   ['Page', pageMeta, ['13685:3211']]
 ]
 
@@ -354,14 +396,20 @@ describe('lamb overlays (lote 3)', () => {
     ).toBe(true)
   })
 
-  it.each(['Dialog', 'BottomSheet'])(
-    'lote 3 resolves and is documented (C36): %s has no Figma node',
-    async name => {
+  // why: criterion 85 of the organisms audit gives both their Figma set.
+  it.each([
+    ['Dialog', '14178-662'],
+    ['BottomSheet', '14178-758']
+  ])(
+    'lote 3 resolves and is documented (C36): %s now links its stage-4 set (O085)',
+    async (name, node) => {
       const story: { default: StoryMeta } = await import(
         `./components/organisms/${name}/${name}.stories`
       )
 
-      expect(story.default.parameters?.design).toBeUndefined()
+      expect(designUrls(story.default)).toEqual([
+        `${FIGMA_FILE}?node-id=${node}&m=dev`
+      ])
     }
   )
 })
@@ -402,9 +450,9 @@ describe('lamb fields and lists (lote 4)', () => {
     expect(exported.ListSection).toBeDefined()
   })
 
-  // why: criterion 206 of the molecules audit gives the Select and the
-  // DateField their Figma pages; only FilterBar and List stay without one.
-  it.each(['FilterBar', 'List'])(
+  // why: the FilterBar is the one story still without a Figma node; Select
+  // and DateField got pages (molecules C206) and the List its set (O085).
+  it.each(['FilterBar'])(
     'lamb batch 4 has a Figma node only on the Section (C57): %s has none',
     async name => {
       const story: { default: StoryMeta } = await import(
@@ -1329,7 +1377,7 @@ describe('figma audit molecules (lote 4)', () => {
   const linksDoc = readDoc('../../../docs/figma/links.md')
   const moleculesSection = linksDoc.slice(
     linksDoc.indexOf('## Molecules'),
-    linksDoc.indexOf('## Prototypes')
+    linksDoc.indexOf('## Organisms')
   )
   const moleculeRows = moleculesSection
     .split('\n')
@@ -1600,4 +1648,626 @@ describe('figma audit molecules (lote 4)', () => {
       components.find(line => line.startsWith(`| ${name} `))
     ).toBeUndefined()
   })
+})
+
+// invariant: criteria 82 to 89 of `.tasks/figma-audit-organisms.md` (lot 5):
+// exports, stories, fixtures, links, mapping and designer notes of stage 4.
+describe('figma audit organisms (lote 5)', () => {
+  type StoryArgs = Record<string, unknown>
+
+  const argsOf = (value: unknown): StoryArgs => {
+    if (
+      value === null ||
+      (typeof value !== 'object' && typeof value !== 'function')
+    )
+      return {}
+    const args: unknown = Reflect.get(value, 'args')
+    return typeof args === 'object' && args !== null
+      ? Object.fromEntries(Object.entries(args))
+      : {}
+  }
+  const storiesOf = async (entry: string) => {
+    const name = entry.split('/')[1] ?? ''
+    const stories: Record<string, unknown> = await import(
+      `./components/${entry}/${name}.stories`
+    )
+    const metaArgs = argsOf(stories.default)
+    return Object.entries(stories)
+      .filter(([key]) => key !== 'default')
+      .map(([key, story]) => ({
+        args: { ...metaArgs, ...argsOf(story) },
+        name: key
+      }))
+  }
+  const lengthOf = (value: unknown) =>
+    Array.isArray(value) ? value.length : -1
+  const someEntry = (value: unknown, key: string, expected: unknown) =>
+    Array.isArray(value) &&
+    value.some(
+      item =>
+        typeof item === 'object' &&
+        item !== null &&
+        Reflect.get(item, key) === expected
+    )
+  const devUrl = (id: string) =>
+    `${FIGMA_FILE}?node-id=${id.replace(':', '-')}&m=dev`
+
+  it.each([
+    ['organisms', 'Card'],
+    ['organisms', 'Modal'],
+    ['organisms', 'TableCardList'],
+    ['organisms', 'NavigationBar'],
+    ['molecules', 'TableCard']
+  ])(
+    'O082 @church/ui/%s/%s resolves through the package exports',
+    async (tier, name) => {
+      const exported: Record<string, unknown> = await import(
+        `@church/ui/${tier}/${name}`
+      )
+
+      expect(exported[name]).toBeDefined()
+      expect(fs.existsSync(path.join(COMPONENTS_DIR, tier, name))).toBe(true)
+    }
+  )
+
+  it('O082 the TableCard is a molecule, as in Figma, and not an organism', () => {
+    expect(
+      fs.existsSync(path.join(COMPONENTS_DIR, 'organisms/TableCard'))
+    ).toBe(false)
+  })
+
+  const variant = (
+    entry: string,
+    label: string,
+    matches: (args: StoryArgs) => boolean
+  ): [string, string, (args: StoryArgs) => boolean] => [entry, label, matches]
+
+  const STORY_VARIANTS = [
+    ...['neutral', 'destructive', 'positive', 'attention', 'info'].map(color =>
+      variant(
+        'organisms/Dialog',
+        `color ${color}`,
+        args => args.color === color
+      )
+    ),
+    ...['small', 'medium', 'large'].map(size =>
+      variant('organisms/Dialog', `size ${size}`, args => args.size === size)
+    ),
+    ...['plain', 'inset'].map(style =>
+      variant(
+        'organisms/List',
+        `variant ${style}`,
+        args => args.variant === style
+      )
+    ),
+    ...['default', 'empty', 'loading', 'error'].map(state =>
+      variant(
+        'organisms/Section',
+        `state ${state}`,
+        args => args.state === state
+      )
+    ),
+    variant(
+      'organisms/Table',
+      'state loading',
+      args => args.state === 'loading'
+    ),
+    variant(
+      'organisms/Table',
+      'loading with an avatar skeleton column and no rows',
+      args =>
+        args.state === 'loading' &&
+        lengthOf(args.rows) === 0 &&
+        someEntry(args.columns, 'skeleton', 'avatar')
+    ),
+    variant(
+      'organisms/Drawer',
+      'navigation',
+      args => typeof args.navigation === 'object' && args.navigation !== null
+    ),
+    variant('organisms/Drawer', 'footer', args => args.footer !== undefined),
+    variant('molecules/MenuDropdown', 'a destructive item', args =>
+      someEntry(args.items, 'color', 'destructive')
+    ),
+    variant(
+      'organisms/DatePicker',
+      'range with shortcuts',
+      args => args.mode === 'range' && lengthOf(args.shortcuts) > 0
+    ),
+    ...['outlined', 'filled'].flatMap(style =>
+      ['compact', 'default', 'comfortable'].map(padding =>
+        variant(
+          'organisms/Card',
+          `${style} ${padding}`,
+          args => args.variant === style && args.padding === padding
+        )
+      )
+    ),
+    ...['medium', 'large', 'xLarge', 'fullScreen'].map(size =>
+      variant('organisms/Modal', `size ${size}`, args => args.size === size)
+    ),
+    variant(
+      'organisms/Modal',
+      'tabs and dividers',
+      args => args.tabs !== undefined && args.dividers === true
+    ),
+    variant(
+      'molecules/TableCard',
+      'clickable (Enabled, Pressed, Focus)',
+      args =>
+        typeof args.onClick === 'function' &&
+        args.selectable !== true &&
+        args.loading !== true
+    ),
+    variant('molecules/TableCard', 'loading', args => args.loading === true),
+    variant(
+      'molecules/TableCard',
+      'selection mode',
+      args => args.selectable === true && args.selected !== true
+    ),
+    variant(
+      'molecules/TableCard',
+      'selection mode, selected',
+      args => args.selectable === true && args.selected === true
+    ),
+    variant(
+      'molecules/TableCard',
+      'contextual action',
+      args => typeof args.action === 'object' && args.action !== null
+    ),
+    ...[3, 4, 5].map(count =>
+      variant(
+        'organisms/NavigationBar',
+        `${count} items`,
+        args => lengthOf(args.items) === count
+      )
+    ),
+    ...['auto', 'half', 'full'].map(detent =>
+      variant(
+        'organisms/BottomSheet',
+        `detents ${detent}`,
+        args => args.detents === detent
+      )
+    ),
+    variant('organisms/TableCardList', 'selection', args =>
+      someEntry(args.items, 'selectable', true)
+    ),
+    variant('organisms/TableCardList', 'loading', args =>
+      someEntry(args.items, 'loading', true)
+    )
+  ]
+
+  it.each(STORY_VARIANTS)(
+    'O083 %s has a story with %s',
+    async (entry, _label, matches) => {
+      const stories = await storiesOf(entry)
+
+      expect(stories.some(story => matches(story.args))).toBe(true)
+    }
+  )
+
+  // invariant: the use cases of pages #59 to #71 (task, Sources), but the
+  // Drawer "Detalhe no mobile" (`14447:12889`), which waits for stage 5.
+  it.each([
+    ['organisms/BottomSheet', '14301:926', 'MobileFilters'],
+    ['organisms/Card', '14284:35661', 'SummaryWithAction'],
+    ['organisms/Card', '14284:35666', 'ListInsideCard'],
+    ['organisms/Card', '14284:35671', 'FixedNotice'],
+    ['organisms/DateField', '14301:3674', 'Default'],
+    ['organisms/Dialog', '14301:1757', 'Confirmation'],
+    ['organisms/List', '14301:2577', 'Inset'],
+    ['organisms/Modal', '14301:3414', 'Medium'],
+    ['organisms/Drawer', '14301:5122', 'MemberRecord'],
+    ['molecules/MenuDropdown', '14301:5540', 'MoreOptions'],
+    ['organisms/SideMenu', '14301:6506', 'Default'],
+    ['organisms/Section', '14301:7151', 'Default'],
+    ['organisms/Table', '14301:7839', 'Default'],
+    ['organisms/Table', '14312:6947', 'LoadingWithAvatar'],
+    ['organisms/TableCardList', '14438:13856', 'Default'],
+    ['molecules/TableCard', '14438:13861', 'WithAction'],
+    ['organisms/TableCardList', '14438:13866', 'Selection'],
+    ['organisms/TableCardList', '14438:13871', 'Loading'],
+    ['organisms/NavigationBar', '14301:8633', 'FiveItems']
+  ])(
+    'O083 %s shows the use case %s in the story %s',
+    async (entry, _node, name) => {
+      const stories = await storiesOf(entry)
+
+      expect(stories.map(story => story.name)).toContain(name)
+    }
+  )
+
+  // invariant: the 19 component folders the stage touches.
+  const STAGE_4_DIRS = [
+    'organisms/BottomSheet',
+    'organisms/Card',
+    'organisms/DatePicker',
+    'organisms/DateField',
+    'organisms/Dialog',
+    'organisms/List',
+    'organisms/Modal',
+    'organisms/Drawer',
+    'organisms/SideMenu',
+    'organisms/MenuDrawer',
+    'organisms/Section',
+    'organisms/Table',
+    'organisms/TableCardList',
+    'organisms/NavigationBar',
+    'organisms/FilterBar',
+    'molecules/MenuDropdown',
+    'molecules/TableCard',
+    'atoms/NavItem',
+    'atoms/Cell'
+  ]
+  const FIXTURE_FILES = STAGE_4_DIRS.flatMap(dir =>
+    sourcesUnder(path.join(COMPONENTS_DIR, dir))
+      .filter(file => /\.(stories|spec)\.tsx?$/.test(file))
+      .map(file => path.relative(COMPONENTS_DIR, file))
+  )
+  const REAL_LOOKING_NAMES = [
+    'Ana Beatriz',
+    'Carlos Menezes',
+    'Denise Prado',
+    'Lucas',
+    'Vieira',
+    'Ana Souza',
+    'Bruno Lima'
+  ]
+
+  it('O084 the stage reads the stories and specs of its 19 folders', () => {
+    expect(new Set(FIXTURE_FILES.map(file => path.dirname(file))).size).toBe(19)
+  })
+
+  it.each(FIXTURE_FILES)(
+    'O084 %s carries only obviously fake people and contacts',
+    file => {
+      const source = fs.readFileSync(path.join(COMPONENTS_DIR, file), 'utf8')
+      const phones = source.match(/\(\d{2}\) \d{4,5}-\d{4}/g) ?? []
+      const emails = source.match(/[\w.]+@[\w.]+\.\w+/g) ?? []
+      const documents = source.match(/\d{3}\.\d{3}\.\d{3}-\d{2}/g) ?? []
+
+      REAL_LOOKING_NAMES.forEach(name => expect(source).not.toContain(name))
+      expect(phones.filter(value => value !== '(00) 00000-0000')).toEqual([])
+      expect(emails.filter(value => !value.endsWith('@exemplo.com'))).toEqual(
+        []
+      )
+      expect(documents.filter(value => value !== '000.000.000-00')).toEqual([])
+    }
+  )
+
+  it.each([
+    'organisms/Table/Table.stories.tsx',
+    'atoms/Cell/Cell.stories.tsx',
+    'molecules/TableCard/TableCard.stories.tsx',
+    'organisms/TableCardList/TableCardList.stories.tsx',
+    'organisms/Drawer/Drawer.stories.tsx',
+    'organisms/Dialog/Dialog.stories.tsx'
+  ])('O084 the people in %s are "Pessoa Exemplo"', file => {
+    expect(fs.readFileSync(path.join(COMPONENTS_DIR, file), 'utf8')).toContain(
+      'Pessoa Exemplo'
+    )
+  })
+
+  it.each(STAGE_4_SETS)(
+    'L5A the %s story description drops the stale stage-3 text',
+    (_name, _meta, _ids, entry) => {
+      const name = entry.split('/')[1] ?? ''
+      const source = fs.readFileSync(
+        path.join(COMPONENTS_DIR, entry, `${name}.stories.tsx`),
+        'utf8'
+      )
+
+      expect(source).not.toContain('no Figma node')
+      expect(source).not.toContain('650px')
+      expect(source).not.toContain('390px')
+      expect(source).not.toContain('data cells 48px')
+    }
+  )
+
+  it.each(STAGE_4_SETS)(
+    'O085 the %s story links its stage-4 Figma set or component',
+    (_name, meta, ids) => {
+      expect(designUrls(meta)).toEqual(ids.map(devUrl))
+    }
+  )
+
+  it('O086 the coverage table holds the 17 stories of criterion 85', () => {
+    expect(STAGE_4_SETS.map(([name]) => name).sort()).toEqual(
+      [
+        'BottomSheet',
+        'Card',
+        'DatePicker',
+        'Dialog',
+        'List',
+        'Modal',
+        'Drawer',
+        'MenuDropdown',
+        'SideMenu',
+        'MenuDrawer',
+        'NavItem',
+        'Section',
+        'Table',
+        'Cell',
+        'TableCard',
+        'TableCardList',
+        'NavigationBar'
+      ].sort()
+    )
+  })
+
+  it.each(STAGE_4_SETS)(
+    'O086 %s is in NODES, so A84 and A85 check it',
+    (name, meta, ids) => {
+      const row = NODES.find(([nodeName]) => nodeName === name)
+
+      expect(row).toEqual([name, meta, ids])
+    }
+  )
+
+  it.each(STAGE_4_SETS.flatMap(([name, , ids]) => ids.map(id => [name, id])))(
+    'O086 the %s node %s is a set or component of the task Sources',
+    (_name, id) => {
+      const task = readDoc('../../../.tasks/figma-audit-organisms.md')
+      const sources = task.slice(
+        task.indexOf('## Sources'),
+        task.indexOf('## Unresolved')
+      )
+
+      expect(sources).toMatch(
+        new RegExp(`(set|sets|componente|SideMenu|MenuDrawer)[^;]*\`${id}\``)
+      )
+    }
+  )
+
+  const mappingRow = (name: string) => {
+    const rows = readFigmaDoc()
+      .split('\n')
+      .filter(line => line.startsWith(`| ${name} (`))
+
+    expect(rows).toHaveLength(1)
+    return rows[0] ?? ''
+  }
+
+  it.each(STAGE_4_SETS)(
+    'O087 figma-components lists %s with its node(s) and import path',
+    (name, _meta, ids, entry) => {
+      const row = mappingRow(name)
+
+      ids.forEach(id => expect(row).toContain(`\`${id}\``))
+      expect(row).toContain(`\`@church/ui/${entry}\``)
+    }
+  )
+
+  it.each([
+    ['BottomSheet', ['`org_core_bottom_sheet`']],
+    ['Dialog', ['`org_core_dialog`', 'Info = `info`']],
+    ['Drawer', ['1000px', '`description` under the title exists only in code']],
+    ['List', ['Style Plain/Inset = `variant`']],
+    ['MenuDropdown', ['`13033:3147`', 'Figma Menu', '`#66`']],
+    ['Table', ['`density="dense"` exists only in code']],
+    ['TableCard', ['a molecule in Figma too']],
+    ['Card', ['`org_core_card`']],
+    ['Modal', ['`org_core_modal`']],
+    ['TableCardList', ['`org_painel_table_card_list`']],
+    ['NavigationBar', ['`org_app_navigation_bar`']]
+  ] as const)(
+    'O087 the %s row records the Figma name and gaps',
+    (name, fragments) => {
+      const row = mappingRow(name)
+
+      fragments.forEach(fragment => expect(row).toContain(fragment))
+    }
+  )
+
+  it.each([
+    ['BottomSheet', 'no Figma node'],
+    ['Dialog', 'no Figma node'],
+    ['Drawer', '650px'],
+    ['Section', 'the CSS wins'],
+    ['MenuDrawer', '390px']
+  ])('O087 the %s row no longer says "%s"', (name, stale) => {
+    expect(mappingRow(name)).not.toContain(stale)
+  })
+
+  const linksDoc = readDoc('../../../docs/figma/links.md')
+  const organismRows = linksDoc
+    .slice(linksDoc.indexOf('## Organisms'), linksDoc.indexOf('## Prototypes'))
+    .split('\n')
+    .filter(line => /^\| \d+ /.test(line))
+  // invariant: the order of the task's Sources list, #59 to #71.
+  const ORGANISM_PAGES: ReadonlyArray<
+    [string, string, ReadonlyArray<string>, ReadonlyArray<string>]
+  > = [
+    ['BottomSheet', '14171-209', ['14178:758'], ['organisms/BottomSheet']],
+    ['Card', '14284-34852', ['14284:35108'], ['organisms/Card']],
+    ['DatePicker', '14171-210', ['14179:966'], ['organisms/DatePicker']],
+    ['Dialog', '14171-211', ['14178:662'], ['organisms/Dialog']],
+    ['List', '121-21723', ['14178:334'], ['organisms/List']],
+    ['Modal', '14219-205', ['14219:381'], ['organisms/Modal']],
+    ['Drawer', '13798-1571', ['14118:1237'], ['organisms/Drawer']],
+    ['Menu', '47-338', ['13033:3147'], ['molecules/MenuDropdown']],
+    [
+      'Navigation',
+      '47-336',
+      ['12967:3606', '13506:21084'],
+      ['organisms/SideMenu', 'organisms/MenuDrawer', 'atoms/NavItem']
+    ],
+    ['Section', '13596-6581', ['14442:2683'], ['organisms/Section']],
+    ['Table', '13615-5328', ['13616:5097'], ['organisms/Table', 'atoms/Cell']],
+    [
+      'TableCard',
+      '14428-205',
+      ['14436:715', '14436:809'],
+      ['molecules/TableCard', 'organisms/TableCardList']
+    ],
+    ['NavigationBar', '13505-5875', ['13158:4048'], ['organisms/NavigationBar']]
+  ]
+
+  it('O088 docs/figma/links.md lists the 13 organism pages #59 to #71 in order', () => {
+    expect(organismRows.map(row => /^\| (\d+) /.exec(row)?.[1])).toEqual(
+      ORGANISM_PAGES.map((_, index) => String(59 + index))
+    )
+    expect(
+      organismRows.map(row => /node-id=(\d+-\d+)&/.exec(row)?.[1])
+    ).toEqual(ORGANISM_PAGES.map(([, page]) => page))
+  })
+
+  it.each(ORGANISM_PAGES)(
+    'O088 the %s page row names its set(s) and code path(s)',
+    (name, page, sets, code) => {
+      const row = organismRows.find(line => line.includes(`node-id=${page}&`))
+
+      expect(row).toContain(`| ${name} `)
+      sets.forEach(set => expect(row).toContain(`\`${set}\``))
+      code.forEach(entry => expect(row).toContain(`\`${entry}\``))
+    }
+  )
+
+  it('O088 Navigation (app) left the Components table for the NavigationBar row', () => {
+    const components = linksDoc
+      .slice(
+        linksDoc.indexOf('## Components'),
+        linksDoc.indexOf('## Molecules')
+      )
+      .split('\n')
+
+    expect(
+      components.find(line => line.startsWith('| Navigation (app) '))
+    ).toBeUndefined()
+    expect(
+      components.find(line => line.includes('node-id=13505-5875'))
+    ).toBeUndefined()
+  })
+
+  const notes = readDoc('../../../.tasks/lamb-notas-para-o-designer.md')
+  const organismNotes = notes
+    .slice(notes.indexOf('auditoria dos organisms'))
+    .split('\n')
+    .filter(line => /^\| \d+ /.test(line))
+
+  it('O089 the stage-4 designer notes start at item 57', () => {
+    expect(organismNotes[0]).toMatch(/^\| 57 /)
+  })
+
+  it.each([
+    [
+      'Card padding',
+      ['Card `14284:35108`', 'Default na tabela', 'Compact no componente']
+    ],
+    [
+      'Card stale',
+      ['Card `14284:34852`', 'Elevated', 'cores de status', '"Aviso fixo"']
+    ],
+    [
+      'Dialog sizes',
+      ['Dialog `14178:662`', 'Small 400, Medium 480 e Large 560', '400/560/720']
+    ],
+    [
+      'Drawer measures',
+      [
+        'Drawer `14118:1237`',
+        '8/24/48',
+        '32/24/32',
+        '514 no texto',
+        '620 no nó',
+        '32 no texto',
+        '48 no nó'
+      ]
+    ],
+    ['Table header', ['Table `13616:5097`', '44 na documentação', '40 no nó']],
+    [
+      'TableCard gap',
+      ['Table card `14436:715`', '16 no Enabled', '8 no Pressed e no Focus']
+    ],
+    [
+      'DatePicker shortcuts',
+      ['Date picker `14179:966`', 'Esta semana, Este mês', 'Hoje e Ontem']
+    ],
+    [
+      'Section title',
+      ['Section `14442:2683`', '18/24', 'Functional/Large 18/28']
+    ],
+    [
+      'NavigationBar',
+      [
+        'Navigation bar `13158:4048`',
+        '`14301:8633`',
+        'não desenha o item selecionado',
+        'crua',
+        'não tem descrição'
+      ]
+    ],
+    [
+      'drawn values win',
+      [
+        'Vale o nó desenhado',
+        'header da Table 40',
+        'corpo do Drawer 32/24',
+        '18/28',
+        'gap 16',
+        'padding padrão do Card'
+      ]
+    ],
+    [
+      'loose shadows',
+      ['NavItem', '`ColumnPreview`', '`shadow-elevation-low-bottom-24`']
+    ],
+    ['bar shadow', ['Navigation bar', '`shadow-elevation-low-above`']],
+    ['sheet entry', ['Bottom sheet `14178:758`', '250ms']],
+    ['Close and Scrim', ['`◇ Close`', '`◇ Scrim`', 'sempre presentes']],
+    ['Range shortcuts', ['Range', '"Hoje" e "Ontem"', '"Aplicar"']],
+    ['avatar skeleton', ['`14312:6947`', "`skeleton: 'avatar'`"]],
+    ['selected bar item', ['`13158:2292`', '`accent/subtle`', '`text/accent`']],
+    [
+      'Modal tertiary',
+      [
+        'Modal `14219:381`',
+        'Full screen',
+        '`tertiaryAction`',
+        'por último',
+        'transparent neutral `medium`',
+        'largura toda'
+      ]
+    ],
+    ['TableCard badge', ['Table card `14436:715`', 'neutral, `low` e `small`']],
+    ['badge on the right', ['"Badge à direita"', '8px']],
+    ['FAB', ['FAB', 'etapa 5']],
+    ['PageHeader', ['`PageHeader`', 'etapa 5']],
+    ['MenuItem mark', ['Marca de seleção', 'Private parts']],
+    ['AvatarContent', ['`AvatarContent`', 'Nenhuma página']]
+  ] as const)(
+    'O089 the designer notes record the stage-4 note: %s',
+    (_note, fragments) => {
+      const row = organismNotes.find(line =>
+        fragments.every(fragment => line.includes(fragment))
+      )
+
+      expect(row).toBeDefined()
+    }
+  )
+
+  it.each([
+    [
+      'R101',
+      [
+        'Date picker `14179:966`',
+        '`◇ Shortcuts`',
+        'ligado por padrão',
+        'opt-in',
+        '08/12/2026'
+      ]
+    ],
+    ['R102', ['Dialog `14178:662`', '`⇄ Icon`', '`iconName`', 'sem `color`']],
+    ['R109', ['Section', '`◇ Sub filters`', '`chips`', '12']],
+    ['R111', ['Table', 'linha atenuada', '`text/secondary`', '`data-disabled`']]
+  ] as const)(
+    '%s the designer notes record the re-audit choice',
+    (_tag, fragments) => {
+      const row = organismNotes.find(line =>
+        fragments.every(fragment => line.includes(fragment))
+      )
+
+      expect(row).toBeDefined()
+    }
+  )
 })

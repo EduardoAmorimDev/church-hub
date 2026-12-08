@@ -1,4 +1,7 @@
 import { ReactNode } from 'react'
+import type { EmptyStateProps } from '@church/ui/molecules/EmptyState'
+
+export type SectionState = 'default' | 'empty' | 'loading' | 'error'
 
 export type SectionProps = {
   /** invariant: names the `<section>`. */
@@ -12,11 +15,18 @@ export type SectionProps = {
   /** why: usually a `SearchField size="small"`. */
   search?: ReactNode
   filters?: ReactNode
+  chips?: ReactNode
   footer?: ReactNode
-  /** invariant: `button` (default) pads 16px; `paginator` pads 8px × 16px. */
+  /** invariant: marks the footer (`data-type`); neither type adds padding. */
   footerType?: 'paginator' | 'button'
   children?: ReactNode
   headingLevel?: 2 | 3
+  /** invariant: outside `default`, body and footer give way to the state. */
+  state?: SectionState
+  /** invariant: shown as the page EmptyState, medium and neutral. */
+  empty?: EmptyStateProps
+  /** invariant: shown as the page EmptyState, medium, in the error status. */
+  error?: EmptyStateProps
   /** invariant: drops the search/filters row (Figma Type=Simple). */
   simple?: boolean
   id?: string

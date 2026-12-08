@@ -56,7 +56,8 @@ const nav = tv({
     // why: `fixed` escapes the SideMenu's `overflow-y-auto`, which clipped an
     // `absolute` pop-up; it stays inside the `li` so `handleBlur` still works.
     popupList: [
-      'border-neutral-17 bg-surface fixed ml-5 rounded-xl border shadow-xl',
+      'fixed ml-5 rounded-xl border border-default bg-surface',
+      'shadow-elevation-low-bottom-24',
       LAYER.floating,
       'panel:not-in-data-[viewport=mobile]:ml-0 panel:not-in-data-[viewport=mobile]:rounded-lg',
       'in-data-[viewport=desktop]:ml-0 in-data-[viewport=desktop]:rounded-lg'

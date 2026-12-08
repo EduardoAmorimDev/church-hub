@@ -17,17 +17,26 @@ export const cell = tv({
     // truncating text can never change a row's height.
     container: 'flex min-w-0 shrink-0 items-center gap-2',
     content: 'flex min-w-0 flex-col gap-0.5',
-    // `truncate` keeps the label on one line with an ellipsis (FR-007).
-    primary: 'truncate font-medium text-primary text-size-50',
+    // why: `truncate` holds the label to one line with an ellipsis (FR-007),
+    // and a disabled Table row (`data-disabled="true"`) mutes its text.
+    primary: [
+      'truncate font-medium text-primary text-size-50',
+      'in-data-[disabled=true]:text-secondary'
+    ],
     secondary: 'truncate font-normal text-secondary text-size-25',
-    headerLabel: 'truncate font-medium text-secondary text-size-25',
+    headerLabel: 'truncate font-medium text-secondary text-size-50',
     headerContainer: 'flex h-4 min-w-0 items-center gap-1.5',
     actions: 'flex items-center gap-2'
   },
   variants: {
     heading: {
       true: { container: 'h-10 px-2 py-3' },
-      false: { container: 'h-12 p-2' }
+      false: { container: 'h-14 px-2 py-1' }
+    },
+    // why: Figma Cell Density Default is 56, 64 with the sub-line.
+    paragraph: {
+      true: { container: 'h-16' },
+      false: {}
     },
     type: {
       check: { container: 'size-8 justify-center p-2' },
@@ -38,7 +47,7 @@ export const cell = tv({
       avatarGroup: {}
     }
   },
-  defaultVariants: { heading: false }
+  defaultVariants: { heading: false, paragraph: false }
 })
 
 type CellTextProps = {
@@ -58,7 +67,11 @@ const CellText = ({ label, paragraph, slots }: CellTextProps) => (
 
 export const Cell = (props: CellProps) => {
   const { className, type } = props
-  const slots = cell({ heading: props.heading === true, type })
+  const paragraph =
+    (type === 'default' || type === 'avatar') &&
+    props.heading !== true &&
+    props.paragraph != null
+  const slots = cell({ heading: props.heading === true, paragraph, type })
 
   if (type === 'check') {
     return (

@@ -21,7 +21,7 @@ const rows: TableRowData[] = [
   {
     cells: {
       ministry: { label: 'Louvor', type: 'default' },
-      name: { label: 'Ana Beatriz', paragraph: 'Membro', type: 'default' },
+      name: { label: 'Pessoa Exemplo A', paragraph: 'Membro', type: 'default' },
       status: { label: 'Ativa', type: 'default' }
     },
     id: 'r1'
@@ -29,7 +29,7 @@ const rows: TableRowData[] = [
   {
     cells: {
       ministry: { label: 'Diaconia', type: 'default' },
-      name: { label: 'Carlos Menezes', paragraph: 'Membro', type: 'default' },
+      name: { label: 'Pessoa Exemplo B', paragraph: 'Membro', type: 'default' },
       status: { label: 'Ativo', type: 'default' }
     },
     id: 'r2'
@@ -37,13 +37,22 @@ const rows: TableRowData[] = [
   {
     cells: {
       ministry: { label: 'Ensino', type: 'default' },
-      name: { label: 'Denise Prado', paragraph: 'Visitante', type: 'default' },
+      name: {
+        label: 'Pessoa Exemplo C',
+        paragraph: 'Visitante',
+        type: 'default'
+      },
       status: { label: 'Inativa', type: 'default' }
     },
     disabled: true,
     id: 'r3'
   }
 ]
+
+const pulsingIn = (part: Element | null | undefined) =>
+  Array.from(
+    part?.querySelectorAll('.motion-safe\\:animate-skeleton-pulse') ?? []
+  )
 
 const ControlledTable = ({
   initialSelection = [],
@@ -157,13 +166,17 @@ describe('Table', () => {
     it('renders the same cell content in both layouts', () => {
       const { unmount } = render(<ControlledTable layout="row" />)
       const rowTexts = screen
-        .getAllByText(/Ana Beatriz|Carlos Menezes|Denise Prado|Louvor/)
+        .getAllByText(
+          /Pessoa Exemplo A|Pessoa Exemplo B|Pessoa Exemplo C|Louvor/
+        )
         .map(node => node.textContent)
       unmount()
 
       render(<ControlledTable layout="column" />)
       const columnTexts = screen
-        .getAllByText(/Ana Beatriz|Carlos Menezes|Denise Prado|Louvor/)
+        .getAllByText(
+          /Pessoa Exemplo A|Pessoa Exemplo B|Pessoa Exemplo C|Louvor/
+        )
         .map(node => node.textContent)
 
       expect(columnTexts.sort()).toEqual(rowTexts.sort())
@@ -182,21 +195,16 @@ describe('Table', () => {
     it('applies the row fill and divider tokens in both layouts', () => {
       const { unmount } = render(<ControlledTable layout="row" />)
       const rowSurface = screen.getAllByRole('row')[1]
-      expect(rowSurface.className).toContain('bg-neutral-00')
-      expect(rowSurface.className).toContain(
-        'shadow-[inset_0_-1px_0_0_var(--color-neutral-17)]'
-      )
+      expect(rowSurface).toHaveClass('bg-surface', 'border-b', 'border-default')
       unmount()
 
       render(<ControlledTable layout="column" />)
       const cell = screen
-        .getByText('Ana Beatriz')
-        .closest('[class*="bg-neutral-00"]')
+        .getByText('Pessoa Exemplo A')
+        .closest('[class*="border-default"]')
 
       expect(cell).not.toBeNull()
-      expect(cell?.className).toContain(
-        'shadow-[inset_0_-1px_0_0_var(--color-neutral-17)]'
-      )
+      expect(cell).toHaveClass('bg-surface', 'border-b', 'last:border-b-0')
     })
   })
 
@@ -268,7 +276,7 @@ describe('Table', () => {
       const user = userEvent.setup()
       render(<ControlledTable />)
       const rowCheckbox = screen.getByRole('checkbox', {
-        name: 'Selecionar Ana Beatriz'
+        name: 'Selecionar Pessoa Exemplo A'
       })
 
       await user.click(rowCheckbox)
@@ -287,7 +295,7 @@ describe('Table', () => {
       )
 
       expect(
-        screen.getByRole('checkbox', { name: 'Selecionar Denise Prado' })
+        screen.getByRole('checkbox', { name: 'Selecionar Pessoa Exemplo C' })
       ).toHaveAttribute('data-state', 'unchecked')
     })
 
@@ -295,7 +303,7 @@ describe('Table', () => {
       const user = userEvent.setup()
       render(<ControlledTable />)
       const disabledCheckbox = screen.getByRole('checkbox', {
-        name: 'Selecionar Denise Prado'
+        name: 'Selecionar Pessoa Exemplo C'
       })
 
       await user.click(disabledCheckbox)
@@ -560,7 +568,7 @@ describe('Table', () => {
 
       expect(headerOrder()).toEqual(['Nome', 'Ministério', 'Situação'])
       expect(firstBodyRowOrder()).toEqual([
-        'Ana BeatrizMembro',
+        'Pessoa Exemplo AMembro',
         'Louvor',
         'Ativa'
       ])
@@ -571,7 +579,7 @@ describe('Table', () => {
       expect(firstBodyRowOrder()).toEqual([
         'Louvor',
         'Ativa',
-        'Ana BeatrizMembro'
+        'Pessoa Exemplo AMembro'
       ])
     })
   })
@@ -584,9 +592,9 @@ describe('Table', () => {
       const preview = screen.getByTestId('column-preview')
 
       expect(within(preview).getByText('Nome')).toBeInTheDocument()
-      expect(within(preview).getByText('Ana Beatriz')).toBeInTheDocument()
-      expect(within(preview).getByText('Carlos Menezes')).toBeInTheDocument()
-      expect(within(preview).getByText('Denise Prado')).toBeInTheDocument()
+      expect(within(preview).getByText('Pessoa Exemplo A')).toBeInTheDocument()
+      expect(within(preview).getByText('Pessoa Exemplo B')).toBeInTheDocument()
+      expect(within(preview).getByText('Pessoa Exemplo C')).toBeInTheDocument()
     })
 
     it('previews an empty cell for a row missing the column key', () => {
@@ -628,8 +636,7 @@ describe('Table', () => {
     const bodyRows = () => screen.getAllByRole('row').slice(1)
 
     it.each([
-      ['default' as const, 'h-12'],
-      ['compact' as const, 'h-10'],
+      ['compact' as const, 'h-12'],
       ['dense' as const, 'h-8']
     ])('density %s: every row measures %s', (density, height) => {
       render(<ControlledTable density={density} selectable={false} />)
@@ -641,21 +648,23 @@ describe('Table', () => {
       )
     })
 
-    it('density defaults to 48px rows', () => {
+    it('density defaults to 56px rows, 64px for a cell with a paragraph', () => {
       render(<ControlledTable selectable={false} />)
 
-      bodyRows().forEach(row =>
-        within(row)
-          .getAllByRole('cell')
-          .forEach(cell => expect(cell.firstElementChild).toHaveClass('h-12'))
-      )
+      bodyRows().forEach(row => {
+        const [name, ...others] = within(row).getAllByRole('cell')
+        expect(name.firstElementChild).toHaveClass('h-16')
+        others.forEach(cell =>
+          expect(cell.firstElementChild).toHaveClass('h-14')
+        )
+      })
     })
 
     it('row states: header border and surface, hover, aria-selected with bg-selected', () => {
       render(<ControlledTable initialSelection={['r1']} />)
       const [headerRow, ...rowsInBody] = screen.getAllByRole('row')
 
-      expect(headerRow).toHaveClass('border-b', 'border-default', 'bg-surface')
+      expect(headerRow).toHaveClass('border-b', 'border-default', 'bg-subtle')
 
       const [selectedRow, ...otherRows] = rowsInBody
       expect(selectedRow).toHaveAttribute('aria-selected', 'true')
@@ -690,7 +699,7 @@ describe('Table', () => {
       expect(screen.getByRole('table', { name: 'Membros' })).toBeInTheDocument()
     })
 
-    it('align right: right-aligned columns use tabular-nums and the selection column is 40 wide', () => {
+    it('align right: right-aligned columns use tabular-nums and the selection column is 56 wide', () => {
       render(
         <ControlledTable
           columns={[
@@ -714,8 +723,8 @@ describe('Table', () => {
         screen.getAllByRole('row')[1]
       ).getAllByRole('cell')
 
-      expect(selectionHead).toHaveClass('w-10')
-      expect(selectionCell).toHaveClass('w-10')
+      expect(selectionHead).toHaveClass('w-14')
+      expect(selectionCell).toHaveClass('w-14')
       expect(valueHead).toHaveClass('text-right', 'tabular-nums')
       expect(valueCell).toHaveClass('text-right', 'tabular-nums')
       expect(nameHead).not.toHaveClass('tabular-nums')
@@ -794,10 +803,11 @@ describe('Table', () => {
       expect(
         screen.getByRole('checkbox', { name: 'Selecionar todos' })
       ).toBeInTheDocument()
-      ;['Ana Beatriz', 'Carlos Menezes', 'Denise Prado'].forEach(name =>
-        expect(
-          screen.getByRole('checkbox', { name: `Selecionar ${name}` })
-        ).toBeInTheDocument()
+      ;['Pessoa Exemplo A', 'Pessoa Exemplo B', 'Pessoa Exemplo C'].forEach(
+        name =>
+          expect(
+            screen.getByRole('checkbox', { name: `Selecionar ${name}` })
+          ).toBeInTheDocument()
       )
     })
 
@@ -817,5 +827,359 @@ describe('Table', () => {
         'text-secondary'
       )
     })
+  })
+  describe('organisms stage (figma-audit-organisms)', () => {
+    // invariant: synthetic data only (constitution, Principle V).
+    const FAKE_COLUMNS: ColumnDefinition[] = [
+      { header: 'Pessoa', id: 'person' },
+      { header: 'Grupo', id: 'group' },
+      { header: 'Situação', id: 'status' },
+      { header: 'Ações', id: 'actions' }
+    ]
+    const FAKE_ROWS: TableRowData[] = [
+      {
+        cells: {
+          person: { label: 'Pessoa Exemplo', type: 'avatar' },
+          group: { label: 'Grupo Exemplo', type: 'default' },
+          status: { tag: 'Ativo', type: 'tag' },
+          actions: { actions: [], type: 'action' }
+        },
+        id: 'fake-1'
+      },
+      {
+        cells: {
+          person: { label: 'Pessoa Exemplo B', type: 'avatar' },
+          group: { label: 'Grupo Exemplo B', type: 'default' },
+          status: { tag: 'Inativo', type: 'tag' },
+          actions: { actions: [], type: 'action' }
+        },
+        id: 'fake-2'
+      }
+    ]
+    const renderFake = (props: Partial<React.ComponentProps<typeof Table>>) =>
+      render(
+        <Table
+          caption="Tabela de exemplo"
+          columns={FAKE_COLUMNS}
+          rows={FAKE_ROWS}
+          {...props}
+        />
+      )
+    const rootOf = () => {
+      const root = screen.getByRole('table').parentElement
+      if (!root) throw new Error('no root')
+      return root
+    }
+
+    it('O049 the root is a bordered block with rounded-2xl that clips', () => {
+      renderFake({})
+
+      expect(rootOf()).toHaveClass(
+        'rounded-2xl',
+        'border',
+        'border-default',
+        'bg-surface',
+        'overflow-x-auto'
+      )
+    })
+
+    it('O050 the header row is bg-subtle with 14px medium labels, 40px tall', () => {
+      renderFake({})
+      const headerRow = screen.getAllByRole('row')[0]
+      const label = within(headerRow).getByText('Grupo')
+
+      expect(headerRow).toHaveClass('bg-subtle')
+      expect(headerRow).not.toHaveClass('bg-surface')
+      expect(label).toHaveClass('text-size-50', 'font-medium', 'text-secondary')
+      expect(label).not.toHaveClass('text-size-25')
+      expect(label.parentElement?.parentElement).toHaveClass('h-10')
+    })
+
+    it.each([
+      ['default' as const, ['h-14', 'px-2', 'py-1'], 'h-12'],
+      ['compact' as const, ['h-12', 'px-2', 'py-0'], 'h-14'],
+      ['dense' as const, ['h-8', 'py-1'], 'h-14']
+    ])('O051 density %s data cells', (density, classes, absent) => {
+      renderFake({ density })
+      const cell = within(screen.getAllByRole('row')[1]).getByText(
+        'Grupo Exemplo'
+      ).parentElement?.parentElement
+
+      expect(cell).toHaveClass(...classes)
+      expect(cell).not.toHaveClass(absent)
+    })
+
+    it('O051 a paragraph cell in the default density is 64px', () => {
+      renderFake({
+        rows: [
+          {
+            cells: {
+              group: {
+                label: 'Grupo Exemplo',
+                paragraph: 'Linha de exemplo',
+                type: 'default'
+              }
+            },
+            id: 'fake-p'
+          }
+        ]
+      })
+      const cell =
+        screen.getByText('Grupo Exemplo').parentElement?.parentElement
+
+      expect(cell).toHaveClass('h-16')
+      expect(cell).not.toHaveClass('h-14')
+    })
+
+    it('O052 the first column pads 16 on the left and the last 16 on the right', () => {
+      renderFake({})
+      const [header, row] = screen.getAllByRole('row')
+      const heads = within(header).getAllByRole('columnheader')
+      const cells = within(row).getAllByRole('cell')
+
+      expect(heads[0].firstElementChild).toHaveClass('pl-4')
+      expect(heads[0].firstElementChild).not.toHaveClass('pr-4')
+      expect(heads[3].firstElementChild).toHaveClass('pr-4')
+      expect(heads[1].firstElementChild).not.toHaveClass('pl-4')
+      expect(cells[0].firstElementChild).toHaveClass('pl-4')
+      expect(cells[3].firstElementChild).toHaveClass('pr-4')
+      expect(cells[1].firstElementChild).not.toHaveClass('pl-4')
+      expect(cells[1].firstElementChild).not.toHaveClass('pr-4')
+    })
+
+    it('O052 with selection, the selection column takes the outer 16', () => {
+      renderFake({ selectable: true, selectedIds: [] })
+      const [header, row] = screen.getAllByRole('row')
+      const [selectionHead, firstHead] =
+        within(header).getAllByRole('columnheader')
+      const [selectionCell, firstCell] = within(row).getAllByRole('cell')
+
+      expect(selectionHead).toHaveClass('pl-4')
+      expect(selectionCell).toHaveClass('pl-4')
+      expect(firstHead.firstElementChild).not.toHaveClass('pl-4')
+      expect(firstCell.firstElementChild).not.toHaveClass('pl-4')
+    })
+
+    it('O053 rows are bg-surface with a border-default divider, none on the last', () => {
+      renderFake({})
+      const row = screen.getAllByRole('row')[1]
+
+      expect(row).toHaveClass(
+        'bg-surface',
+        'border-b',
+        'border-default',
+        'last:border-b-0'
+      )
+      expect(row).not.toHaveClass('bg-neutral-00')
+      expect(row.className).not.toContain('shadow-')
+    })
+
+    it('O054 the selection column is 56 wide', () => {
+      renderFake({ selectable: true, selectedIds: [] })
+      const [selectionHead] = screen.getAllByRole('columnheader')
+      const [selectionCell] = within(
+        screen.getAllByRole('row')[1]
+      ).getAllByRole('cell')
+
+      for (const node of [selectionHead, selectionCell]) {
+        expect(node).toHaveClass('w-14')
+        expect(node).not.toHaveClass('w-10')
+      }
+    })
+
+    it('O055 the column preview uses bg-surface and the low bottom elevation', () => {
+      render(<ColumnPreview column={FAKE_COLUMNS[1]} rows={FAKE_ROWS} />)
+      const preview = screen.getByTestId('column-preview')
+
+      expect(preview).toHaveClass(
+        'bg-surface',
+        'shadow-elevation-low-bottom-24'
+      )
+      expect(preview).not.toHaveClass('bg-neutral-00')
+      expect(preview).not.toHaveClass('shadow-lg')
+    })
+
+    it('O056 loading keeps the real header and shows 3 skeleton rows', () => {
+      renderFake({ state: 'loading' })
+      const table = screen.getByRole('table')
+      const skeletonRows = table.querySelectorAll('tbody tr')
+
+      expect(table).toHaveAttribute('aria-busy', 'true')
+      expect(within(table).getByText('Grupo')).toBeInTheDocument()
+      expect(within(table).queryByText('Grupo Exemplo')).toBeNull()
+      expect(skeletonRows).toHaveLength(3)
+      skeletonRows.forEach(row =>
+        expect(row).toHaveAttribute('aria-hidden', 'true')
+      )
+      expect(screen.getByRole('status')).toHaveTextContent('Carregando…')
+    })
+
+    it('O056 skeletonCount sets the rows; avatar cells get a circle and a bar', () => {
+      renderFake({ skeletonCount: 5, state: 'loading' })
+      const skeletonRows = screen
+        .getByRole('table')
+        .querySelectorAll('tbody tr')
+
+      expect(skeletonRows).toHaveLength(5)
+      skeletonRows.forEach(row => {
+        const [person, ...others] = Array.from(row.querySelectorAll('td'))
+        const personParts = person.firstElementChild?.children
+
+        expect(personParts).toHaveLength(2)
+        expect(personParts?.[0]).toHaveClass(
+          'rounded-full',
+          'size-8',
+          'motion-safe:animate-skeleton-pulse'
+        )
+        expect(pulsingIn(personParts?.[1])).toHaveLength(2)
+        others.forEach(cell => {
+          expect(cell.firstElementChild?.children).toHaveLength(1)
+          expect(
+            pulsingIn(cell.firstElementChild?.firstElementChild)
+          ).toHaveLength(2)
+        })
+      })
+    })
+
+    it('O056 with no rows to read, every column is a bar', () => {
+      renderFake({ rows: [], state: 'loading' })
+      const firstRow = screen.getByRole('table').querySelector('tbody tr')
+
+      firstRow
+        ?.querySelectorAll('td')
+        .forEach(cell =>
+          expect(cell.firstElementChild?.children).toHaveLength(1)
+        )
+      expect(screen.queryByText('Nenhum registro encontrado.')).toBeNull()
+    })
+
+    it('L3B a column marked skeleton avatar draws circle and bar with no rows', () => {
+      renderFake({
+        columns: [
+          { header: 'Pessoa', id: 'person', skeleton: 'avatar' },
+          { header: 'Grupo', id: 'group' }
+        ],
+        rows: [],
+        state: 'loading'
+      })
+      const [person, group] = Array.from(
+        screen.getByRole('table').querySelectorAll('tbody tr:first-child td')
+      )
+      const parts = person.firstElementChild?.children
+
+      expect(parts).toHaveLength(2)
+      expect(parts?.[0]).toHaveClass(
+        'size-8',
+        'rounded-full',
+        'motion-safe:animate-skeleton-pulse'
+      )
+      expect(pulsingIn(parts?.[1])).toHaveLength(2)
+      expect(group.firstElementChild?.children).toHaveLength(1)
+    })
+
+    it('O056 with loadingContent, the message replaces the skeleton', () => {
+      renderFake({ loadingContent: 'Mensagem de exemplo', state: 'loading' })
+      const table = screen.getByRole('table')
+
+      expect(screen.getByText('Mensagem de exemplo')).toBeInTheDocument()
+      expect(table).not.toHaveAttribute('aria-busy')
+      expect(table.querySelectorAll('tbody tr')).toHaveLength(1)
+      expect(
+        table.querySelector('.motion-safe\\:animate-skeleton-pulse')
+      ).toBeNull()
+    })
+  })
+})
+
+describe('Table reaudit (lote 6)', () => {
+  it('R110 each skeleton cell draws two 48x10 bg-hover bars, radius 8', () => {
+    render(
+      <Table caption="Pessoas" columns={columns} rows={rows} state="loading" />
+    )
+    const cells = screen.getByRole('table').querySelectorAll('tbody td')
+
+    expect(cells.length).toBeGreaterThan(0)
+    cells.forEach(cell => {
+      const box = cell.firstElementChild
+      const lines = box?.lastElementChild
+
+      expect(box).toHaveClass(
+        'flex',
+        'h-14',
+        'items-center',
+        'gap-2',
+        'px-2',
+        'py-1'
+      )
+      expect(lines).toHaveClass('flex', 'flex-col')
+      expect(lines?.children).toHaveLength(2)
+      Array.from(lines?.children ?? []).forEach(line => {
+        expect(line).toHaveClass('flex', 'h-4', 'w-12', 'items-center')
+        expect(line.firstElementChild).toHaveClass(
+          'block',
+          'h-2.5',
+          'w-12',
+          'rounded-lg',
+          'bg-hover',
+          'motion-safe:animate-skeleton-pulse'
+        )
+        expect(line.firstElementChild).not.toHaveClass('bg-selected')
+        expect(line.firstElementChild).not.toHaveClass('h-3')
+      })
+    })
+  })
+
+  it('R110 a skeleton avatar column keeps its circle before the two bars', () => {
+    render(
+      <Table
+        caption="Pessoas"
+        columns={[
+          { header: 'Pessoa', id: 'person', skeleton: 'avatar' },
+          { header: 'Grupo', id: 'group' }
+        ]}
+        rows={[]}
+        state="loading"
+      />
+    )
+    const [person] = Array.from(
+      screen.getByRole('table').querySelectorAll('tbody tr:first-child td')
+    )
+    const [circle, lines] = Array.from(person.firstElementChild?.children ?? [])
+
+    expect(circle).toHaveClass(
+      'size-8',
+      'rounded-full',
+      'bg-hover',
+      'motion-safe:animate-skeleton-pulse'
+    )
+    expect(circle).not.toHaveClass('bg-selected')
+    expect(lines?.children).toHaveLength(2)
+    expect(pulsingIn(lines)).toHaveLength(2)
+  })
+
+  it('R111 a disabled row paints its text in text-secondary', () => {
+    render(<Table caption="Pessoas" columns={columns} rows={rows} />)
+    const disabledRow = screen.getByText('Pessoa Exemplo C').closest('tr')
+    const enabledRow = screen.getByText('Pessoa Exemplo A').closest('tr')
+
+    expect(disabledRow).toHaveAttribute('data-disabled', 'true')
+    expect(disabledRow).toHaveClass('text-secondary')
+    expect(screen.getByText('Pessoa Exemplo C')).toHaveClass(
+      'in-data-[disabled=true]:text-secondary'
+    )
+    expect(enabledRow).not.toHaveClass('text-secondary')
+    expect(enabledRow).not.toHaveAttribute('data-disabled')
+  })
+
+  it('R111 in the column layout the disabled cell carries the same hook', () => {
+    render(
+      <Table caption="Pessoas" columns={columns} layout="column" rows={rows} />
+    )
+    const label = screen.getByText('Pessoa Exemplo C')
+    const surface = label.closest('[data-disabled="true"]')
+
+    expect(surface).not.toBeNull()
+    expect(surface).toHaveClass('text-secondary')
+    expect(label).toHaveClass('in-data-[disabled=true]:text-secondary')
   })
 })
