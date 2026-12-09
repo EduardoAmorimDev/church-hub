@@ -37,7 +37,7 @@ export default {
     docs: {
       description: {
         component:
-          'The Lamb DS `Drawer` (`org_painel_drawer`, `14118:1237`): a side panel to view and edit a record without leaving the list, 1000px wide and never wider than the screen minus 320px, 12px from the top, right and bottom. `mode="modal"` (default) is a dialog with scrim, focus trap and Esc; `mode="inline"` sits in the layout for split views. `navigation` adds ‹ › and the position; the footer is only for a decision or a form.'
+          'The Lamb DS `Drawer` (`org_painel_drawer`, `14118:1237`): a side panel to view and edit a record without leaving the list, 1000px wide and never wider than the screen minus 320px from 1024px, 620px on Tablet (768 to 1023), 12px from the top, right and bottom; below 768px the modal is the whole page, with ← (`onBack`, else `onClose`) instead of ✕. `mode="modal"` (default) is a dialog with scrim, focus trap and Esc; `mode="inline"` sits in the layout for split views. `navigation` adds ‹ › and the position; the footer is only for a decision or a form.'
       }
     },
     layout: 'padded'
@@ -123,5 +123,40 @@ export const WithFooter: StoryObj<DrawerProps> = {
         </Button>
       </>
     )
+  }
+}
+
+// invariant: Figma use case `14447:12889`, "Detalhe no mobile": the page-wide
+// drawer with ←, ‹ › and ⋮, forced to the Mobile frame.
+export const MobileDetail: StoryObj<DrawerProps> = {
+  args: {
+    headerActions: (
+      <IconButton
+        aria-label="Mais ações"
+        color="neutral"
+        size="small"
+        variant="transparent"
+      >
+        <Icon name="more_vert" />
+      </IconButton>
+    ),
+    navigation: {
+      onNext: () => undefined,
+      onPrevious: () => undefined,
+      position: '3 de 120'
+    }
+  },
+  decorators: [
+    Story => (
+      <div data-viewport="mobile">
+        <Story />
+      </div>
+    )
+  ],
+  parameters: {
+    design: {
+      type: 'figma',
+      url: 'https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14447-12889&m=dev'
+    }
   }
 }

@@ -38,8 +38,6 @@ Backoffice prototype file: **Backoffice** (`HQ5Vfbwug9vzIskrlSIXJW`)
 | FilterChip     | `atoms/FilterChip`     | [node-id=14165-206](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14165-206&p=f)     |
 | FloatingButton | `atoms/FloatingButton` | [node-id=14238-2541](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14238-2541&p=f)   |
 | IconItem       | `atoms/IconItem`       | [node-id=14287-1015](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14287-1015&p=f)   |
-| Page           | `templates/Page`       | [node-id=13505-266](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13505-266&p=f)     |
-| PageHeader     | `organisms/PageHeader` | _no dedicated DS page_                                                                                                |
 | PageIndicator  | `atoms/PageIndicator`  | [node-id=14287-1018](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14287-1018&p=f)   |
 | Progress       | `atoms/Progress`       | [node-id=47-345](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=47-345&p=f)           |
 | PulseDot       | `atoms/PulseDot`       | [node-id=14287-2328](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14287-2328&p=f)   |
@@ -95,21 +93,35 @@ The 13 organism pages of the Figma file (items 59 to 71), audited in stage 4
 (`.tasks/figma-audit-organisms.md`). `Set` is the component set (or component) each story links;
 the Navigation page has no set of its own, so its two components are listed.
 
-| #   | Page          | Set                         | `@church/ui`                                                                          | Figma                                                                                                                 |
-| --- | ------------- | --------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| 59  | BottomSheet   | `14178:758`                 | `organisms/BottomSheet`                                                               | [node-id=14171-209](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14171-209&p=f)     |
-| 60  | Card          | `14284:35108`               | `organisms/Card`                                                                      | [node-id=14284-34852](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14284-34852&p=f) |
-| 61  | DatePicker    | `14179:966`                 | `organisms/DatePicker`                                                                | [node-id=14171-210](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14171-210&p=f)     |
-| 62  | Dialog        | `14178:662`                 | `organisms/Dialog`                                                                    | [node-id=14171-211](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14171-211&p=f)     |
-| 63  | List          | `14178:334`                 | `organisms/List`                                                                      | [node-id=121-21723](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=121-21723&p=f)     |
-| 64  | Modal         | `14219:381`                 | `organisms/Modal`                                                                     | [node-id=14219-205](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14219-205&p=f)     |
-| 65  | Drawer        | `14118:1237`                | `organisms/Drawer`                                                                    | [node-id=13798-1571](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13798-1571&p=f)   |
-| 66  | Menu          | `13033:3147`                | `molecules/MenuDropdown`                                                              | [node-id=47-338](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=47-338&p=f)           |
-| 67  | Navigation    | `12967:3606`, `13506:21084` | `organisms/SideMenu`, `organisms/MenuDrawer`, `atoms/NavItem`, `molecules/Navigation` | [node-id=47-336](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=47-336&p=f)           |
-| 68  | Section       | `14442:2683`                | `organisms/Section`                                                                   | [node-id=13596-6581](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13596-6581&p=f)   |
-| 69  | Table         | `13616:5097`                | `organisms/Table`, `atoms/Cell`                                                       | [node-id=13615-5328](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13615-5328&p=f)   |
-| 70  | TableCard     | `14436:715`, `14436:809`    | `molecules/TableCard`, `organisms/TableCardList`                                      | [node-id=14428-205](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14428-205&p=f)     |
-| 71  | NavigationBar | `13158:4048`                | `organisms/NavigationBar`                                                             | [node-id=13505-5875](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13505-5875&p=f)   |
+| #   | Page          | Set                         | `@church/ui`                                                                            | Figma                                                                                                                 |
+| --- | ------------- | --------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 59  | BottomSheet   | `14178:758`                 | `organisms/BottomSheet`                                                                 | [node-id=14171-209](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14171-209&p=f)     |
+| 60  | Card          | `14284:35108`               | `organisms/Card`                                                                        | [node-id=14284-34852](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14284-34852&p=f) |
+| 61  | DatePicker    | `14179:966`                 | `organisms/DatePicker`                                                                  | [node-id=14171-210](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14171-210&p=f)     |
+| 62  | Dialog        | `14178:662`                 | `organisms/Dialog`                                                                      | [node-id=14171-211](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14171-211&p=f)     |
+| 63  | List          | `14178:334`                 | `organisms/List`                                                                        | [node-id=121-21723](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=121-21723&p=f)     |
+| 64  | Modal         | `14219:381`                 | `organisms/Modal`                                                                       | [node-id=14219-205](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14219-205&p=f)     |
+| 65  | Drawer        | `14118:1237`                | `organisms/Drawer`                                                                      | [node-id=13798-1571](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13798-1571&p=f)   |
+| 66  | Menu          | `13033:3147`                | `molecules/MenuDropdown`                                                                | [node-id=47-338](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=47-338&p=f)           |
+| 67  | Navigation    | `12967:3606`, `13506:21084` | `organisms/SideMenu`, `organisms/MenuDrawer`, `atoms/NavItem`, `molecules/Navigation`   | [node-id=47-336](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=47-336&p=f)           |
+| 68  | Section       | `14442:2683`                | `organisms/Section`                                                                     | [node-id=13596-6581](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13596-6581&p=f)   |
+| 69  | Table         | `13616:5097`                | `organisms/Table`, `atoms/Cell`                                                         | [node-id=13615-5328](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13615-5328&p=f)   |
+| 70  | TableCard     | `14436:715`, `14436:809`    | `molecules/TableCard`, `organisms/TableCardList`                                        | [node-id=14428-205](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14428-205&p=f)     |
+| 71  | NavigationBar | `13158:4048`                | `organisms/NavigationBar`                                                               | [node-id=13505-5875](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13505-5875&p=f)   |
+| —   | Core · Charts | —                           | sem código: etapa 6 futura, quando o `apps/app` adotar o `@church/ui` e houver gráficos | [node-id=14293-214](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14293-214&p=f)     |
+
+---
+
+## Templates
+
+The template pages of the Figma file, audited in stage 5 (`.tasks/figma-audit-templates.md`).
+`Set` is the component set the `Page` story links; the header and the body are private parts of
+the template, each with its own story.
+
+| #   | Page                   | Set          | `@church/ui`                                                                                  | Figma                                                                                                             |
+| --- | ---------------------- | ------------ | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 72  | Painel · Page          | `13685:3211` | `templates/Page`, `organisms/PageHeader` (`13505:4430`), `organisms/PageBody` (`13630:21130`) | [node-id=13505-266](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=13505-266&p=f) |
+| —   | App · Screen templates | —            | sem código: etapa 6 futura, quando o `apps/app` adotar o `@church/ui`                         | [node-id=14115-205](https://www.figma.com/design/7I9GnO3cTPpaJPOUfFsI9t/Lamb-Design-System?node-id=14115-205&p=f) |
 
 ---
 

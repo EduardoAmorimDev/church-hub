@@ -10,7 +10,7 @@ export default {
     docs: {
       description: {
         component:
-          'The Lamb DS `Stack`: the gap between components follows tier × relation × density (guideline "Espaçamento e composição"). It has no Figma node. `auto` density is Painel from 960px and App below, or what an ancestor `data-viewport` forces.'
+          'The Lamb DS `Stack`: the gap between components follows tier × relation × density (guideline "Espaçamento e composição"). It has no Figma node. `auto` density is Painel from 768px and App below, or what an ancestor `data-viewport` forces.'
       }
     }
   },

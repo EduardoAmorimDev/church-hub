@@ -1,5 +1,5 @@
-// invariant: Figma `layout` collection, one object per mode; Painel Tablet
-// and Mobile are wired to media queries by the Page template (etapa 5).
+// invariant: Figma `layout` collection, one object per mode; `@church/ui`
+// picks Painel Mobile below `breakpoint.panel` (Tablet equals Desktop).
 export const layout = {
   panelDesktop: {
     paddingLarge: 32,

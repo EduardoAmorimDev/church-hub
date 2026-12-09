@@ -1,4 +1,9 @@
-import { APP_MEDIA_QUERY, resolveViewport } from '.'
+import {
+  APP_MEDIA_QUERY,
+  DESKTOP_MEDIA_QUERY,
+  isDesktopUp,
+  resolveViewport
+} from '.'
 
 const mediaQueryList = (query: string, matches: boolean): MediaQueryList => ({
   matches,
@@ -38,8 +43,8 @@ afterEach(() => {
 })
 
 describe('resolveViewport', () => {
-  it('resolves the viewport (C1)', () => {
-    expect(APP_MEDIA_QUERY).toBe('(max-width: 959px)')
+  it('L1B resolves the viewport one pixel below panel (C1)', () => {
+    expect(APP_MEDIA_QUERY).toBe('(max-width: 767px)')
 
     const wide = stubMatchMedia(false)
     expect(resolveViewport(inside('mobile'))).toBe('mobile')
@@ -50,7 +55,7 @@ describe('resolveViewport', () => {
 
     const narrow = stubMatchMedia(true)
     expect(resolveViewport(inside())).toBe('mobile')
-    expect(narrow).toHaveBeenCalledWith('(max-width: 959px)')
+    expect(narrow).toHaveBeenCalledWith('(max-width: 767px)')
 
     stubMatchMedia(false)
     expect(resolveViewport(inside())).toBe('desktop')
@@ -59,5 +64,36 @@ describe('resolveViewport', () => {
     Reflect.deleteProperty(window, 'matchMedia')
     expect(typeof window.matchMedia).toBe('undefined')
     expect(resolveViewport(inside())).toBe('desktop')
+  })
+})
+
+describe('isDesktopUp', () => {
+  const stubWidth = (wide: boolean) => {
+    const matchMedia = jest.fn((query: string) =>
+      mediaQueryList(query, wide && query === DESKTOP_MEDIA_QUERY)
+    )
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: matchMedia,
+      writable: true
+    })
+    return matchMedia
+  }
+
+  it('L3B reads the desktop breakpoint token and honours data-viewport like desktop-up', () => {
+    expect(DESKTOP_MEDIA_QUERY).toBe('(min-width: 1024px)')
+
+    const open = stubWidth(true)
+    expect(isDesktopUp(inside())).toBe(true)
+    expect(open).toHaveBeenCalledWith('(min-width: 1024px)')
+    expect(isDesktopUp(inside('tablet'))).toBe(false)
+    expect(isDesktopUp(inside('mobile'))).toBe(false)
+
+    stubWidth(false)
+    expect(isDesktopUp(inside())).toBe(false)
+    expect(isDesktopUp(inside('desktop'))).toBe(true)
+
+    Reflect.deleteProperty(window, 'matchMedia')
+    expect(isDesktopUp(inside())).toBe(true)
   })
 })

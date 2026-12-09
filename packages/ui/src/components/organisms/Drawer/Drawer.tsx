@@ -21,42 +21,77 @@ import {
 } from './data'
 import { DrawerProps } from './Drawer.types'
 
+// why: Figma Drawer Mobile (14446:4550): below 768 the modal is the whole
+// page, with no scrim, radius or shadow (templates criterion 20).
+const MOBILE_PAGE = [
+  'mobile-only:inset-0 mobile-only:w-auto',
+  'mobile-only:rounded-none mobile-only:shadow-none'
+]
+
+// why: Figma header 14446:4553: the Mobile controls are Flat Medium (48),
+// the Tablet and Desktop ones Small (40) (templates criterion 21).
+const MOBILE_CONTROL = [
+  'mobile-only:size-12 mobile-only:rounded-xl mobile-only:p-3',
+  'mobile-only:bg-transparent mobile-only:not-disabled:hover:bg-action-subtle',
+  'mobile-only:not-disabled:active:inset-ring-action-primary'
+].join(' ')
+const MOBILE_CONTROL_ICON = 'mobile-only:text-icon-24!'
+
 const drawer = tv({
   slots: {
     scrim: 'fixed inset-0 z-40 bg-scrim',
     panel: [
-      'flex w-drawer flex-col overflow-hidden rounded-xl',
+      'flex flex-col overflow-hidden rounded-xl',
       'bg-surface text-primary shadow-elevation-high-left'
     ],
-    header: 'flex shrink-0 items-center gap-2 px-6',
-    start: 'flex min-w-0 flex-1 items-center gap-3',
-    stepper: 'flex shrink-0 items-center gap-1',
-    titles: 'flex min-w-0 flex-col',
+    header: [
+      'flex shrink-0 items-center gap-2 px-6',
+      'mobile-only:gap-1 mobile-only:px-1'
+    ],
+    start: 'flex min-w-0 flex-1 items-center gap-3 mobile-only:gap-1',
+    // why: Figma header 14446:4553 puts ‹ › after the titles on Mobile and
+    // stacks "3 de 120" under the title; titles are not focusable, so the
+    // focus order ← ‹ › ⋮ still follows the visual one (R206).
+    stepper: [
+      'flex shrink-0 items-center gap-1',
+      'mobile-only:order-last mobile-only:gap-0'
+    ],
+    titles: [
+      'flex min-w-0 flex-wrap items-center gap-x-3',
+      'mobile-only:flex-1 mobile-only:flex-col mobile-only:items-start'
+    ],
     title: 'm-0 text-size-75 font-medium',
-    description: 'm-0 text-size-50 leading-5 font-normal text-secondary',
+    description: 'm-0 w-full text-size-50 leading-5 font-normal text-secondary',
     position: 'm-0 shrink-0 text-size-25 font-normal text-secondary',
-    separator: 'h-5 w-px shrink-0 bg-border-default',
+    separator: 'h-5 w-px shrink-0 bg-border-default mobile-only:hidden',
     body: [
       'flex min-h-30 flex-1 flex-col gap-4 overflow-auto px-6 py-8',
+      'mobile-only:gap-12 mobile-only:px-4 mobile-only:py-6',
       'scrollbar'
     ],
-    content: ['flex flex-col gap-4', CONTENT_FADE],
+    content: ['flex flex-col gap-4 mobile-only:gap-12', CONTENT_FADE],
     footer: 'flex items-center gap-4 px-6 py-4'
   },
   variants: {
     mode: {
       modal: {
-        panel: ['fixed top-3 right-3 bottom-3 max-w-drawer-modal', LAYER.drawer]
+        panel: [
+          'fixed top-3 right-3 bottom-3 w-drawer-tablet',
+          'desktop-up:w-drawer desktop-up:max-w-drawer-modal',
+          MOBILE_PAGE,
+          LAYER.drawer
+        ],
+        scrim: 'mobile-only:hidden'
       },
-      inline: { panel: 'max-h-full max-w-full' }
+      inline: { panel: 'w-drawer max-h-full max-w-full' }
     },
     closing: {
       true: { panel: DRAWER_EXIT, scrim: SCRIM_FADE_OUT },
       false: {}
     },
     described: {
-      true: { header: 'min-h-16 py-3' },
-      false: { header: 'h-16' }
+      true: { header: 'min-h-16 py-3 mobile-only:min-h-14' },
+      false: { header: 'h-16 mobile-only:h-14' }
     },
     divider: {
       true: {
@@ -105,6 +140,7 @@ export const Drawer = ({
   const mounted = modal ? presence.mounted : open
   const position = navigation?.position
   const shownPosition = useRef(position)
+  const back = onBack ?? onClose
 
   const layer = useModalLayer(open && modal, {
     ref: panelRef,
@@ -156,38 +192,45 @@ export const Drawer = ({
     >
       <div className={slots.header()}>
         <div className={slots.start()}>
-          {onBack && (
+          {back && (
             <IconButton
               aria-label="Voltar"
+              className={
+                onBack
+                  ? MOBILE_CONTROL
+                  : `hidden ${MOBILE_CONTROL} mobile-only:inline-flex`
+              }
               color="neutral"
-              onClick={onBack}
+              onClick={back}
               size="small"
               variant="transparent"
             >
-              <Icon name="arrow_back" />
+              <Icon className={MOBILE_CONTROL_ICON} name="arrow_back" />
             </IconButton>
           )}
           {navigation && (
             <div className={slots.stepper()}>
               <IconButton
                 aria-label={navigation.previousLabel ?? 'Registro anterior'}
+                className={MOBILE_CONTROL}
                 color="neutral"
                 disabled={!navigation.onPrevious}
                 onClick={navigation.onPrevious}
                 size="small"
                 variant="ghost"
               >
-                <Icon name="chevron_left" />
+                <Icon className={MOBILE_CONTROL_ICON} name="chevron_left" />
               </IconButton>
               <IconButton
                 aria-label={navigation.nextLabel ?? 'Próximo registro'}
+                className={MOBILE_CONTROL}
                 color="neutral"
                 disabled={!navigation.onNext}
                 onClick={navigation.onNext}
                 size="small"
                 variant="ghost"
               >
-                <Icon name="chevron_right" />
+                <Icon className={MOBILE_CONTROL_ICON} name="chevron_right" />
               </IconButton>
             </div>
           )}
@@ -195,15 +238,15 @@ export const Drawer = ({
             <h2 className={slots.title()} id={titleId}>
               {title}
             </h2>
+            {navigation && (
+              <p className={slots.position()}>{navigation.position}</p>
+            )}
             {description && (
               <p className={slots.description()} id={descriptionId}>
                 {description}
               </p>
             )}
           </div>
-          {navigation && (
-            <p className={slots.position()}>{navigation.position}</p>
-          )}
         </div>
         {headerActions}
         {headerActions && onClose && (
@@ -212,6 +255,7 @@ export const Drawer = ({
         {onClose && (
           <IconButton
             aria-label={closeLabel}
+            className="mobile-only:hidden"
             color="neutral"
             onClick={onClose}
             size="small"

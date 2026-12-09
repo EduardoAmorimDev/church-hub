@@ -4,13 +4,16 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { hydrateRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
-import { fullArt } from '@church/ui/atoms/Logo/data'
+import { fullArt, symbolArt } from '@church/ui/atoms/Logo/data'
 import type { NavItemProps } from '@church/ui/atoms/NavItem'
 import { StatCard } from '@church/ui/molecules/StatCard'
+import { PageBody } from '@church/ui/organisms/PageBody'
 import { PageHeader } from '@church/ui/organisms/PageHeader'
 import type { SideMenuProps } from '@church/ui/organisms/SideMenu'
 import { APP_MEDIA_QUERY } from '@church/ui/utils'
-import { Page, PageBody } from '.'
+import { FloatingButton } from '@church/ui/atoms/FloatingButton'
+import { Icon } from '@church/ui/atoms/Icon'
+import { Page } from '.'
 
 const manifestExport = (subpath: string) => {
   const manifest: unknown = JSON.parse(
@@ -66,7 +69,7 @@ const mediaQueryList = (query: string): MediaQueryList => ({
   dispatchEvent: () => false
 })
 
-// invariant: crossing 960px flips `narrow`, then sends every subscribed query
+// invariant: crossing 768px flips `narrow`, then sends every subscribed query
 // a `change` carrying its new `matches`, as a real viewport resize would.
 const crossBreakpoint = (toNarrow: boolean) => {
   narrow = toNarrow
@@ -98,10 +101,8 @@ afterEach(() => {
   document.body.style.overflow = ''
 })
 
-const PANEL = 'panel:not-in-data-[viewport=mobile]:'
-const DESKTOP = 'in-data-[viewport=desktop]:'
-const panel = (...utilities: string[]) =>
-  utilities.flatMap(utility => [`${PANEL}${utility}`, `${DESKTOP}${utility}`])
+const TABLET = 'tablet-up:'
+const DESKTOP = 'desktop-up:'
 
 // invariant: synthetic data only (constitution, Principle V).
 const navOf = (overrides: Partial<SideMenuProps> = {}): SideMenuProps => ({
@@ -144,7 +145,7 @@ describe('Page', () => {
       './src/components/templates/*/index.ts'
     )
     expect(typeof exported.Page).toBe('function')
-    expect(typeof exported.PageBody).toBe('function')
+    expect(exported.PageBody).toBeUndefined()
   })
 
   it('page shell (C25)', () => {
@@ -165,7 +166,7 @@ describe('Page', () => {
       'min-h-150',
       'bg-page',
       'text-primary',
-      ...panel('flex-row')
+      `${TABLET}flex-row`
     )
     expect(aside.parentElement).toBe(root)
     expect(content.parentElement).toBe(root)
@@ -287,8 +288,8 @@ describe('Page', () => {
     const topBar = opener.parentElement
     const logo = within(topBar ?? document.body).getByRole('img')
 
-    expect(root).toHaveClass('flex-col', ...panel('flex-row'))
-    expect(aside).toHaveClass('hidden', ...panel('flex'))
+    expect(root).toHaveClass('flex-col', `${TABLET}flex-row`)
+    expect(aside).toHaveClass('hidden', `${TABLET}flex`)
     expect(aside).not.toHaveClass('flex')
     expect(topBar?.parentElement).toBe(contentOf())
     expect(topBar?.nextElementSibling).toBe(mainOf())
@@ -297,11 +298,11 @@ describe('Page', () => {
       'h-16',
       'items-center',
       'justify-between',
-      'px-5',
+      'px-layout-padding-default',
       'bg-surface',
       'border-b',
       'border-default',
-      ...panel('hidden')
+      `${TABLET}hidden`
     )
     expect(topBar && Array.from(topBar.children)).toEqual([logo, opener])
     expect(logo).toHaveClass('h-8')
@@ -316,7 +317,7 @@ describe('Page', () => {
     expect(container.innerHTML).not.toMatch(/(^|[\s"])lg:/)
   })
 
-  it('server markup ignores the viewport (C29)', async () => {
+  it('T005 server markup ignores the viewport (C29)', async () => {
     const consoleError = jest.spyOn(console, 'error')
     const onRecoverableError = jest.fn()
     const tree = (
@@ -575,7 +576,7 @@ describe('Page', () => {
     const aside = screen.getByRole('complementary')
 
     expect(aside).toHaveClass('flex')
-    for (const utility of ['hidden', ...panel('flex')])
+    for (const utility of ['hidden', `${TABLET}flex`])
       expect(aside).not.toHaveClass(utility)
     expect(screen.queryByRole('button', { name: 'Abrir menu' })).toBeNull()
     expect(rootOf(container)).not.toHaveClass('flex-col')
@@ -614,47 +615,18 @@ describe('Page', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  it('page body (C34)', () => {
-    const { container, unmount } = render(
-      <PageBody
-        stats={
-          <>
-            <StatCard label="Membros ativos" value={128} />
-            <StatCard label="Visitantes" value={12} />
-          </>
-        }
-      >
-        {BODY}
-      </PageBody>
+  it('page body (C34): the organism PageBody sits in main after the header', () => {
+    render(
+      <Page header={HEADER}>
+        <PageBody>{BODY}</PageBody>
+      </Page>
     )
-    const body = rootOf(container)
-    const grid = body.firstElementChild
+    const header = screen.getByRole('banner')
 
-    expect(body.tagName).toBe('DIV')
-    expect(body).toHaveClass(
-      'flex',
-      'flex-col',
-      'gap-4',
-      'pt-4',
-      'pb-8',
-      'px-5',
-      ...panel('px-8')
-    )
-    expect(body).not.toHaveClass('px-8')
-    expect(grid).toHaveClass('grid', 'grid-cols-fill-55', 'gap-4')
-    expect(grid?.children).toHaveLength(2)
-    expect(within(body).getAllByRole('article')).toHaveLength(2)
-    expect(grid?.nextElementSibling).toBe(
+    expect(header.parentElement).toBe(mainOf())
+    expect(header.nextElementSibling).toContainElement(
       screen.getByText('Conteúdo da página')
     )
-    unmount()
-
-    const plain = render(<PageBody>{BODY}</PageBody>)
-
-    expect(rootOf(plain.container).firstElementChild).toBe(
-      screen.getByText('Conteúdo da página')
-    )
-    expect(plain.container.querySelector('.grid')).toBeNull()
   })
 
   it('profile menu in the drawer: nav.profileMenuItems reaches the MenuDrawer', async () => {
@@ -682,5 +654,187 @@ describe('Page', () => {
         { name: 'Sair' }
       )
     ).toBeInTheDocument()
+  })
+
+  it('T003 Mobile top bar: 64 tall, 16 sides, logo and the menu button', async () => {
+    const user = userEvent.setup()
+    render(
+      <Page header={HEADER} nav={navOf()}>
+        {BODY}
+      </Page>
+    )
+    const opener = openerOf()
+    const topBar = opener.parentElement
+    const logo = within(topBar ?? document.body).getByRole('img')
+
+    expect(topBar).toHaveClass(
+      'flex',
+      'h-16',
+      'shrink-0',
+      'items-center',
+      'justify-between',
+      'border-b',
+      'border-default',
+      'bg-surface',
+      'px-layout-padding-default',
+      `${TABLET}hidden`
+    )
+    expect(topBar).not.toHaveClass('px-5')
+    expect(topBar && Array.from(topBar.children)).toEqual([logo, opener])
+    expect(logo).toHaveClass('h-8')
+    expect(logo.querySelector('svg')).toHaveAttribute(
+      'viewBox',
+      fullArt.viewBox
+    )
+    expect(opener).toHaveClass('size-12', 'text-action')
+    expect(opener).toHaveTextContent('menu')
+    expect(opener).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(opener)
+
+    expect(drawerOf()).toBeInTheDocument()
+    expect(opener).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('T004 Tablet rail: without a consumer choice the SideMenu is auto', () => {
+    render(
+      <Page header={HEADER} nav={navOf()}>
+        {BODY}
+      </Page>
+    )
+    const aside = screen.getByRole('complementary')
+    const [symbol, full] = within(aside).getAllByRole('img')
+    const expand = within(aside).getByRole('button', { name: 'Expandir menu' })
+    const collapse = within(aside).getByRole('button', {
+      name: 'Recolher menu'
+    })
+    const home = within(aside).getByRole('button', { name: 'Início' })
+
+    expect(aside).toHaveAttribute('data-rail', 'auto')
+    expect(aside).toHaveAttribute('data-collapsed', 'false')
+    expect(aside).toHaveClass('w-sidebar-collapsed', `${DESKTOP}w-sidebar`)
+    expect(symbol?.querySelector('svg')).toHaveAttribute(
+      'viewBox',
+      symbolArt.viewBox
+    )
+    expect(symbol).toHaveClass(`${DESKTOP}hidden`)
+    expect(full?.querySelector('svg')).toHaveAttribute(
+      'viewBox',
+      fullArt.viewBox
+    )
+    expect(full).toHaveClass('hidden', `${DESKTOP}block`)
+    expect(expand).toHaveClass(`${DESKTOP}hidden`)
+    expect(collapse).toHaveClass('hidden', `${DESKTOP}inline-flex`)
+    expect(home).toHaveAttribute('aria-label', 'Início')
+    expect(within(home).getByText('Início')).toHaveClass(
+      'hidden',
+      `${DESKTOP}block`
+    )
+  })
+
+  it('T004 a click fixes the choice, which then wins at every width', async () => {
+    const user = userEvent.setup()
+    const onCollapsedChange = jest.fn()
+    render(
+      <Page header={HEADER} nav={navOf({ onCollapsedChange })}>
+        {BODY}
+      </Page>
+    )
+    const aside = screen.getByRole('complementary')
+
+    await user.click(
+      within(aside).getByRole('button', { name: 'Expandir menu' })
+    )
+
+    expect(onCollapsedChange).toHaveBeenLastCalledWith(false)
+    expect(aside).not.toHaveAttribute('data-rail')
+    expect(aside).toHaveClass('w-sidebar')
+    expect(aside).not.toHaveClass('w-sidebar-collapsed')
+    expect(
+      within(aside).queryByRole('button', { name: 'Expandir menu' })
+    ).toBeNull()
+
+    await user.click(
+      within(aside).getByRole('button', { name: 'Recolher menu' })
+    )
+
+    expect(onCollapsedChange).toHaveBeenLastCalledWith(true)
+    expect(aside).toHaveAttribute('data-collapsed', 'true')
+    expect(aside).toHaveClass('w-sidebar-collapsed')
+    expect(aside).not.toHaveClass(`${DESKTOP}w-sidebar`)
+  })
+
+  it('T004 a consumer collapse value keeps the SideMenu out of auto', () => {
+    render(<Page nav={navOf({ collapsed: false })}>{BODY}</Page>)
+
+    expect(screen.getByRole('complementary')).not.toHaveAttribute('data-rail')
+    expect(screen.getByRole('complementary')).toHaveClass('w-sidebar')
+  })
+
+  it('T004 no JS reads the width: matchMedia never gets a width query', () => {
+    const spy = jest.spyOn(window, 'matchMedia')
+    render(
+      <Page header={HEADER} nav={navOf()}>
+        <PageBody stats={<StatCard label="Exemplo" value={1} />}>
+          {BODY}
+        </PageBody>
+      </Page>
+    )
+
+    expect(spy.mock.calls.filter(([query]) => /width/.test(query))).toEqual([])
+    spy.mockRestore()
+  })
+
+  it('T005 Desktop: row frame and the SideMenu from Tablet, open from 1024', () => {
+    const { container } = render(
+      <Page header={HEADER} nav={navOf()}>
+        {BODY}
+      </Page>
+    )
+    const aside = screen.getByRole('complementary')
+
+    expect(rootOf(container)).toHaveClass('flex-col', `${TABLET}flex-row`)
+    expect(aside).toHaveClass('hidden', `${TABLET}flex`, `${DESKTOP}w-sidebar`)
+    expect(aside).not.toHaveClass('flex')
+  })
+
+  it('T006 main pads 32/24/32 (24/16/24 on Mobile) through the layout tokens', () => {
+    const { container } = render(<Page header={HEADER}>{BODY}</Page>)
+
+    expect(mainOf()).toHaveClass(
+      'mx-auto',
+      'w-full',
+      'max-w-content-max',
+      'flex',
+      'flex-col',
+      'gap-layout-gap-large',
+      'pt-layout-padding-large',
+      'px-layout-padding-default',
+      'pb-layout-padding-large'
+    )
+    expect(rootOf(container)).toHaveClass('bg-page')
+  })
+
+  it('T012 main grows to the height left under the top bar', () => {
+    render(<Page header={HEADER}>{BODY}</Page>)
+
+    expect(mainOf()).toHaveClass('flex-1')
+    expect(contentOf()).toHaveClass('flex', 'flex-col')
+  })
+
+  it('T018 a FAB rendered by the route inside the Page is detected by CSS', () => {
+    const { container } = render(
+      <Page header={HEADER} nav={navOf()}>
+        {BODY}
+        <FloatingButton icon={<Icon name="add" />} label="Adicionar" />
+      </Page>
+    )
+    const root = rootOf(container)
+    const fab = screen.getByRole('button', { name: 'Adicionar' })
+
+    expect(root).toHaveAttribute('data-slot', 'page')
+    expect(root).toContainElement(fab)
+    expect(fab).toHaveAttribute('data-slot', 'fab')
+    expect(mainOf()).toHaveClass('page-fab:pb-24', 'pb-layout-padding-large')
   })
 })

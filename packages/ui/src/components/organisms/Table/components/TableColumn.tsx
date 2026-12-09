@@ -1,7 +1,7 @@
 'use client'
 
 import { useTableContext } from '../Table.context'
-import { table } from '../Table.styles'
+import { priorityCell, table } from '../Table.styles'
 import { useColumnSortable } from '../hooks/useColumnDragDrop'
 import { TableCell } from './TableCell'
 import { TableHead } from './TableHead'
@@ -31,7 +31,12 @@ export const TableColumn = ({ column, index }: TableColumnProps) => {
 
   return (
     <div
-      className={slots.column()}
+      className={slots.column({
+        className: priorityCell({
+          layout: 'column',
+          secondary: column?.priority === 2
+        })
+      })}
       ref={sortable.ref}
       role="presentation"
       data-dragging={sortable.isDragging || undefined}

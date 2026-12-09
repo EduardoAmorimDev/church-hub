@@ -1,4 +1,4 @@
-// invariant: base = App (Lamb's `max-width: 959px` block); `panel:` and an
+// invariant: base = App (below the 768px `panel` breakpoint); `panel:` and an
 // ancestor `[data-viewport]` switch to Painel (Stack `auto` pattern).
 // Literal so the Tailwind scanner sees every class.
 export const SEARCH_DENSITY =

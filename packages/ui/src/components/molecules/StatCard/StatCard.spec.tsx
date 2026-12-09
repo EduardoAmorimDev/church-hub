@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StatCard } from './StatCard'
+import { StatCardAutoSizeContext } from './StatCard.context'
 
 // why: jsdom loads no Tailwind CSS, so these specs assert the utility classes
 // requested and the real DOM semantics, not computed styles.
@@ -301,5 +302,54 @@ describe('StatCard', () => {
     expect(screen.getByText('12')).not.toHaveClass('text-primary')
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('T011 without size inside the auto context: small on Mobile, medium from Tablet', () => {
+    render(
+      <StatCardAutoSizeContext.Provider value>
+        <StatCard label="Membros ativos" loading={false} value={128} />
+      </StatCardAutoSizeContext.Provider>
+    )
+
+    expect(cardOf()).toHaveClass('p-4', 'tablet-up:p-6')
+    expect(cardOf()).not.toHaveClass('p-6')
+    expect(screen.getByText('128')).toHaveClass(
+      'text-number-medium',
+      'tablet-up:text-number-large'
+    )
+  })
+
+  it('T011 the auto skeleton and check follow the breakpoint too', () => {
+    const { container } = render(
+      <StatCardAutoSizeContext.Provider value>
+        <StatCard label="Membros ativos" loading value={128} />
+      </StatCardAutoSizeContext.Provider>
+    )
+
+    expect(container.querySelector('[aria-hidden="true"]')).toHaveClass(
+      'h-4.75',
+      'w-36',
+      'tablet-up:h-6',
+      'tablet-up:w-33.5'
+    )
+  })
+
+  it('T011 an explicit size wins over the auto context', () => {
+    render(
+      <StatCardAutoSizeContext.Provider value>
+        <StatCard label="Membros ativos" size="small" value={128} />
+      </StatCardAutoSizeContext.Provider>
+    )
+
+    expect(cardOf()).toHaveClass('p-4')
+    expect(cardOf()).not.toHaveClass('tablet-up:p-6')
+  })
+
+  it('T011 without the context and without size the card stays medium', () => {
+    render(<StatCard label="Membros ativos" value={128} />)
+
+    expect(cardOf()).toHaveClass('p-6')
+    expect(cardOf()).not.toHaveClass('p-4')
+    expect(screen.getByText('128')).toHaveClass('text-number-large')
   })
 })

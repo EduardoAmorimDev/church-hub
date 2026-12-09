@@ -307,6 +307,8 @@
   /* why: overlay geometry the 4px spacing scale cannot name. Figma Drawer
      (13798:1571): 1000px, capped at "min(1000, tela − 320)". */
   --width-drawer: var(--size-drawer);
+  /* why: Figma Drawer Tablet (14446:4513) draws 620, not "100vw − 320". */
+  --width-drawer-tablet: var(--size-drawer-tablet);
   /* why: Lamb's page-shell sizes (SideMenu, Page body). */
   --width-sidebar: var(--size-sidebar);
   --width-sidebar-collapsed: var(--size-sidebar-collapsed);
@@ -322,9 +324,10 @@
   --font-sans: var(--font-inter);
   --font-oswald: var(--font-oswald);
 
-  /* invariant: equals `breakpoint.panel` of @church/tokens (960 / 16); a
-     literal because Tailwind inlines it into `@media`, where var() is void. */
-  --breakpoint-panel: 60rem;
+  /* invariant: `breakpoint` of @church/tokens (768 / 16, 1024 / 16); literals
+     because Tailwind inlines them into `@media`, where var() is void. */
+  --breakpoint-panel: 48rem;
+  --breakpoint-desktop: 64rem;
 
   /* why: a relative unit, not a design value: `size-em` lets a glyph-like
      element (the Spinner) follow the font size it sits in. */
@@ -491,6 +494,60 @@
     &:focus-within {
       scrollbar-color: var(--color-neutral-33) var(--color-surface-002);
     }
+  }
+}
+
+/* why: Figma #72 frames: Tablet from `panel` (768), Desktop from `desktop`
+   (1024); an ancestor `[data-viewport]` forces a frame at any width. */
+@custom-variant tablet-up {
+  @media (width >= theme(--breakpoint-panel)) {
+    &:not(:where([data-viewport='mobile'] *)) {
+      @slot;
+    }
+  }
+  &:where([data-viewport='tablet'] *, [data-viewport='desktop'] *) {
+    @slot;
+  }
+}
+
+@custom-variant desktop-up {
+  @media (width >= theme(--breakpoint-desktop)) {
+    &:not(:where([data-viewport='mobile'] *, [data-viewport='tablet'] *)) {
+      @slot;
+    }
+  }
+  &:where([data-viewport='desktop'] *) {
+    @slot;
+  }
+}
+
+/* why: Figma #72 Mobile frame (below `panel`), the complement of tablet-up:
+   organisms keep their Painel classes and override only the Mobile ones. */
+@custom-variant mobile-only {
+  @media (width < theme(--breakpoint-panel)) {
+    &:not(:where([data-viewport='tablet'] *, [data-viewport='desktop'] *)) {
+      @slot;
+    }
+  }
+  &:where([data-viewport='mobile'] *) {
+    @slot;
+  }
+}
+
+/* why: Figma #72 Mobile: a route's FAB (`data-slot="fab"`) inside the Page
+   (`data-slot="page"`) restyles the page around it, detected in CSS only. */
+@custom-variant page-fab {
+  @media (width < theme(--breakpoint-panel)) {
+    &:where([data-slot='page']:has([data-slot='fab']) *):not(
+        :where([data-viewport='tablet'] *, [data-viewport='desktop'] *)
+      ) {
+      @slot;
+    }
+  }
+  &:where([data-slot='page']:has([data-slot='fab']) *):where(
+      [data-viewport='mobile'] *
+    ) {
+    @slot;
   }
 }
 
@@ -734,9 +791,9 @@
   --color-action-primary: var(--platform-app-dark-primary);
 }
 
-/* why: Figma `layout` modes; Painel Desktop is the default and App applies
-   under the platform attribute. Painel Tablet and Mobile wait for the Page
-   breakpoints (etapa 5); their values stay in `--layout-panel-*`. */
+/* why: Figma `layout` modes; Painel Desktop is the default (Painel Tablet has
+   the same values), Painel Mobile applies below `panel` or under an ancestor
+   `[data-viewport='mobile']`, and App wins both under the platform. */
 :root {
   --layout-padding-large: var(--layout-panel-desktop-padding-large);
   --layout-padding-default: var(--layout-panel-desktop-padding-default);
@@ -752,7 +809,39 @@
   --text-gap-small: var(--layout-panel-desktop-text-gap-small);
 }
 
-[data-platform='app'] {
+@media (width < theme(--breakpoint-panel)) {
+  :root {
+    --layout-padding-large: var(--layout-panel-mobile-padding-large);
+    --layout-padding-default: var(--layout-panel-mobile-padding-default);
+    --layout-gap-large: var(--layout-panel-mobile-gap-large);
+    --layout-gap-default: var(--layout-panel-mobile-gap-default);
+  }
+}
+
+[data-viewport='mobile'] {
+  --layout-padding-large: var(--layout-panel-mobile-padding-large);
+  --layout-padding-default: var(--layout-panel-mobile-padding-default);
+  --layout-gap-large: var(--layout-panel-mobile-gap-large);
+  --layout-gap-default: var(--layout-panel-mobile-gap-default);
+}
+
+[data-viewport='tablet'] {
+  --layout-padding-large: var(--layout-panel-tablet-padding-large);
+  --layout-padding-default: var(--layout-panel-tablet-padding-default);
+  --layout-gap-large: var(--layout-panel-tablet-gap-large);
+  --layout-gap-default: var(--layout-panel-tablet-gap-default);
+}
+
+[data-viewport='desktop'] {
+  --layout-padding-large: var(--layout-panel-desktop-padding-large);
+  --layout-padding-default: var(--layout-panel-desktop-padding-default);
+  --layout-gap-large: var(--layout-panel-desktop-gap-large);
+  --layout-gap-default: var(--layout-panel-desktop-gap-default);
+}
+
+[data-platform='app'],
+[data-platform='app'][data-viewport],
+[data-platform='app'] [data-viewport] {
   --layout-padding-large: var(--layout-app-padding-large);
   --layout-padding-default: var(--layout-app-padding-default);
   --layout-padding-small: var(--layout-app-padding-small);

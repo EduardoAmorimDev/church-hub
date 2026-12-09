@@ -116,8 +116,9 @@ describe('Drawer', () => {
       'top-3',
       'right-3',
       'bottom-3',
-      'w-drawer',
-      'max-w-drawer-modal',
+      'w-drawer-tablet',
+      'desktop-up:w-drawer',
+      'desktop-up:max-w-drawer-modal',
       'bg-surface',
       'rounded-xl',
       'shadow-elevation-high-left',
@@ -340,8 +341,8 @@ describe('Drawer', () => {
       'right-3',
       'bottom-3',
       'rounded-xl',
-      'w-drawer',
-      'max-w-drawer-modal'
+      'desktop-up:w-drawer',
+      'desktop-up:max-w-drawer-modal'
     )
     ;['top-6', 'right-6', 'bottom-6', 'rounded-3xl'].forEach(name =>
       expect(dialogOf()).not.toHaveClass(name)
@@ -421,9 +422,9 @@ describe('Drawer', () => {
     expect(startOf()).toHaveClass('gap-3', 'items-center')
     expect(Array.from(startOf().children)).toEqual([
       stepper,
-      headingOf().parentElement,
-      position
+      headingOf().parentElement
     ])
+    expect(position.parentElement).toBe(headingOf().parentElement)
     expect(stepper).toHaveClass('gap-1')
     expect(stepper?.lastElementChild).toBe(next)
     ;[previous, next].forEach(button =>
@@ -643,5 +644,208 @@ describe('Drawer', () => {
 
     rerender(<Drawer open={false} title={TITLE} />)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('T019 Tablet: the modal panel is 620 wide, 12 from the edges; 1000 capped from 1024', () => {
+    const { container } = renderDrawer({ onClose: jest.fn() })
+
+    expect(dialogOf()).toHaveClass(
+      'w-drawer-tablet',
+      'top-3',
+      'right-3',
+      'bottom-3',
+      'rounded-xl',
+      'shadow-elevation-high-left',
+      'desktop-up:w-drawer',
+      'desktop-up:max-w-drawer-modal'
+    )
+    expect(dialogOf()).not.toHaveClass('w-drawer')
+    expect(dialogOf()).not.toHaveClass('max-w-drawer-modal')
+    expect(scrimOf(container)).toHaveClass('bg-scrim')
+  })
+
+  it('T019 the inline drawer keeps its 1000 width', () => {
+    render(<Drawer mode="inline" title={TITLE} />)
+
+    expect(screen.getByRole('region', { name: TITLE })).toHaveClass('w-drawer')
+  })
+
+  it('T020 Mobile: the modal is the whole page, with no scrim, radius or shadow, and a 56 header', () => {
+    const { container, unmount } = renderDrawer({ onClose: jest.fn() })
+
+    expect(dialogOf()).toHaveClass(
+      'mobile-only:inset-0',
+      'mobile-only:w-auto',
+      'mobile-only:rounded-none',
+      'mobile-only:shadow-none'
+    )
+    expect(scrimOf(container)).toHaveClass('mobile-only:hidden')
+    expect(headerOf()).toHaveClass(
+      'mobile-only:h-14',
+      'mobile-only:px-1',
+      'mobile-only:gap-1',
+      'border-b',
+      'border-default'
+    )
+    unmount()
+
+    renderDrawer({ description: 'Membro desde 0000' })
+    expect(headerOf()).toHaveClass('mobile-only:min-h-14')
+  })
+
+  it('T020 the inline drawer keeps its frame on Mobile', () => {
+    render(<Drawer mode="inline" title={TITLE} />)
+    const region = screen.getByRole('region', { name: TITLE })
+
+    expect(region).not.toHaveClass('mobile-only:inset-0')
+    expect(region).not.toHaveClass('mobile-only:rounded-none')
+  })
+
+  it('T021 Mobile: Voltar comes first and falls back to onClose; no ✕; actions at the end', async () => {
+    const user = userEvent.setup()
+    const onClose = jest.fn()
+    renderDrawer({
+      headerActions: (
+        <IconButton aria-label="Mais ações" size="small" variant="transparent">
+          <Icon name="more_vert" />
+        </IconButton>
+      ),
+      onClose
+    })
+    const back = buttonOf('Voltar')
+    const close = buttonOf('Fechar')
+    const actions = buttonOf('Mais ações')
+
+    expect(startOf().firstElementChild).toBe(back)
+    expect(back).toHaveClass(
+      'hidden',
+      'mobile-only:inline-flex',
+      'mobile-only:size-12',
+      'mobile-only:bg-transparent',
+      'text-action'
+    )
+    expect(back).toHaveTextContent('arrow_back')
+    expect(back.firstElementChild).toHaveClass('mobile-only:text-icon-24!')
+    expect(close).toHaveClass('mobile-only:hidden')
+    expect(actions.nextElementSibling).toHaveClass('mobile-only:hidden')
+    expect(actions.nextElementSibling?.nextElementSibling).toBe(close)
+
+    await user.click(back)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('T021 with onBack, Voltar calls it at every width', async () => {
+    const user = userEvent.setup()
+    const onBack = jest.fn()
+    const onClose = jest.fn()
+    renderDrawer({ onBack, onClose })
+    const back = buttonOf('Voltar')
+
+    expect(back).not.toHaveClass('hidden')
+    expect(back).toHaveClass('mobile-only:size-12', 'size-10')
+
+    await user.click(back)
+    expect(onBack).toHaveBeenCalledTimes(1)
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('T021 Mobile: ‹ › are transparent medium buttons with no gap', () => {
+    renderDrawer({ navigation: NAVIGATION, onClose: jest.fn() })
+    const previous = buttonOf('Registro anterior')
+    const next = buttonOf('Próximo registro')
+
+    expect(previous.parentElement).toHaveClass('mobile-only:gap-0')
+    ;[previous, next].forEach(button => {
+      expect(button).toHaveClass(
+        'mobile-only:size-12',
+        'mobile-only:rounded-xl',
+        'mobile-only:p-3',
+        'mobile-only:bg-transparent',
+        'mobile-only:not-disabled:hover:bg-action-subtle',
+        'mobile-only:not-disabled:active:inset-ring-action-primary'
+      )
+      expect(button.firstElementChild).toHaveClass('mobile-only:text-icon-24!')
+    })
+  })
+
+  it('T022 Mobile: the body is padded 24/16 with 48 between sections; Painel keeps 32/24 and 16', () => {
+    const { unmount } = renderDrawer({ children: <p>Dados de exemplo</p> })
+
+    expect(bodyOf()).toHaveClass(
+      'mobile-only:px-4',
+      'mobile-only:py-6',
+      'mobile-only:gap-12',
+      'px-6',
+      'py-8',
+      'gap-4'
+    )
+    unmount()
+
+    renderDrawer({
+      children: <p>Dados de exemplo</p>,
+      navigation: NAVIGATION
+    })
+    expect(screen.getByText('Dados de exemplo').parentElement).toHaveClass(
+      'gap-4',
+      'mobile-only:gap-12'
+    )
+  })
+
+  it('R206 the position sits in the titles column, right after the title; Mobile stacks it', () => {
+    const { unmount } = renderDrawer({ navigation: NAVIGATION })
+    const titles = headingOf().parentElement
+    const position = screen.getByText('3 de 120')
+
+    expect(Array.from(titles?.children ?? [])).toEqual([headingOf(), position])
+    expect(titles).toHaveClass('flex', 'min-w-0', 'flex-wrap', 'items-center')
+    expect(titles).toHaveClass('gap-x-3', 'mobile-only:flex-1')
+    expect(titles).toHaveClass(
+      'mobile-only:flex-col',
+      'mobile-only:items-start'
+    )
+    expect(buttonOf('Registro anterior').parentElement).toHaveClass(
+      'mobile-only:order-last'
+    )
+    unmount()
+
+    renderDrawer({ description: 'Membro desde 2020', navigation: NAVIGATION })
+    const description = screen.getByText('Membro desde 2020')
+    expect(Array.from(headingOf().parentElement?.children ?? [])).toEqual([
+      headingOf(),
+      screen.getByText('3 de 120'),
+      description
+    ])
+    expect(description).toHaveClass('w-full')
+  })
+
+  it('R206 Tab goes back, previous, next, more: the DOM order, with no tabIndex', async () => {
+    const user = userEvent.setup()
+    renderDrawer({
+      headerActions: (
+        <IconButton aria-label="Mais ações" size="small" variant="transparent">
+          <Icon name="more_vert" />
+        </IconButton>
+      ),
+      navigation: { ...NAVIGATION, onNext: jest.fn(), onPrevious: jest.fn() },
+      onBack: jest.fn()
+    })
+    const order = [
+      'Voltar',
+      'Registro anterior',
+      'Próximo registro',
+      'Mais ações'
+    ]
+
+    await waitFor(() => expect(buttonOf('Voltar')).toHaveFocus())
+    for (const name of order.slice(1)) {
+      await user.tab()
+      expect(buttonOf(name)).toHaveFocus()
+    }
+    order.forEach(name =>
+      expect(buttonOf(name)).not.toHaveAttribute('tabindex')
+    )
+    expect(
+      headingOf().parentElement?.querySelector('button, [tabindex]')
+    ).toBeNull()
   })
 })

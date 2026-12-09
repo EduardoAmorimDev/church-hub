@@ -500,4 +500,94 @@ describe('SideMenu', () => {
     expect(role).toHaveClass('text-size-25', 'font-medium', 'text-secondary')
     expect(role).not.toHaveClass('font-normal')
   })
+
+  it('T004 auto: rail at the base and the open menu from desktop-up, one markup', () => {
+    render(
+      <SideMenu
+        collapsed="auto"
+        footerItems={FOOTER}
+        items={ITEMS}
+        user={USER}
+      />
+    )
+    const aside = getAside()
+    const head = screen.getByRole('button', {
+      name: 'Expandir menu'
+    }).parentElement
+    const [symbol, full] = within(head ?? document.body).getAllByRole('img')
+
+    expect(aside).toHaveAttribute('data-rail', 'auto')
+    expect(aside).toHaveAttribute('data-collapsed', 'false')
+    expect(aside).toHaveClass('w-sidebar-collapsed', 'desktop-up:w-sidebar')
+    expect(head).toHaveClass('p-4', 'desktop-up:py-0')
+    expect(symbol?.querySelector('svg')).toHaveAttribute(
+      'viewBox',
+      symbolArt.viewBox
+    )
+    expect(symbol).toHaveClass('desktop-up:hidden')
+    expect(full?.querySelector('svg')).toHaveAttribute(
+      'viewBox',
+      fullArt.viewBox
+    )
+    expect(full).toHaveClass('hidden', 'desktop-up:block')
+    expect(
+      screen.getByRole('button', { name: 'Expandir menu' })
+    ).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Expandir menu' })).toHaveClass(
+      'desktop-up:hidden'
+    )
+    expect(
+      screen.getByRole('button', { name: 'Recolher menu' })
+    ).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Recolher menu' })).toHaveClass(
+      'hidden',
+      'desktop-up:inline-flex'
+    )
+    expect(getFooter()).toHaveClass(
+      'py-3',
+      'desktop-up:pt-0',
+      'desktop-up:pb-4'
+    )
+  })
+
+  it('T004 auto: items and profile keep their names and show the text from 1024', () => {
+    render(
+      <SideMenu
+        collapsed="auto"
+        footerItems={FOOTER}
+        items={ITEMS}
+        user={USER}
+      />
+    )
+    const settings = screen.getByRole('button', { name: 'Configurações' })
+    const profile = screen.getByRole('button', {
+      name: 'Pessoa Exemplo, Função Exemplo'
+    })
+
+    expect(settings).toHaveAttribute('title', 'Configurações')
+    expect(within(settings).getByText('Configurações')).toHaveClass(
+      'hidden',
+      'desktop-up:block'
+    )
+    expect(profile).toHaveClass('p-1', 'desktop-up:px-2.5', 'desktop-up:py-2')
+    expect(
+      within(profile).getByText('Pessoa Exemplo').parentElement
+    ).toHaveClass('hidden', 'desktop-up:flex')
+  })
+
+  it('T004 auto: each button reports the choice it makes', () => {
+    const onCollapsedChange = jest.fn()
+    render(
+      <SideMenu
+        collapsed="auto"
+        items={ITEMS}
+        onCollapsedChange={onCollapsedChange}
+      />
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expandir menu' }))
+    expect(onCollapsedChange).toHaveBeenLastCalledWith(false)
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher menu' }))
+    expect(onCollapsedChange).toHaveBeenLastCalledWith(true)
+  })
 })

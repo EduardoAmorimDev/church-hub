@@ -15,10 +15,10 @@ import {
 import { tv } from '@church/ui/lib/tailwind-variants'
 import { CountBadge } from '@church/ui/atoms/CountBadge'
 import { Icon } from '@church/ui/atoms/Icon'
-import { LAYER } from '@church/ui/utils'
+import { LAYER, isDesktopUp } from '@church/ui/utils'
 import { NavItemProps, NavSubItemProps } from './NavItem.types'
 
-// why: Lamb sizes the web item 32px in Painel (from 960px, the SideMenu) and
+// why: Lamb sizes the web item 32px in Painel (from 768px, the SideMenu) and
 // 48px in App (the MenuDrawer); App is the base, and `panel:` or an ancestor
 // `[data-viewport]` switches it (Stack `auto` pattern).
 const ITEM_BOX = [
@@ -81,6 +81,17 @@ const nav = tv({
       },
       false: {
         root: 'w-full'
+      },
+      // why: the Page's Tablet rail (templates criterion 4): the collapsed
+      // item at the base, the expanded one from `desktop-up:`, CSS only.
+      auto: {
+        root: 'w-8 desktop-up:w-full',
+        button: [
+          'min-h-8 w-8 justify-center p-1.5',
+          'panel:not-in-data-[viewport=mobile]:p-1.5 in-data-[viewport=desktop]:p-1.5',
+          'desktop-up:w-full desktop-up:justify-start desktop-up:px-2.5 desktop-up:py-1.5'
+        ],
+        label: 'hidden desktop-up:block'
       }
     },
     tone: {
@@ -97,6 +108,13 @@ const nav = tv({
       // the background instead (Lamb `data-branch`).
       branch: {
         button: 'bg-selected text-primary'
+      },
+      // invariant: `branch` on the Tablet rail, `selected` from 1024.
+      autoBranch: {
+        button: [
+          'bg-selected text-primary',
+          'desktop-up:bg-transparent desktop-up:hover:bg-hover'
+        ]
       }
     },
     // why: Lamb Nav sub-item (`13506:10602`) shows the dot only on the
@@ -169,10 +187,12 @@ export const NavItem = ({
   const reduceMotion = useReducedMotion()
   const transition = { duration: reduceMotion ? 0 : 0.3 }
   const listId = useId()
+  const auto = collapsed === 'auto'
   const hasSubItems = subItems.length > 0
   const subItemActive = subItems.some(subItem => subItem.activated)
   const [expanded, setExpanded] = useState(subItemActive)
   const [showPopup, setShowPopup] = useState(false)
+  const [railClicked, setRailClicked] = useState(false)
   const [popupPosition, setPopupPosition] = useState<CSSProperties>()
   const rootRef = useRef<HTMLLIElement>(null)
 
@@ -212,32 +232,48 @@ export const NavItem = ({
   ) => {
     onClick?.(event)
     if (!hasSubItems) return
-    if (collapsed) setShowPopup(prev => !prev)
+    // why: on the auto rail CSS picks the markup, so only a click reads the
+    // width, to toggle (and announce) the list shown there (user, 2026-12-08).
+    if (auto) {
+      const rail = !isDesktopUp(rootRef.current)
+      setRailClicked(rail)
+      if (rail) setShowPopup(prev => !prev)
+      else setExpanded(prev => !prev)
+      return
+    }
+    if (collapsed === true) setShowPopup(prev => !prev)
     else setExpanded(prev => !prev)
   }
 
   const isSelected = selected || subItemActive
   const tone = activated
     ? 'current'
-    : collapsed && subItemActive
+    : collapsed === true && subItemActive
       ? 'branch'
-      : isSelected
-        ? 'selected'
-        : 'idle'
+      : auto && subItemActive
+        ? 'autoBranch'
+        : isSelected
+          ? 'selected'
+          : 'idle'
   const slots = nav({ collapsed, tone })
-  const isOpen = collapsed ? showPopup : expanded
+  const popupDriven = collapsed === true || (auto && railClicked)
+  const isOpen = popupDriven ? showPopup : expanded
 
   const shared = {
     'data-name': 'NavItem',
-    'aria-label': collapsed ? label : undefined,
-    title: collapsed ? label : undefined,
+    'aria-label': collapsed === false ? undefined : label,
+    title: collapsed === false ? undefined : label,
     'aria-current': activated ? ('page' as const) : undefined,
     className: slots.button({ className }),
     onClick: handleClick
   }
   const branchState = {
     'aria-expanded': hasSubItems ? isOpen : undefined,
-    'aria-controls': hasSubItems ? listId : undefined
+    'aria-controls': hasSubItems
+      ? auto && railClicked
+        ? `${listId}-popup`
+        : listId
+      : undefined
   }
 
   const content = (
@@ -245,14 +281,16 @@ export const NavItem = ({
       <Icon
         name={iconName}
         fill={activated || isSelected ? 1 : 0}
-        size={collapsed ? 'medium' : 'large'}
+        size={collapsed === false ? 'large' : 'medium'}
         className={slots.icon({
-          className: collapsed ? undefined : ICON_PANEL
+          className: collapsed === false ? ICON_PANEL : undefined
         })}
       />
 
+      {auto && <span className={slots.label()}>{label}</span>}
+
       <AnimatePresence initial={false}>
-        {!collapsed && (
+        {collapsed === false && (
           <motion.span
             key="label"
             initial={{ opacity: 0, width: 0 }}
@@ -266,16 +304,24 @@ export const NavItem = ({
         )}
       </AnimatePresence>
 
-      {!collapsed && count !== undefined && count > 0 && (
-        <CountBadge className="shrink-0" count={count} />
+      {collapsed !== true && count !== undefined && count > 0 && (
+        <CountBadge
+          className={
+            auto ? 'desktop-up:inline-flex hidden shrink-0' : 'shrink-0'
+          }
+          count={count}
+        />
       )}
 
-      {hasSubItems && !collapsed && (
+      {hasSubItems && collapsed !== true && (
         <Icon
           name="keyboard_arrow_down"
           size="medium"
           className={slots.arrow({
-            className: expanded ? 'rotate-180' : 'rotate-0'
+            className: [
+              expanded ? 'rotate-180' : 'rotate-0',
+              auto ? 'desktop-up:block hidden' : ''
+            ].join(' ')
           })}
         />
       )}
@@ -304,7 +350,7 @@ export const NavItem = ({
       {item}
 
       <AnimatePresence initial={false}>
-        {hasSubItems && !collapsed && expanded && (
+        {hasSubItems && collapsed !== true && expanded && (
           <motion.ul
             key="subitems-inline"
             id={listId}
@@ -312,7 +358,9 @@ export const NavItem = ({
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={transition}
-            className={slots.inlineList()}
+            className={slots.inlineList({
+              className: auto ? 'desktop-up:flex hidden' : undefined
+            })}
           >
             {subItems.map((subItem, index) => (
               <li key={index} className={slots.subItem()}>
@@ -329,16 +377,18 @@ export const NavItem = ({
       </AnimatePresence>
 
       <AnimatePresence initial={false}>
-        {hasSubItems && collapsed && showPopup && (
+        {hasSubItems && collapsed !== false && showPopup && (
           <motion.ul
             key="subitems-popup"
-            id={listId}
+            id={auto ? `${listId}-popup` : listId}
             initial={{ opacity: 0, x: 0 }}
             animate={{ opacity: 1, x: 40 }}
             exit={{ opacity: 0, x: 0 }}
             transition={transition}
             style={popupPosition}
-            className={slots.popupList()}
+            className={slots.popupList({
+              className: auto ? 'desktop-up:hidden' : undefined
+            })}
           >
             {subItems.map((subItem, index) => (
               <li key={index} className={slots.popupItem()}>

@@ -289,7 +289,7 @@ describe('FilterBar', () => {
 
     await user.click(filtersButton())
     const drawer = screen.getByRole('dialog', { name: 'Filtrar GCs' })
-    expect(drawer).toHaveClass('w-drawer')
+    expect(drawer).toHaveClass('desktop-up:w-drawer')
     expect(drawer).toHaveAttribute('aria-modal', 'true')
     expect(within(drawer).getByText('Conteúdo dos filtros')).toBeInTheDocument()
     expect(filtersButton()).toHaveAttribute('aria-expanded', 'true')
@@ -341,7 +341,7 @@ describe('FilterBar', () => {
     const wide = renderBar({ panel: PANEL })
     await user.click(filtersButton())
     expect(screen.getByRole('dialog', { name: 'Filtros' })).toHaveClass(
-      'w-drawer'
+      'desktop-up:w-drawer'
     )
     wide.unmount()
 
@@ -358,7 +358,7 @@ describe('FilterBar', () => {
     )
     await user.click(filtersButton())
     const drawer = screen.getByRole('dialog', { name: 'Filtros' })
-    expect(drawer).toHaveClass('w-drawer')
+    expect(drawer).toHaveClass('desktop-up:w-drawer')
     expect(drawer).not.toHaveClass('h-1/2')
     desktop.unmount()
 
@@ -371,7 +371,7 @@ describe('FilterBar', () => {
     await user.click(filtersButton())
     const sheet = screen.getByRole('dialog', { name: 'Filtros' })
     expect(sheet).toHaveClass('h-1/2')
-    expect(sheet).not.toHaveClass('w-drawer')
+    expect(sheet).not.toHaveClass('desktop-up:w-drawer')
   })
 
   it('panel presentation is fixed while open (C4)', async () => {
@@ -379,7 +379,7 @@ describe('FilterBar', () => {
     const wide = renderBar({ panel: PANEL })
 
     await user.click(filtersButton())
-    expect(screen.getByRole('dialog')).toHaveClass('w-drawer')
+    expect(screen.getByRole('dialog')).toHaveClass('desktop-up:w-drawer')
 
     narrow = true
     act(() => {
@@ -389,7 +389,7 @@ describe('FilterBar', () => {
     // during render instead of only when it opens.
     wide.rerender(<FilterBar panel={PANEL} resultCount={7} />)
     expect(screen.getByRole('status')).toHaveTextContent('7 resultados')
-    expect(screen.getByRole('dialog')).toHaveClass('w-drawer')
+    expect(screen.getByRole('dialog')).toHaveClass('desktop-up:w-drawer')
     expect(screen.getByRole('dialog')).not.toHaveClass('h-1/2')
 
     await user.keyboard('{Escape}')
@@ -410,12 +410,12 @@ describe('FilterBar', () => {
     app.rerender(<FilterBar panel={PANEL} resultCount={7} />)
     expect(screen.getByRole('status')).toHaveTextContent('7 resultados')
     expect(screen.getByRole('dialog')).toHaveClass('h-1/2')
-    expect(screen.getByRole('dialog')).not.toHaveClass('w-drawer')
+    expect(screen.getByRole('dialog')).not.toHaveClass('desktop-up:w-drawer')
 
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     await user.click(filtersButton())
-    expect(screen.getByRole('dialog')).toHaveClass('w-drawer')
+    expect(screen.getByRole('dialog')).toHaveClass('desktop-up:w-drawer')
   })
 
   it('dismiss the panel (C44)', async () => {

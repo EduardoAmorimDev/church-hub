@@ -1,7 +1,8 @@
 'use client'
 
-import { ReactNode, useId } from 'react'
+import { ReactNode, useContext, useId } from 'react'
 import { formatValue, SubInfo, SubInfoProps } from './components'
+import { StatCardAutoSizeContext } from './StatCard.context'
 import { Icon, IconName } from '@church/ui/atoms/Icon'
 import { Tooltip } from '@church/ui/atoms/Tooltip'
 import { Typography } from '@church/ui/atoms/Typography'
@@ -46,6 +47,12 @@ const statCard = tv({
         root: 'p-6',
         skeleton: 'h-6 w-33.5',
         check: 'top-4 right-4'
+      },
+      auto: {
+        root: 'p-4 tablet-up:p-6',
+        skeleton: 'h-4.75 w-36 tablet-up:h-6 tablet-up:w-33.5',
+        check: 'top-3 right-3 tablet-up:top-4 tablet-up:right-4',
+        value: 'tablet-up:text-number-large'
       }
     },
     clickable: {
@@ -120,12 +127,14 @@ export const StatCard = ({
   muted = false,
   onClick,
   pressed = false,
-  size = 'medium',
+  size: sizeProp,
   subs = [],
   trend,
   value
 }: StatCardProps) => {
   const labelId = useId()
+  const autoSize = useContext(StatCardAutoSizeContext)
+  const size = sizeProp ?? (autoSize ? 'auto' : 'medium')
   const as = muted ? 'article' : href ? 'a' : onClick ? 'button' : 'article'
   const clickable = as !== 'article'
   const isPressed = as === 'button' && pressed
@@ -167,7 +176,7 @@ export const StatCard = ({
         <Typography
           as={as === 'button' ? 'span' : 'p'}
           className={slots.value()}
-          variant={size === 'small' ? 'n2' : 'n1'}
+          variant={size === 'medium' ? 'n1' : 'n2'}
         >
           {formatValue(value, format)}
           {trend != null && trend !== false && (

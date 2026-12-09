@@ -1,6 +1,6 @@
 import { Tabs } from '@church/ui/molecules/Tabs'
 import { PageHeader } from '@church/ui/organisms/PageHeader'
-import { PageBody } from '@church/ui/templates/Page'
+import { PageBody } from '@church/ui/organisms/PageBody'
 import { verifySession } from '~/lib/server/session'
 import { currentPeopleTab, buildPeopleTabs } from '~/lib/navigation'
 import { UnderConstruction } from '../UnderConstruction'

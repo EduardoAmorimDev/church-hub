@@ -39,7 +39,22 @@ const body = <p>Corpo exemplo</p>
 const tabs = <div role="tablist">Abas exemplo</div>
 const tabsOf = () => parentOf(screen.getByRole('tablist'))
 
+// why: both built footers are in the DOM (R205); this stand-in sheet hides
+// the one a browser hides at each width, so role queries and Tab see one.
+// styles.spec.ts proves the compiled media conditions.
+const PAINEL_SHEET = '.hidden { display: none; }'
+const MOBILE_SHEET = `${PAINEL_SHEET}
+.mobile-only\\:hidden { display: none; }
+.mobile-only\\:flex { display: flex; }`
+const widthSheet = document.createElement('style')
+
 describe('Modal', () => {
+  beforeEach(() => {
+    widthSheet.textContent = PAINEL_SHEET
+    document.head.append(widthSheet)
+  })
+  afterEach(() => widthSheet.remove())
+
   it('O059 the root covers the screen on the dialog layer, padded 24, over the scrim', () => {
     renderModal()
 
@@ -345,4 +360,117 @@ describe('Modal', () => {
       expect(headerOf()).not.toHaveClass('items-start')
     }
   )
+  it.each(['medium', 'large', 'xLarge'] as const)(
+    'T023 Mobile: %s takes the full-screen frame, header, f1 title, body and column footer',
+    size => {
+      renderModal({ ...actions, children: body, size, tabs })
+
+      expect(rootOf()).toHaveClass('p-6', 'mobile-only:p-0')
+      expect(dialogOf()).toHaveClass(
+        'mobile-only:h-full',
+        'mobile-only:max-w-none',
+        'mobile-only:rounded-none',
+        'mobile-only:shadow-none'
+      )
+      expect(headerOf()).toHaveClass(
+        'mobile-only:gap-2',
+        'mobile-only:px-4',
+        'mobile-only:py-2'
+      )
+      expect(titleOf()).toHaveClass(
+        'mobile-only:text-size-100',
+        'mobile-only:font-medium'
+      )
+      expect(tabsOf()).toHaveClass('mobile-only:px-4')
+      expect(bodyOf()).toHaveClass('mobile-only:p-4')
+      expect(footerOf()).toHaveClass(
+        'mobile-only:flex-col',
+        'mobile-only:pt-3',
+        'mobile-only:px-4',
+        'mobile-only:pb-6',
+        'mobile-only:*:w-full'
+      )
+      expect(footerOf().querySelector('[aria-hidden="true"]')).toHaveClass(
+        'mobile-only:hidden'
+      )
+    }
+  )
+
+  it('T023 fullScreen needs no Mobile override', () => {
+    renderModal({ ...actions, children: body, size: 'fullScreen' })
+
+    expect(dialogOf()).toHaveClass('h-full', 'rounded-none', 'shadow-none')
+    expect(dialogOf()).not.toHaveClass('mobile-only:rounded-none')
+  })
+
+  it('R205 Painel: the footer row keeps tertiary, spacer, secondary, primary Small and hides below 768', () => {
+    renderModal({ ...actions })
+    const footer = footerOf()
+    const [tertiary, spacer, secondary, primary] = Array.from(footer.children)
+
+    expect(footer).toHaveClass('flex', 'mobile-only:hidden')
+    expect(tertiary).toBe(buttonOf('Limpar'))
+    expect(spacer).toHaveClass('flex-1')
+    expect(secondary).toBe(buttonOf('Cancelar'))
+    expect(primary).toBe(buttonOf('Salvar'))
+    ;['Limpar', 'Cancelar', 'Salvar'].forEach(name =>
+      expect(buttonOf(name)).toHaveClass('h-10')
+    )
+    expect(screen.getAllByRole('button', { name: 'Salvar' })).toHaveLength(1)
+  })
+
+  it('R205 Mobile: Medium primary, secondary and tertiary stacked full width', () => {
+    widthSheet.textContent = MOBILE_SHEET
+    renderModal({ ...actions, size: 'large' })
+    const footer = footerOf()
+
+    expect(footer).toHaveClass('hidden', 'mobile-only:flex', 'flex-col')
+    expect(footer).toHaveClass('gap-2', 'pt-3', 'px-4', 'pb-6', '*:w-full')
+    expect(Array.from(footer.children)).toEqual([
+      buttonOf('Salvar'),
+      buttonOf('Cancelar'),
+      buttonOf('Limpar')
+    ])
+    expect(buttonOf('Salvar')).toHaveClass('h-12', 'bg-action-primary')
+    expect(buttonOf('Cancelar')).toHaveClass('h-12', 'bg-subtle')
+    expect(buttonOf('Limpar')).toHaveClass('h-12', 'bg-transparent')
+    expect(screen.getAllByRole('button', { name: 'Salvar' })).toHaveLength(1)
+  })
+
+  it.each([
+    ['Painel', PAINEL_SHEET, ['Fechar', 'Limpar', 'Cancelar', 'Salvar']],
+    ['Mobile', MOBILE_SHEET, ['Fechar', 'Salvar', 'Cancelar', 'Limpar']]
+  ])(
+    'R205 %s: Tab follows the visual order of the shown footer',
+    async (_width, sheet, order) => {
+      const user = userEvent.setup()
+      widthSheet.textContent = sheet
+      renderModal({ ...actions })
+      await waitFor(() => expect(dialogOf()).toHaveFocus())
+
+      for (const name of order) {
+        await user.tab()
+        expect(buttonOf(name)).toHaveFocus()
+      }
+      await user.tab()
+      expect(buttonOf('Fechar')).toHaveFocus()
+    }
+  )
+
+  it('R205 a custom footer stays single; dividers line both built footers', () => {
+    const { unmount } = renderModal({
+      ...actions,
+      footer: <Button>Concluir</Button>
+    })
+    expect(dialogOf().querySelectorAll('.mobile-only\\:flex')).toHaveLength(0)
+    expect(buttonOf('Concluir').parentElement).not.toHaveClass(
+      'mobile-only:hidden'
+    )
+    unmount()
+
+    renderModal({ ...actions, dividers: true })
+    const footers = dialogOf().querySelectorAll('.border-t')
+    expect(footers).toHaveLength(2)
+    footers.forEach(footer => expect(footer).toHaveClass('border-default'))
+  })
 })

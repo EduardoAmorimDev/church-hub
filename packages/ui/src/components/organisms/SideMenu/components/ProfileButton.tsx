@@ -20,7 +20,15 @@ const profile = tv({
   },
   variants: {
     collapsed: {
-      true: { root: 'justify-center p-1' }
+      true: { root: 'justify-center p-1' },
+      auto: {
+        root: [
+          'justify-center p-1',
+          'desktop-up:justify-start desktop-up:px-2.5 desktop-up:py-2'
+        ],
+        text: 'hidden desktop-up:flex',
+        icon: 'hidden desktop-up:block'
+      }
     }
   }
 })
@@ -32,7 +40,7 @@ type MenuTriggerAttributes = Pick<
 
 export type ProfileButtonProps = MenuTriggerAttributes & {
   user: NavUser
-  collapsed?: boolean
+  collapsed?: boolean | 'auto'
   /** invariant: with items, the button opens them in a menu above it; the
    * profile sits at the bottom of the screen. */
   menuItems?: MenuItemProps[]
@@ -53,12 +61,12 @@ export const ProfileButton = ({
   const button = (
     <button
       {...trigger}
-      aria-label={collapsed ? collapsedLabel : undefined}
+      aria-label={collapsed === false ? undefined : collapsedLabel}
       className={slots.root()}
       type="button"
     >
       <Avatar alt={user.name} decorative size="small" src={user.src ?? ''} />
-      {!collapsed && (
+      {collapsed !== true && (
         <>
           <span className={slots.text()}>
             <span className={slots.name()}>{user.name}</span>

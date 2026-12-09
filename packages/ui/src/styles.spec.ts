@@ -125,7 +125,9 @@ const collectScopes = (root: Root) => {
           : rule.selectors.includes(APP_DARK)
             ? appDarkOverrides
             : undefined
-    if (!target) return
+    // invariant: the cascade at the root of a wide screen; media-scoped
+    // overrides (layout below `panel`) are asserted on their own rules.
+    if (!target || enclosingMedia(rule)) return
     rule.each(node => {
       if (node.type === 'decl' && node.prop.startsWith('--'))
         target.set(node.prop, node.value)
@@ -418,7 +420,8 @@ const LAYOUT_SIZES: ReadonlyArray<[string, string, string]> = [
   ['w-sidebar', 'width', '240px'],
   ['w-sidebar-collapsed', 'width', '64px'],
   ['max-w-content-max', 'max-width', '1440px'],
-  ['w-drawer', 'width', '1000px']
+  ['w-drawer', 'width', '1000px'],
+  ['w-drawer-tablet', 'width', '620px']
 ]
 
 // invariant: the literal classes that List.spec (C47) and Select.spec (C7)
@@ -608,7 +611,7 @@ const expectAutoDensity = (
   expect(enclosingMedia(app)).toBeUndefined()
   if (!panel || !desktop) throw new Error('missing a Painel class')
   expect(density.panelPx).toBe(panelPx)
-  expect(enclosingMedia(panel)).toBe('(width >= 60rem)')
+  expect(enclosingMedia(panel)).toBe('(width >= 48rem)')
   expect(panel.selector).toContain(':not(:where([data-viewport="mobile"]) *)')
   expect(density.desktopPx).toBe(panelPx)
   expect(enclosingMedia(desktop)).toBeUndefined()
@@ -787,8 +790,14 @@ describe('styles.css', () => {
     )
 
     expect(platformSelectors.length).toBeGreaterThan(0)
+    // invariant: only the value `app` is a platform; the App layout block also
+    // covers `[data-viewport]` under it (templates criterion 2).
     expect(
-      platformSelectors.every(selector => [APP, APP_DARK].includes(selector))
+      platformSelectors.every(
+        selector =>
+          [APP, APP_DARK].includes(selector) ||
+          [`${APP}[data-viewport]`, `${APP} [data-viewport]`].includes(selector)
+      )
     ).toBe(true)
     expect(layout).not.toMatch(/data-platform|data-theme/)
   })
@@ -929,7 +938,7 @@ describe('styles.css', () => {
     const rem = `${breakpoint.panel / 16}rem`
     const rule = ruleFor(css, 'panel:not-in-data-[viewport=mobile]:gap-4')
 
-    expect(breakpoint.panel).toBe(960)
+    expect(breakpoint.panel).toBe(768)
     expect(enclosingMedia(rule)).toBe(`(width >= ${rem})`)
   })
 
@@ -951,7 +960,7 @@ describe('styles.css', () => {
       const forcedDesktop = ruleFor(css, desktop)
       const panelGap = gapOf(wide)
 
-      expect(enclosingMedia(wide)).toBe('(width >= 60rem)')
+      expect(enclosingMedia(wide)).toBe('(width >= 48rem)')
       expect(wide.selector).toContain(
         ':not(:where([data-viewport="mobile"]) *)'
       )
@@ -1057,7 +1066,8 @@ describe('styles.css', () => {
   it.each(OVERLAY_GEOMETRY)(
     'overlay geometry resolves in CSS (C7, C18, C26, C27, C31): %s',
     (utility, prop, expected) => {
-      const rule = ruleFor(css, utility)
+      const rule = rulesOfClass(css, utility)[0]
+      if (!rule) throw new Error(`no rule for ${utility}`)
       const value = declIn(rule, prop)
 
       expect(value).toBeDefined()
@@ -1069,6 +1079,7 @@ describe('styles.css', () => {
   it('layout size tokens (C1)', () => {
     expect(size).toEqual({
       drawer: 1000,
+      drawerTablet: 620,
       sidebar: 240,
       sidebarCollapsed: 64,
       contentMax: 1440
@@ -1193,7 +1204,7 @@ describe('styles.css', () => {
     if (!panelRule || !desktopRule) throw new Error(`no Painel ${prop}`)
     expect(spacingPx(declIn(panelRule, prop))).toBe(panelPx)
     expect(spacingPx(declIn(desktopRule, prop))).toBe(panelPx)
-    expect(enclosingMedia(panelRule)).toBe('(width >= 60rem)')
+    expect(enclosingMedia(panelRule)).toBe('(width >= 48rem)')
     expect(spacingPx(declIn(ruleFor(css, 'px-5'), 'padding-inline'))).toBe(20)
     expect(tokens).toContain('px-5')
   })
@@ -1225,7 +1236,7 @@ describe('styles.css', () => {
       expect(declIn(app, prop)).toBe(appValue)
       expect(enclosingMedia(app)).toBeUndefined()
       expect(declIn(panel, prop)).toBe(panelValue)
-      expect(enclosingMedia(panel)).toBe('(width >= 60rem)')
+      expect(enclosingMedia(panel)).toBe('(width >= 48rem)')
       expect(panel.selector).toContain(
         ':not(:where([data-viewport="mobile"]) *)'
       )
@@ -1358,7 +1369,7 @@ describe('styles.css', () => {
       expect(pxOrRaw(declIn(app, prop))).toBe(appValue)
       expect(enclosingMedia(app)).toBeUndefined()
       expect(pxOrRaw(declIn(panel, prop))).toBe(panelValue)
-      expect(enclosingMedia(panel)).toBe('(width >= 60rem)')
+      expect(enclosingMedia(panel)).toBe('(width >= 48rem)')
       expect(panel.selector).toContain(
         ':not(:where([data-viewport="mobile"]) *)'
       )
@@ -3506,9 +3517,12 @@ describe('organisms (figma-audit-organisms)', () => {
     'components/organisms/List/List.tsx',
     'components/organisms/MenuDrawer/MenuDrawer.tsx',
     'components/organisms/MenuDrawer/data/index.ts',
+    'components/organisms/Drawer/Drawer.tsx',
+    'components/organisms/Modal/Modal.tsx',
     'components/organisms/Section/Section.tsx',
     'components/organisms/SideMenu/SideMenu.tsx',
     'components/organisms/SideMenu/components/ProfileButton.tsx',
+    'components/organisms/Table/Table.styles.ts',
     'components/organisms/Table/Table.styles.ts',
     'components/organisms/Table/components/ColumnPreview.tsx',
     'components/organisms/Card/Card.tsx',
@@ -3520,6 +3534,716 @@ describe('organisms (figma-audit-organisms)', () => {
 
   it.each(STAGE_4_SOURCES)(
     'OSWEEP every class literal in %s generates CSS',
+    async file => {
+      const source = fs.readFileSync(path.join(__dirname, file), 'utf8')
+      const classes = classLiteralsOf(source)
+      const root = await buildCss(classes)
+      const missing = classes.filter(
+        className => rulesOfClass(root, className).length === 0
+      )
+
+      expect(classes.length).toBeGreaterThan(0)
+      expect(missing).toEqual([])
+    }
+  )
+})
+
+// why: a breakpoint variant compiles to one rule under its `@media` and one
+// forced by an ancestor `[data-viewport]`; jsdom has no layout, so the media
+// condition and the selectors are the proof of the switch.
+const variantRules = (root: Root, className: string) => {
+  const rules = rulesOfClass(root, className)
+  return {
+    media: rules.filter(rule => enclosingMedia(rule) !== undefined),
+    forced: rules.filter(rule => enclosingMedia(rule) === undefined)
+  }
+}
+
+const VIEWPORT = (name: string) => new RegExp(`data-viewport=['"]?${name}`)
+
+const expectTabletUp = (root: Root, className: string) => {
+  const { forced, media } = variantRules(root, className)
+
+  expect(media).toHaveLength(1)
+  expect(enclosingMedia(media[0] as Rule)).toBe('(width >= 48rem)')
+  expect(media[0]?.selector).toMatch(/:not\(:where\(\[data-viewport=/)
+  expect(media[0]?.selector).toMatch(VIEWPORT('mobile'))
+  expect(forced).toHaveLength(1)
+  expect(forced[0]?.selector).toMatch(VIEWPORT('tablet'))
+  expect(forced[0]?.selector).toMatch(VIEWPORT('desktop'))
+  expect(forced[0]?.selector).not.toMatch(VIEWPORT('mobile'))
+}
+
+const expectDesktopUp = (root: Root, className: string) => {
+  const { forced, media } = variantRules(root, className)
+
+  expect(media).toHaveLength(1)
+  expect(enclosingMedia(media[0] as Rule)).toBe('(width >= 64rem)')
+  expect(media[0]?.selector).toMatch(VIEWPORT('mobile'))
+  expect(media[0]?.selector).toMatch(VIEWPORT('tablet'))
+  expect(forced).toHaveLength(1)
+  expect(forced[0]?.selector).toMatch(VIEWPORT('desktop'))
+  expect(forced[0]?.selector).not.toMatch(VIEWPORT('tablet'))
+}
+
+const expectPageFab = (root: Root, className: string) => {
+  const { forced, media } = variantRules(root, className)
+  const fab = /\[data-slot=['"]?page['"]?\]:has\(\[data-slot=['"]?fab/
+
+  expect(media).toHaveLength(1)
+  expect(enclosingMedia(media[0] as Rule)).toBe('(width < 48rem)')
+  expect(media[0]?.selector).toMatch(fab)
+  expect(media[0]?.selector).toMatch(/:not\(/)
+  expect(media[0]?.selector).toMatch(VIEWPORT('tablet'))
+  expect(forced).toHaveLength(1)
+  expect(forced[0]?.selector).toMatch(fab)
+  expect(forced[0]?.selector).toMatch(VIEWPORT('mobile'))
+}
+
+const expectMobileOnly = (root: Root, className: string) => {
+  const { forced, media } = variantRules(root, className)
+
+  expect(media).toHaveLength(1)
+  expect(enclosingMedia(media[0] as Rule)).toBe('(width < 48rem)')
+  expect(media[0]?.selector).toMatch(/:not\(:where\(\[data-viewport=/)
+  expect(media[0]?.selector).toMatch(VIEWPORT('tablet'))
+  expect(media[0]?.selector).toMatch(VIEWPORT('desktop'))
+  expect(forced).toHaveLength(1)
+  expect(forced[0]?.selector).toMatch(VIEWPORT('mobile'))
+  expect(forced[0]?.selector).not.toMatch(VIEWPORT('tablet'))
+}
+
+describe('templates (figma-audit-templates)', () => {
+  it('T001 breakpoints are 768 and 1024 in the tokens and the theme', async () => {
+    const source = fs.readFileSync(path.join(__dirname, 'styles.css'), 'utf8')
+    const root = await buildCss(['panel:flex', 'desktop:flex'])
+
+    expect(breakpoint).toEqual({ panel: 768, desktop: 1024 })
+    expect(source).toContain(`--breakpoint-panel: ${breakpoint.panel / 16}rem;`)
+    expect(source).toContain(
+      `--breakpoint-desktop: ${breakpoint.desktop / 16}rem;`
+    )
+    expect(enclosingMedia(ruleFor(root, 'panel:flex'))).toBe('(width >= 48rem)')
+    expect(enclosingMedia(ruleFor(root, 'desktop:flex'))).toBe(
+      '(width >= 64rem)'
+    )
+  })
+
+  // invariant: criterion 2 as [variable, Painel Desktop/Tablet px, Painel
+  // Mobile px], read from the Figma `layout` collection, apart from tokens.
+  const PAGE_LAYOUT: ReadonlyArray<[string, number, number]> = [
+    ['--layout-padding-large', 32, 24],
+    ['--layout-padding-default', 24, 16],
+    ['--layout-gap-large', 32, 24],
+    ['--layout-gap-default', 24, 16]
+  ]
+  const SHARED_LAYOUT: ReadonlyArray<[string, number]> = [
+    ['--layout-padding-small', 16],
+    ['--layout-gap-small', 16],
+    ['--content-gap-large', 16],
+    ['--content-gap-default', 12],
+    ['--content-gap-small', 8],
+    ['--text-gap-large', 8],
+    ['--text-gap-default', 4],
+    ['--text-gap-small', 0]
+  ]
+  const APP_LAYOUT: ReadonlyArray<[string, number]> = [
+    ['--layout-padding-large', 24],
+    ['--layout-padding-default', 16],
+    ['--layout-gap-large', 24],
+    ['--layout-gap-default', 24]
+  ]
+
+  const layoutRule = (matches: (rule: Rule) => boolean) => {
+    const found: Rule[] = []
+    css.walkRules(rule => {
+      if (matches(rule) && declIn(rule, '--layout-padding-large'))
+        found.push(rule)
+    })
+    expect(found).toHaveLength(1)
+    return found[0] as Rule
+  }
+  const pxOf = (rule: Rule, name: string) =>
+    resolveValue(declIn(rule, name) ?? '', scopes.light)
+
+  it.each(PAGE_LAYOUT)(
+    'T002 %s is %ipx in Painel and %ipx in Painel Mobile',
+    (name, panelPx, mobilePx) => {
+      const narrow = layoutRule(
+        rule =>
+          enclosingMedia(rule) === '(width < 48rem)' &&
+          rule.selectors.includes(':root')
+      )
+      const mobile = layoutRule(
+        rule => rule.selector === "[data-viewport='mobile']"
+      )
+      const tablet = layoutRule(
+        rule => rule.selector === "[data-viewport='tablet']"
+      )
+      const desktop = layoutRule(
+        rule => rule.selector === "[data-viewport='desktop']"
+      )
+
+      expect(resolveValue(`var(${name})`, scopes.light)).toBe(`${panelPx}px`)
+      expect(resolveValue(`var(${name})`, scopes.dark)).toBe(`${panelPx}px`)
+      expect(pxOf(narrow, name)).toBe(`${mobilePx}px`)
+      expect(pxOf(mobile, name)).toBe(`${mobilePx}px`)
+      expect(pxOf(tablet, name)).toBe(`${panelPx}px`)
+      expect(pxOf(desktop, name)).toBe(`${panelPx}px`)
+    }
+  )
+
+  it.each(SHARED_LAYOUT)(
+    'T002 %s is %ipx in every Painel width, with no width override',
+    (name, px) => {
+      css.walkRules(rule => {
+        const scoped =
+          enclosingMedia(rule) === '(width < 48rem)' ||
+          rule.selector.startsWith('[data-viewport=')
+        if (scoped) expect(declIn(rule, name)).toBeUndefined()
+      })
+
+      expect(resolveValue(`var(${name})`, scopes.light)).toBe(`${px}px`)
+    }
+  )
+
+  it.each(APP_LAYOUT)(
+    'T002 App keeps %s at %ipx at any width and over a data-viewport',
+    (name, px) => {
+      const app = layoutRule(rule => rule.selectors.includes(APP))
+      const viewportIndex = sourceIndex(
+        css,
+        layoutRule(rule => rule.selector === "[data-viewport='mobile']")
+      )
+
+      expect(resolveValue(`var(${name})`, scopes.appLight)).toBe(`${px}px`)
+      expect(resolveValue(`var(${name})`, scopes.appDark)).toBe(`${px}px`)
+      expect(app.selectors).toContain("[data-platform='app'] [data-viewport]")
+      expect(app.selectors).toContain("[data-platform='app'][data-viewport]")
+      expect(sourceIndex(css, app)).toBeGreaterThan(viewportIndex)
+    }
+  )
+
+  it('L1A tablet-up, desktop-up and page-fab compile to the frame conditions', async () => {
+    const root = await buildCss([
+      'tablet-up:flex',
+      'desktop-up:flex',
+      'page-fab:pb-24'
+    ])
+
+    expectTabletUp(root, 'tablet-up:flex')
+    expectDesktopUp(root, 'desktop-up:flex')
+    expectPageFab(root, 'page-fab:pb-24')
+  })
+
+  // invariant: the class proofs of criteria 3-13, 17 and 18 (lot 2) of
+  // `.tasks/figma-audit-templates.md` as [tag, class, property, Painel Light
+  // value at a wide root]; Painel Mobile values of `layout` are T002's.
+  const TEMPLATES_LOT_2_CLASSES: ReadonlyArray<
+    [string, string, string, string]
+  > = [
+    ['T003', 'h-16', 'height', '64px'],
+    ['T003', 'shrink-0', 'flex-shrink', '0'],
+    ['T003', 'items-center', 'align-items', 'center'],
+    ['T003', 'justify-between', 'justify-content', 'space-between'],
+    ['T003', 'border-b', 'border-bottom-width', '1px'],
+    ['T003', 'border-default', 'border-color', '#DEE1E8'],
+    ['T003', 'bg-surface', 'background-color', '#FEFEFE'],
+    ['T003', 'px-layout-padding-default', 'padding-inline', '24px'],
+    ['T003', 'h-8', 'height', '32px'],
+    ['T003', 'size-12', 'width', '48px'],
+    ['T003', 'tablet-up:hidden', 'display', 'none'],
+    ['T004', 'w-sidebar-collapsed', 'width', '64px'],
+    ['T004', 'desktop-up:w-sidebar', 'width', '240px'],
+    ['T004', 'desktop-up:hidden', 'display', 'none'],
+    ['T004', 'desktop-up:block', 'display', 'block'],
+    ['T004', 'desktop-up:flex', 'display', 'flex'],
+    ['T004', 'desktop-up:inline-flex', 'display', 'inline-flex'],
+    ['T004', 'p-4', 'padding', '16px'],
+    ['T004', 'desktop-up:py-0', 'padding-block', '0px'],
+    ['T004', 'py-3', 'padding-block', '12px'],
+    ['T004', 'desktop-up:pt-0', 'padding-top', '0px'],
+    ['T004', 'desktop-up:pb-4', 'padding-bottom', '16px'],
+    ['T004', 'w-8', 'width', '32px'],
+    ['T004', 'p-1.5', 'padding', '6px'],
+    ['T004', 'desktop-up:w-full', 'width', '100%'],
+    ['T004', 'desktop-up:justify-start', 'justify-content', 'flex-start'],
+    ['T004', 'desktop-up:px-2.5', 'padding-inline', '10px'],
+    ['T004', 'desktop-up:py-1.5', 'padding-block', '6px'],
+    ['T004', 'desktop-up:py-2', 'padding-block', '8px'],
+    ['T004', 'p-1', 'padding', '4px'],
+    ['T004', 'bg-selected', 'background-color', '#A3ACBD33'],
+    ['T004', 'desktop-up:bg-transparent', 'background-color', 'transparent'],
+    ['T004', 'desktop-up:hover:bg-hover', 'background-color', '#A3ACBD1A'],
+    ['T005', 'flex-col', 'flex-direction', 'column'],
+    ['T005', 'tablet-up:flex-row', 'flex-direction', 'row'],
+    ['T005', 'hidden', 'display', 'none'],
+    ['T005', 'tablet-up:flex', 'display', 'flex'],
+    ['T006', 'mx-auto', 'margin-inline', 'auto'],
+    ['T006', 'w-full', 'width', '100%'],
+    ['T006', 'max-w-content-max', 'max-width', '1440px'],
+    ['T006', 'gap-layout-gap-large', 'gap', '32px'],
+    ['T006', 'pt-layout-padding-large', 'padding-top', '32px'],
+    ['T006', 'px-layout-padding-default', 'padding-inline', '24px'],
+    ['T006', 'pb-layout-padding-large', 'padding-bottom', '32px'],
+    ['T006', 'bg-page', 'background-color', '#FEFEFE'],
+    ['T008', 'gap-layout-gap-large', 'gap', '32px'],
+    ['T009', 'gap-layout-gap-default', 'gap', '24px'],
+    [
+      'T010',
+      'grid-cols-2',
+      'grid-template-columns',
+      'repeat(2, minmax(0, 1fr))'
+    ],
+    ['T010', 'gap-3', 'gap', '12px'],
+    ['T010', 'tablet-up:grid-flow-col', 'grid-auto-flow', 'column'],
+    ['T010', 'tablet-up:auto-cols-fr', 'grid-auto-columns', 'minmax(0, 1fr)'],
+    ['T010', 'tablet-up:grid-cols-none', 'grid-template-columns', 'none'],
+    ['T010', 'tablet-up:gap-4', 'gap', '16px'],
+    ['T011', 'p-4', 'padding', '16px'],
+    ['T011', 'tablet-up:p-6', 'padding', '24px'],
+    ['T011', 'text-number-medium', 'font-size', '24px'],
+    ['T011', 'tablet-up:text-number-large', 'font-size', '32px'],
+    ['T012', 'flex-1', 'flex', '1'],
+    ['T013', 'gap-4', 'gap', '16px'],
+    ['T013', 'desktop-up:grid', 'display', 'grid'],
+    [
+      'T013',
+      'desktop-up:grid-cols-2',
+      'grid-template-columns',
+      'repeat(2, minmax(0, 1fr))'
+    ],
+    ['T017', 'fixed', 'position', 'fixed'],
+    ['T017', 'right-4', 'right', '16px'],
+    ['T017', 'bottom-6', 'bottom', '24px'],
+    ['T017', 'size-14', 'width', '56px'],
+    ['T017', 'size-14', 'height', '56px'],
+    ['T017', 'rounded-full', 'border-radius', 'calc(infinity * 1px)'],
+    ['T017', 'bg-action-primary', 'background-color', '#27272F'],
+    ['T017', 'shadow-elevation-high-bottom', '--tw-shadow', '0px 10px 28px'],
+    ['T017', 'tablet-up:hidden', 'display', 'none'],
+    ['T018', 'page-fab:pb-24', 'padding-bottom', '96px'],
+    ['T018', 'page-fab:hidden', 'display', 'none']
+  ]
+
+  // invariant: the class proofs of criteria 14-16 (lot 3), same shape.
+  const TEMPLATES_LOT_3_CLASSES: ReadonlyArray<
+    [string, string, string, string]
+  > = [
+    ['T014', 'text-size-400', 'font-size', '30px'],
+    ['T014', 'text-size-400', 'line-height', '36px'],
+    ['T014', 'font-semibold', 'font-weight', '600'],
+    ['T014', 'text-primary', 'color', '#27272F'],
+    ['T015', 'text-size-50', 'font-size', '14px'],
+    ['T015', 'leading-5', 'line-height', '20px'],
+    ['T015', 'font-normal', 'font-weight', '400'],
+    ['T015', 'text-secondary', 'color', '#686F7A'],
+    ['T016', 'items-center', 'align-items', 'center'],
+    ['T016', 'gap-4', 'gap', '16px'],
+    ['T016', 'gap-1', 'gap', '4px'],
+    ['T016', 'gap-2', 'gap', '8px'],
+    ['T016', 'gap-6', 'gap', '24px']
+  ]
+
+  it.each([...TEMPLATES_LOT_2_CLASSES, ...TEMPLATES_LOT_3_CLASSES])(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+      const resolved = resolveValue(value, collectScopes(root).light)
+        .replace(/\s+/g, ' ')
+        .trim()
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      if (prop === '--tw-shadow') expect(resolved).toContain(expected)
+      else expect(toPx(resolved).toUpperCase()).toBe(expected.toUpperCase())
+    }
+  )
+
+  it.each([
+    ['T003', 'tablet-up:hidden'],
+    ['T005', 'tablet-up:flex-row'],
+    ['T005', 'tablet-up:flex'],
+    ['T010', 'tablet-up:grid-flow-col'],
+    ['T010', 'tablet-up:gap-4'],
+    ['T011', 'tablet-up:p-6'],
+    ['T011', 'tablet-up:text-number-large'],
+    ['T017', 'tablet-up:hidden']
+  ])(
+    '%s %s switches at 768 and under data-viewport tablet or desktop',
+    async (_tag, className) => {
+      expectTabletUp(await buildCss([className]), className)
+    }
+  )
+
+  it.each([
+    ['T004', 'desktop-up:w-sidebar'],
+    ['T004', 'desktop-up:hidden'],
+    ['T004', 'desktop-up:block'],
+    ['T004', 'desktop-up:inline-flex'],
+    ['T005', 'desktop-up:w-sidebar'],
+    ['T013', 'desktop-up:grid'],
+    ['T013', 'desktop-up:grid-cols-2']
+  ])(
+    '%s %s switches at 1024 and under data-viewport desktop only',
+    async (_tag, className) => {
+      expectDesktopUp(await buildCss([className]), className)
+    }
+  )
+
+  it.each([
+    ['T018', 'page-fab:pb-24'],
+    ['T018', 'page-fab:hidden']
+  ])(
+    '%s %s applies only on Mobile inside a Page with a FAB',
+    async (_tag, className) => {
+      expectPageFab(await buildCss([className]), className)
+    }
+  )
+
+  // invariant: the class proofs of criteria 19-25, 28 and 29 (lot 4), same
+  // shape; Mobile overrides use `mobile-only:`, the 768-1023 ones tablet-up.
+  const TEMPLATES_LOT_4_CLASSES: ReadonlyArray<
+    [string, string, string, string]
+  > = [
+    ['T019', 'w-drawer-tablet', 'width', '620px'],
+    ['T019', 'desktop-up:w-drawer', 'width', '1000px'],
+    [
+      'T019',
+      'desktop-up:max-w-drawer-modal',
+      'max-width',
+      'calc(100vw - 0.25rem * 80)'
+    ],
+    ['T019', 'top-3', 'top', '12px'],
+    ['T019', 'right-3', 'right', '12px'],
+    ['T019', 'bottom-3', 'bottom', '12px'],
+    ['T019', 'rounded-xl', 'border-radius', '12px'],
+    ['T020', 'mobile-only:inset-0', 'inset', '0px'],
+    ['T020', 'mobile-only:w-auto', 'width', 'auto'],
+    ['T020', 'mobile-only:rounded-none', 'border-radius', '0'],
+    ['T020', 'mobile-only:shadow-none', '--tw-shadow', '0 0 #0000'],
+    ['T020', 'mobile-only:hidden', 'display', 'none'],
+    ['T020', 'mobile-only:h-14', 'height', '56px'],
+    ['T020', 'mobile-only:min-h-14', 'min-height', '56px'],
+    ['T020', 'mobile-only:px-1', 'padding-inline', '4px'],
+    ['T020', 'mobile-only:gap-1', 'gap', '4px'],
+    ['T020', 'border-b', 'border-bottom-width', '1px'],
+    ['T020', 'border-default', 'border-color', '#DEE1E8'],
+    ['T021', 'mobile-only:size-12', 'width', '48px'],
+    ['T021', 'mobile-only:size-12', 'height', '48px'],
+    ['T021', 'mobile-only:p-3', 'padding', '12px'],
+    ['T021', 'mobile-only:rounded-xl', 'border-radius', '12px'],
+    ['T021', 'mobile-only:bg-transparent', 'background-color', 'transparent'],
+    ['T021', 'mobile-only:inline-flex', 'display', 'inline-flex'],
+    ['T021', 'mobile-only:gap-0', 'gap', '0px'],
+    ['T021', 'mobile-only:text-icon-24!', 'font-size', '24px'],
+    ['T021', 'mobile-only:hidden', 'display', 'none'],
+    ['T022', 'mobile-only:px-4', 'padding-inline', '16px'],
+    ['T022', 'mobile-only:py-6', 'padding-block', '24px'],
+    ['T022', 'mobile-only:gap-12', 'gap', '48px'],
+    ['T022', 'px-6', 'padding-inline', '24px'],
+    ['T022', 'py-8', 'padding-block', '32px'],
+    ['T022', 'gap-4', 'gap', '16px'],
+    ['T023', 'mobile-only:p-0', 'padding', '0px'],
+    ['T023', 'mobile-only:h-full', 'height', '100%'],
+    ['T023', 'mobile-only:max-w-none', 'max-width', 'none'],
+    ['T023', 'mobile-only:rounded-none', 'border-radius', '0'],
+    ['T023', 'mobile-only:shadow-none', '--tw-shadow', '0 0 #0000'],
+    ['T023', 'mobile-only:gap-2', 'gap', '8px'],
+    ['T023', 'mobile-only:px-4', 'padding-inline', '16px'],
+    ['T023', 'mobile-only:py-2', 'padding-block', '8px'],
+    ['T023', 'mobile-only:text-size-100', 'font-size', '18px'],
+    ['T023', 'mobile-only:font-medium', 'font-weight', '500'],
+    ['T023', 'mobile-only:p-4', 'padding', '16px'],
+    ['T023', 'mobile-only:flex-col', 'flex-direction', 'column'],
+    ['T023', 'mobile-only:pt-3', 'padding-top', '12px'],
+    ['T023', 'mobile-only:pb-6', 'padding-bottom', '24px'],
+    ['T023', 'mobile-only:*:w-full', 'width', '100%'],
+    ['T023', 'mobile-only:hidden', 'display', 'none'],
+    ['T024', 'mobile-only:p-0', 'padding', '0px'],
+    ['T024', 'mobile-only:border-0', 'border-width', '0px'],
+    ['T024', 'mobile-only:rounded-none', 'border-radius', '0'],
+    ['T024', 'mobile-only:bg-transparent', 'background-color', 'transparent'],
+    ['T024', 'gap-4', 'gap', '16px'],
+    ['T025', 'tablet-up:flex-1', 'flex', '1'],
+    ['T025', 'tablet-up:max-w-none', 'max-width', 'none'],
+    ['T025', 'desktop-up:basis-80', 'flex-basis', '320px'],
+    ['T025', 'desktop-up:max-w-90', 'max-width', '360px'],
+    ['T025', 'ml-auto', 'margin-left', 'auto'],
+    ['T028', 'hidden', 'display', 'none'],
+    ['T028', 'desktop-up:table-cell', 'display', 'table-cell'],
+    ['T028', 'desktop-up:flex', 'display', 'flex'],
+    ['T029', 'overflow-hidden', 'overflow', 'hidden'],
+    ['T029', 'tablet-up:overflow-x-auto', 'overflow-x', 'auto'],
+    ['W4A', 'pr-4', 'padding-right', '16px'],
+    ['W4A', 'desktop-up:pr-2', 'padding-right', '8px'],
+    ['W4A', 'pl-4', 'padding-left', '16px'],
+    ['W4A', 'desktop-up:pl-2', 'padding-left', '8px']
+  ]
+
+  it.each(TEMPLATES_LOT_4_CLASSES)(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+      const resolved = resolveValue(value, collectScopes(root).light)
+        .replace(/\s+/g, ' ')
+        .trim()
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      if (prop === '--tw-shadow') expect(resolved).toContain(expected)
+      else expect(toPx(resolved).toUpperCase()).toBe(expected.toUpperCase())
+    }
+  )
+
+  it.each([
+    ['T020', 'mobile-only:inset-0'],
+    ['T020', 'mobile-only:w-auto'],
+    ['T020', 'mobile-only:rounded-none'],
+    ['T020', 'mobile-only:shadow-none'],
+    ['T020', 'mobile-only:hidden'],
+    ['T020', 'mobile-only:h-14'],
+    ['T020', 'mobile-only:min-h-14'],
+    ['T020', 'mobile-only:px-1'],
+    ['T020', 'mobile-only:gap-1'],
+    ['T021', 'mobile-only:size-12'],
+    ['T021', 'mobile-only:p-3'],
+    ['T021', 'mobile-only:rounded-xl'],
+    ['T021', 'mobile-only:bg-transparent'],
+    ['T021', 'mobile-only:inline-flex'],
+    ['T021', 'mobile-only:gap-0'],
+    ['T021', 'mobile-only:text-icon-24!'],
+    ['T022', 'mobile-only:px-4'],
+    ['T022', 'mobile-only:py-6'],
+    ['T022', 'mobile-only:gap-12'],
+    ['T023', 'mobile-only:p-0'],
+    ['T023', 'mobile-only:h-full'],
+    ['T023', 'mobile-only:max-w-none'],
+    ['T023', 'mobile-only:gap-2'],
+    ['T023', 'mobile-only:py-2'],
+    ['T023', 'mobile-only:text-size-100'],
+    ['T023', 'mobile-only:font-medium'],
+    ['T023', 'mobile-only:p-4'],
+    ['T023', 'mobile-only:flex-col'],
+    ['T023', 'mobile-only:pt-3'],
+    ['T023', 'mobile-only:pb-6'],
+    ['T024', 'mobile-only:border-0'],
+    ['T024', 'mobile-only:bg-transparent']
+  ])(
+    '%s %s applies below 768 and under data-viewport mobile only',
+    async (_tag, className) => {
+      expectMobileOnly(await buildCss([className]), className)
+    }
+  )
+
+  it.each([
+    ['T025', 'tablet-up:flex-1'],
+    ['T025', 'tablet-up:max-w-none'],
+    ['T029', 'tablet-up:overflow-x-auto']
+  ])(
+    '%s %s switches at 768 and under data-viewport tablet or desktop',
+    async (_tag, className) => {
+      expectTabletUp(await buildCss([className]), className)
+    }
+  )
+
+  it.each([
+    ['T019', 'desktop-up:w-drawer'],
+    ['T019', 'desktop-up:max-w-drawer-modal'],
+    ['T025', 'desktop-up:basis-80'],
+    ['T025', 'desktop-up:max-w-90'],
+    ['T028', 'desktop-up:table-cell'],
+    ['T028', 'desktop-up:flex'],
+    ['W4A', 'desktop-up:pr-2'],
+    ['W4A', 'desktop-up:pl-2']
+  ])(
+    '%s %s switches at 1024 and under data-viewport desktop only',
+    async (_tag, className) => {
+      expectDesktopUp(await buildCss([className]), className)
+    }
+  )
+
+  it('W4B mobile-only compiles to the complement of tablet-up', async () => {
+    const root = await buildCss(['mobile-only:flex'])
+
+    expectMobileOnly(root, 'mobile-only:flex')
+  })
+
+  // invariant: an override must come after the class it overrides, or the
+  // base class wins at equal specificity.
+  it.each([
+    ['T019', 'w-drawer-tablet', 'desktop-up:w-drawer'],
+    ['T020', 'top-3', 'mobile-only:inset-0'],
+    ['T020', 'w-drawer-tablet', 'mobile-only:w-auto'],
+    ['T021', 'text-icon-16!', 'mobile-only:text-icon-24!'],
+    [
+      'T021',
+      'not-disabled:hover:bg-subtle-hover',
+      'mobile-only:not-disabled:hover:bg-action-subtle'
+    ],
+    [
+      'T021',
+      'not-disabled:active:inset-ring-border-strong',
+      'mobile-only:not-disabled:active:inset-ring-action-primary'
+    ],
+    ['T023', 'pt-6', 'mobile-only:py-2'],
+    ['T023', 'pt-4', 'mobile-only:p-4'],
+    ['T025', 'tablet-up:flex-1', 'desktop-up:basis-80'],
+    ['T025', 'tablet-up:max-w-none', 'desktop-up:max-w-90'],
+    ['T029', 'overflow-hidden', 'tablet-up:overflow-x-auto'],
+    ['W4A', 'pr-4', 'desktop-up:pr-2']
+  ])('W4C %s %s gives way to %s', async (_tag, base, override) => {
+    const root = await buildCss([base, override])
+    const index = (className: string) =>
+      Math.max(
+        ...rulesOfClass(root, className).map(rule => sourceIndex(root, rule))
+      )
+
+    expect(rulesOfClass(root, override).length).toBeGreaterThan(0)
+    expect(index(override)).toBeGreaterThan(index(base))
+  })
+
+  it('T004 the rail highlight of a branch gives way to hover from 1024', async () => {
+    const root = await buildCss([
+      'hover:bg-hover',
+      'desktop-up:bg-transparent',
+      'desktop-up:hover:bg-hover'
+    ])
+    const index = (className: string) =>
+      Math.max(
+        ...rulesOfClass(root, className).map(rule => sourceIndex(root, rule))
+      )
+
+    expect(index('desktop-up:bg-transparent')).toBeGreaterThan(
+      index('hover:bg-hover')
+    )
+    expect(index('desktop-up:hover:bg-hover')).toBeGreaterThan(
+      index('desktop-up:bg-transparent')
+    )
+  })
+
+  it('T018 the Mobile FAB end wins over the layout padding of main', async () => {
+    const root = await buildCss(['pb-layout-padding-large', 'page-fab:pb-24'])
+    const [fab] = variantRules(root, 'page-fab:pb-24').media
+
+    expect(fab).toBeDefined()
+    expect(sourceIndex(root, fab as Rule)).toBeGreaterThan(
+      sourceIndex(root, ruleFor(root, 'pb-layout-padding-large'))
+    )
+  })
+
+  // invariant: the class proofs of the re-audit (lot 6, R201-R207), same
+  // shape as lot 4; Mobile switches use `mobile-only:`.
+  const TEMPLATES_LOT_6_CLASSES: ReadonlyArray<
+    [string, string, string, string]
+  > = [
+    ['R201', 'flex-nowrap', 'flex-wrap', 'nowrap'],
+    ['R201', 'flex-1', 'flex', '1'],
+    ['R201', 'min-w-0', 'min-width', '0px'],
+    ['R201', 'shrink-0', 'flex-shrink', '0'],
+    ['R203', 'gap-x-6', 'column-gap', '24px'],
+    ['R203', 'gap-y-2', 'row-gap', '8px'],
+    ['R203', 'flex-wrap', 'flex-wrap', 'wrap'],
+    ['R205', 'hidden', 'display', 'none'],
+    ['R205', 'mobile-only:flex', 'display', 'flex'],
+    ['R205', 'mobile-only:hidden', 'display', 'none'],
+    ['R205', 'flex-col', 'flex-direction', 'column'],
+    ['R205', 'gap-2', 'gap', '8px'],
+    ['R205', 'pt-3', 'padding-top', '12px'],
+    ['R205', 'px-4', 'padding-inline', '16px'],
+    ['R205', 'pb-6', 'padding-bottom', '24px'],
+    ['R205', '*:w-full', 'width', '100%'],
+    ['R205', 'border-t', 'border-top-width', '1px'],
+    ['R206', 'flex-wrap', 'flex-wrap', 'wrap'],
+    ['R206', 'gap-x-3', 'column-gap', '12px'],
+    ['R206', 'mobile-only:flex-1', 'flex', '1'],
+    ['R206', 'mobile-only:flex-col', 'flex-direction', 'column'],
+    ['R206', 'mobile-only:items-start', 'align-items', 'flex-start'],
+    ['R206', 'mobile-only:order-last', 'order', '9999'],
+    ['R206', 'w-full', 'width', '100%'],
+    ['R207', 'mobile-only:flex-col', 'flex-direction', 'column'],
+    ['R207', 'mobile-only:gap-3', 'gap', '12px'],
+    ['R209', 'mobile-only:flex-1', 'flex', '1'],
+    ['R209', 'mobile-only:min-w-0', 'min-width', '0px'],
+    ['R209', 'mobile-only:max-w-none', 'max-width', 'none']
+  ]
+
+  it.each(TEMPLATES_LOT_6_CLASSES)(
+    '%s the class %s generates %s with the Figma value',
+    async (_tag, className, prop, expected) => {
+      const root = await buildCss([className])
+      const value = declOfClass(root, className, prop) ?? ''
+      const resolved = resolveValue(value, collectScopes(root).light)
+        .replace(/\s+/g, ' ')
+        .trim()
+
+      expect(rulesOfClass(root, className).length).toBeGreaterThan(0)
+      expect(value).not.toBe('')
+      expect(toPx(resolved)).toBe(expected)
+    }
+  )
+
+  it.each([
+    ['R205', 'mobile-only:flex'],
+    ['R205', 'mobile-only:hidden'],
+    ['R206', 'mobile-only:flex-1'],
+    ['R206', 'mobile-only:flex-col'],
+    ['R206', 'mobile-only:items-start'],
+    ['R206', 'mobile-only:order-last'],
+    ['R207', 'mobile-only:flex-col'],
+    ['R207', 'mobile-only:gap-3'],
+    ['R209', 'mobile-only:flex-1'],
+    ['R209', 'mobile-only:min-w-0'],
+    ['R209', 'mobile-only:max-w-none']
+  ])(
+    '%s %s applies below 768 and under data-viewport mobile only',
+    async (_tag, className) => {
+      expectMobileOnly(await buildCss([className]), className)
+    }
+  )
+
+  // invariant: each Mobile switch comes after the Painel class it overrides.
+  it.each([
+    ['R205', 'hidden', 'mobile-only:flex'],
+    ['R205', 'flex', 'mobile-only:hidden'],
+    ['R206', 'items-center', 'mobile-only:items-start'],
+    ['R207', 'gap-4', 'mobile-only:gap-3'],
+    ['R209', 'basis-80', 'mobile-only:flex-1'],
+    ['R209', 'min-w-70', 'mobile-only:min-w-0'],
+    ['R209', 'max-w-90', 'mobile-only:max-w-none']
+  ])('%s %s gives way to %s', async (_tag, base, override) => {
+    const root = await buildCss([base, override])
+    const index = (className: string) =>
+      Math.max(
+        ...rulesOfClass(root, className).map(rule => sourceIndex(root, rule))
+      )
+
+    expect(rulesOfClass(root, override).length).toBeGreaterThan(0)
+    expect(index(override)).toBeGreaterThan(index(base))
+  })
+
+  // invariant: every class literal in the files stage 5 touches compiles
+  // against the real `styles.css` (A89 pattern); later lots extend the list.
+  const STAGE_5_SOURCES = [
+    'components/atoms/FloatingButton/FloatingButton.tsx',
+    'components/atoms/NavItem/NavItem.tsx',
+    'components/molecules/Paginator/Paginator.styles.ts',
+    'components/molecules/StatCard/StatCard.tsx',
+    'components/organisms/PageBody/PageBody.tsx',
+    'components/organisms/PageHeader/PageHeader.tsx',
+    'components/organisms/Drawer/Drawer.tsx',
+    'components/organisms/Modal/Modal.tsx',
+    'components/organisms/Section/Section.tsx',
+    'components/organisms/SideMenu/SideMenu.tsx',
+    'components/organisms/SideMenu/components/ProfileButton.tsx',
+    'components/organisms/Table/Table.styles.ts',
+    'components/templates/Page/Page.tsx'
+  ] as const
+
+  it.each(STAGE_5_SOURCES)(
+    'TSWEEP every class literal in %s generates CSS',
     async file => {
       const source = fs.readFileSync(path.join(__dirname, file), 'utf8')
       const classes = classLiteralsOf(source)

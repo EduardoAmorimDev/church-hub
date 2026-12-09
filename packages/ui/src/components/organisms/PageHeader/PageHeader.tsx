@@ -1,22 +1,24 @@
 import { Typography } from '@church/ui/atoms/Typography'
+import { TYPOGRAPHY_VARIANTS } from '@church/ui/atoms/Typography/data'
 import { tv } from '@church/ui/lib/tailwind-variants'
 import { Breadcrumb } from '@church/ui/molecules/Breadcrumb'
 import { PageHeaderProps } from './PageHeader.types'
 
-// why: Lamb pads the header 32px on the sides in Painel and 20px in App; App
-// is the base, and `panel:` or an ancestor `[data-viewport]` switches it.
+// invariant: Figma `_org_painel_page_header` (13505:4430, instances
+// 13631:18463 and 14114:1426): no padding of its own (the Page's `<main>`
+// pads it), Headline/X Large title, centred row; on Mobile with a FAB the
+// actions give way to it (`page-fab:`), tabs and chips stay.
 const pageHeader = tv({
   slots: {
-    root: [
-      'flex flex-col gap-6 px-5 pt-4 pb-3',
-      'panel:not-in-data-[viewport=mobile]:px-8 in-data-[viewport=desktop]:px-8'
-    ],
-    row: 'flex flex-wrap items-end justify-between gap-4',
-    titles: 'flex min-w-0 flex-col gap-1',
-    title: 'm-0 text-size-300 font-semibold',
+    root: 'flex flex-col gap-6',
+    // why: Figma Header Content (13505:4444, Tablet 14444:3015) never wraps:
+    // the titles fill and may break into two lines, the actions keep their width.
+    row: 'flex flex-nowrap items-center justify-between gap-4',
+    titles: 'flex min-w-0 flex-1 flex-col gap-1',
+    title: ['m-0 text-primary', TYPOGRAPHY_VARIANTS.h1],
     greeting: 'm-0',
-    description: 'm-0 text-size-50 leading-5 font-normal text-primary',
-    actions: 'flex items-center gap-2',
+    description: ['m-0 text-secondary', TYPOGRAPHY_VARIANTS.p2l],
+    actions: 'flex shrink-0 items-center gap-2 page-fab:hidden',
     chips: 'flex flex-wrap gap-2'
   }
 })

@@ -1,5 +1,6 @@
 import { tv } from '@church/ui/lib/tailwind-variants'
 import { SKELETON_PULSE } from '@church/ui/utils'
+import { ColumnDefinition } from './Table.types'
 
 // invariant: Figma Table divider "1 px, some na última linha" in
 // border/default; the frame's own border closes the last row.
@@ -38,6 +39,31 @@ export const edgeCell = tv({
   }
 })
 
+// why: a `priority: 2` column leaves the layout below 1024 (Figma #69
+// "Largura"); the row layout hides each cell, the column layout the column.
+export const priorityCell = tv({
+  variants: {
+    layout: {
+      row: '',
+      column: ''
+    },
+    secondary: { true: '', false: '' }
+  },
+  compoundVariants: [
+    { layout: 'row', secondary: true, class: 'hidden desktop-up:table-cell' },
+    { layout: 'column', secondary: true, class: 'hidden desktop-up:flex' }
+  ]
+})
+
+// why: with trailing or leading `priority: 2` columns, the last or first
+// column shown below 1024 takes the 16px outer side only there.
+export const narrowEdgeCell = tv({
+  variants: {
+    first: { true: 'pl-4 desktop-up:pl-2' },
+    last: { true: 'pr-4 desktop-up:pr-2' }
+  }
+})
+
 export const columnAlign = tv({
   variants: {
     align: {
@@ -50,8 +76,10 @@ export const columnAlign = tv({
 
 export const table = tv({
   slots: {
+    // why: Figma #69 "nunca rola na horizontal" on Mobile (user, 2026-12-08);
+    // the clip keeps the 16px radius, and from 768 the old scroll stays.
     root: [
-      'w-full overflow-x-auto',
+      'w-full overflow-hidden tablet-up:overflow-x-auto',
       'rounded-2xl border border-default bg-surface'
     ],
     grid: 'w-full border-collapse text-left',
@@ -75,3 +103,21 @@ export const table = tv({
     }
   }
 })
+
+export const edgeOf = (
+  columns: ReadonlyArray<ColumnDefinition>,
+  index: number,
+  selectable: boolean
+) => {
+  const shown = columns.filter(column => column.priority !== 2)
+  const id = columns[index]?.id
+  const last = index === columns.length - 1
+
+  return [
+    edgeCell({ first: !selectable && index === 0, last }),
+    narrowEdgeCell({
+      first: !selectable && index !== 0 && shown[0]?.id === id,
+      last: !last && shown[shown.length - 1]?.id === id
+    })
+  ].join(' ')
+}

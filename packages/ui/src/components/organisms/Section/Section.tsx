@@ -8,18 +8,33 @@ import { SectionProps } from './Section.types'
 // 16px between the bands, with no divider and no padding of their own.
 const section = tv({
   slots: {
+    // why: Figma Section Breakpoint=Mobile (14140:3536) has no frame: no
+    // padding, border, radius or fill; bands and gaps stay (criterion 24).
     root: [
       'flex min-w-0 flex-col gap-4 p-6',
-      'rounded-2xl border border-default bg-surface'
+      'rounded-2xl border border-default bg-surface',
+      'mobile-only:rounded-none mobile-only:border-0 mobile-only:bg-transparent mobile-only:p-0'
     ],
     head: 'flex flex-col gap-4',
-    top: 'flex flex-wrap items-start justify-between gap-4',
+    // why: Figma Section header Mobile (358x104): Info Container stacks the
+    // titles and the actions 12 apart.
+    top: [
+      'flex flex-wrap items-start justify-between gap-4',
+      'mobile-only:flex-col mobile-only:gap-3'
+    ],
     titles: 'flex flex-col gap-1',
     title: 'm-0 text-size-100 font-medium text-primary',
     description: 'm-0 text-size-50 leading-5 font-normal text-secondary',
     actions: 'flex flex-wrap items-center gap-2',
     tools: 'flex flex-wrap items-center gap-3',
-    search: 'shrink grow basis-80 min-w-70 max-w-90',
+    // why: the Figma Tablet and Mobile bodies let the search fill the bar
+    // (criterion 25, R209); only the Desktop keeps the 280-360 search.
+    search: [
+      'shrink grow basis-80 min-w-70 max-w-90',
+      'mobile-only:flex-1 mobile-only:min-w-0 mobile-only:max-w-none',
+      'tablet-up:flex-1 tablet-up:max-w-none',
+      'desktop-up:basis-80 desktop-up:max-w-90'
+    ],
     filters: 'ml-auto flex flex-wrap items-center gap-2',
     bar: 'flex flex-col gap-3',
     chips: 'flex flex-wrap items-center gap-2',
@@ -31,9 +46,12 @@ const section = tv({
     // invariant: Figma Section "Chips → 12": under the chips band the root's
     // 16 between bands loses 4, so body (or state) sits 12 below; the footer
     // keeps its 16 from the body.
-    chips: { true: { head: '-mb-1' }, false: {} }
+    chips: { true: { head: '-mb-1' }, false: {} },
+    // why: Figma #72 "section de lista vazia usa altura Fill": an empty,
+    // loading or error section stretches to the end of the page body.
+    stretch: { true: { root: 'flex-1' }, false: {} }
   },
-  defaultVariants: { chips: false }
+  defaultVariants: { chips: false, stretch: false }
 })
 
 const present = (node: unknown) => node != null && node !== false
@@ -60,7 +78,10 @@ export const Section = ({
   const titleId = useId()
   const Heading = `h${headingLevel}` as const
   const topless = titleHidden && !present(description) && !present(actions)
-  const slots = section({ chips: present(chips) })
+  const slots = section({
+    chips: present(chips),
+    stretch: state !== 'default'
+  })
   const heading = (
     <Heading className={titleHidden ? 'sr-only' : slots.title()} id={titleId}>
       {title}

@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import path from 'node:path'
 import { render, screen, within } from '@testing-library/react'
 import PeopleRoute from './page'
 
@@ -136,5 +138,29 @@ describe('people page — C7: the route reads `tab`', () => {
       'page'
     )
     expect(screen.queryByText('Lista de membros')).not.toBeInTheDocument()
+  })
+})
+
+describe('people page — T027: PageBody comes from the organism path', () => {
+  it.each(['page.tsx', 'PeoplePage.tsx'])(
+    'T027 %s imports PageBody from @church/ui/organisms/PageBody',
+    file => {
+      const source = fs.readFileSync(path.join(__dirname, file), 'utf8')
+
+      expect(source).toContain(
+        "import { PageBody } from '@church/ui/organisms/PageBody'"
+      )
+      expect(source).not.toContain('@church/ui/templates/Page')
+    }
+  )
+
+  it('T027 the route keeps "Gestão de pessoas" with its tabs and the list', async () => {
+    await renderRoute(withoutTab())
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Gestão de pessoas' })
+    ).toBeInTheDocument()
+    expect(tabsOf().getAllByRole('link')).toHaveLength(4)
+    expect(screen.getByText('Lista de membros')).toBeInTheDocument()
   })
 })

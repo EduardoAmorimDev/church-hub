@@ -179,6 +179,35 @@ describe('PeoplePage — C37: loading, empty, paginator', () => {
     expect(title.parentElement?.parentElement).not.toHaveClass('border-dashed')
   })
 
+  it('R202 with no members the Section takes the empty state and stretches', async () => {
+    mockApiFetch.mockResolvedValue({ data: [], total: 0, page: 1 })
+    render(<PeoplePage />)
+    const title = await screen.findByRole('heading', {
+      name: 'Nenhum membro encontrado'
+    })
+    const region = screen.getByRole('region', { name: 'Membros' })
+    const state = region.querySelector('[data-state="empty"]')
+
+    expect(state).toContainElement(title)
+    expect(region).toHaveClass('flex-1')
+    expect(screen.queryByRole('table', { name: 'Lista de membros' })).toBeNull()
+  })
+
+  it('R202 a page past the end keeps the table, its empty row and the paginator', async () => {
+    mockApiFetch.mockResolvedValue({ data: [], total: 12, page: 1 })
+    render(<PeoplePage />)
+    const table = await screen.findByRole('table', { name: 'Lista de membros' })
+
+    await waitFor(() => expect(table).not.toHaveAttribute('aria-busy', 'true'))
+    expect(
+      within(table).getByText('Nenhum membro encontrado')
+    ).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Membros' })).not.toHaveClass(
+      'flex-1'
+    )
+    expect(screen.getByRole('navigation')).toBeInTheDocument()
+  })
+
   it('L3B the first load skeletons the member column as circle and bar', () => {
     mockApiFetch.mockImplementation(() => new Promise(() => undefined))
     render(<PeoplePage />)

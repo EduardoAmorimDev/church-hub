@@ -41,6 +41,12 @@ const sideMenu = tv({
       },
       false: {
         root: 'w-sidebar'
+      },
+      auto: {
+        root: 'w-sidebar-collapsed desktop-up:w-sidebar',
+        head: 'p-4 desktop-up:py-0',
+        middle: 'px-4',
+        footer: 'px-4 py-3 desktop-up:pt-0 desktop-up:pb-4'
       }
     }
   }
@@ -61,35 +67,55 @@ export const SideMenu = ({
 }: SideMenuProps) => {
   const [innerCollapsed, setInnerCollapsed] = useState(defaultCollapsed)
   const collapsed = collapsedProp ?? innerCollapsed
+  const auto = collapsed === 'auto'
   const slots = sideMenu({ collapsed })
 
-  const toggle = () => {
-    const next = !collapsed
+  const setCollapsed = (next: boolean) => {
     if (collapsedProp === undefined) setInnerCollapsed(next)
     onCollapsedChange?.(next)
   }
 
+  const toggleButton = (toCollapse: boolean, className?: string) => (
+    <button
+      aria-expanded={toCollapse}
+      aria-label={toCollapse ? 'Recolher menu' : 'Expandir menu'}
+      className={slots.collapse({ className })}
+      onClick={() => setCollapsed(toCollapse)}
+      type="button"
+    >
+      <Icon
+        className="text-icon-18! text-current"
+        name={toCollapse ? 'chevron_left' : 'chevron_right'}
+      />
+    </button>
+  )
+
   return (
-    <aside className={slots.root({ className })} data-collapsed={collapsed}>
+    <aside
+      className={slots.root({ className })}
+      data-collapsed={collapsed === true}
+      data-rail={auto ? 'auto' : undefined}
+    >
       <div className={slots.head()}>
         {logo ??
-          (collapsed ? (
+          (auto ? (
+            <>
+              <Logo className="desktop-up:hidden h-8" variant="symbol" />
+              <Logo className="desktop-up:block hidden h-8" variant="full" />
+            </>
+          ) : collapsed ? (
             <Logo className="h-8" variant="symbol" />
           ) : (
             <Logo className="h-8" variant="full" />
           ))}
-        <button
-          aria-expanded={!collapsed}
-          aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
-          className={slots.collapse()}
-          onClick={toggle}
-          type="button"
-        >
-          <Icon
-            className="text-icon-18! text-current"
-            name={collapsed ? 'chevron_right' : 'chevron_left'}
-          />
-        </button>
+        {auto ? (
+          <>
+            {toggleButton(false, 'desktop-up:hidden')}
+            {toggleButton(true, 'hidden desktop-up:inline-flex')}
+          </>
+        ) : (
+          toggleButton(!collapsed)
+        )}
       </div>
 
       <div className={slots.middle()}>

@@ -19,7 +19,7 @@ export const PRIMARY_COLOR: Record<DialogColor, 'neutral' | 'destructive'> = {
   info: 'neutral'
 }
 
-// invariant: Lamb's App density (≤ 959px) is the base; `panel:` (960px) and
+// invariant: Lamb's App density (≤ 767px) is the base; `panel:` (768px) and
 // an ancestor `[data-viewport]` switch to Painel (Stack `auto` pattern).
 // Literal so Tailwind sees every class.
 export const DIALOG_HEADER_DENSITY =

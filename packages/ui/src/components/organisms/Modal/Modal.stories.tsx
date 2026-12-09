@@ -108,3 +108,13 @@ export const WithTabsAndDividers: StoryObj<ModalProps> = {
 export const ThreeActions: StoryObj<ModalProps> = {
   args: { tertiaryAction: { label: 'Limpar' } }
 }
+
+export const Mobile: StoryObj<ModalProps> = {
+  decorators: [
+    Story => (
+      <div data-viewport="mobile">
+        <Story />
+      </div>
+    )
+  ]
+}

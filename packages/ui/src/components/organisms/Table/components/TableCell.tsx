@@ -3,7 +3,13 @@
 import { Cell } from '@church/ui/atoms/Cell'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { useTableContext } from '../Table.context'
-import { columnAlign, densityCell, edgeCell, rowSurface } from '../Table.styles'
+import {
+  columnAlign,
+  densityCell,
+  edgeOf,
+  priorityCell,
+  rowSurface
+} from '../Table.styles'
 import { useDraggingColumnId } from '../hooks/useColumnDragDrop'
 import { ColumnDefinition, TableRowData } from '../Table.types'
 
@@ -43,10 +49,7 @@ export const TableCell = ({
   )
   const cellClassName = twMerge(
     densityCell({ density }),
-    edgeCell({
-      first: !selectable && index === 0,
-      last: index === columns.length - 1
-    }),
+    edgeOf(columns, index, selectable),
     align
   )
 
@@ -73,7 +76,13 @@ export const TableCell = ({
   }
 
   return (
-    <td className={surface} data-dragging={dragging || undefined}>
+    <td
+      className={twMerge(
+        surface,
+        priorityCell({ layout, secondary: column.priority === 2 })
+      )}
+      data-dragging={dragging || undefined}
+    >
       {cell}
     </td>
   )

@@ -36,7 +36,7 @@ export default {
     docs: {
       description: {
         component:
-          'The Lamb DS `Section` (`org_painel_section`, `14442:2683`): a bordered backoffice card with a header (title, description, actions), a bar (search and `Filter` atoms), a free body and an optional footer, 16px apart with no divider. `simple` drops the bar; `state` swaps body and footer for an empty, loading or error state. Do not use it as a page template.'
+          'The Lamb DS `Section` (`org_painel_section`, `14442:2683`): a bordered backoffice card with a header (title, description, actions), a bar (search and `Filter` atoms), a free body and an optional footer, 16px apart with no divider. `simple` drops the bar; `state` swaps body and footer for an empty, loading or error state. Below 768px it drops its frame (no padding, border, radius or fill) and stacks its header; below 1024 the search fills the bar. Do not use it as a page template.'
       }
     },
     layout: 'padded'
@@ -166,4 +166,30 @@ export const WithChips: StoryObj<SectionProps> = {
       />
     ]
   }
+}
+
+// why: Figma Tablet body (14444:3016) shows only the compact "Filtros"
+// trigger (`atom_core_filter` Type=Icon); the Section does not change, the
+// screen passes it from 768 to 1023 (user decision, 2026-12-09).
+export const Tablet: StoryObj<SectionProps> = {
+  args: {
+    filters: [<Filter count={2} key="filtros" variant="icon" />]
+  },
+  decorators: [
+    Story => (
+      <div data-viewport="tablet">
+        <Story />
+      </div>
+    )
+  ]
+}
+
+export const Mobile: StoryObj<SectionProps> = {
+  decorators: [
+    Story => (
+      <div data-viewport="mobile">
+        <Story />
+      </div>
+    )
+  ]
 }

@@ -13,7 +13,7 @@ export default {
     docs: {
       description: {
         component:
-          'Figma `atom_core_fab`: the one main action of a scrolling screen on mobile. Fixed 16px from the right and 24px from the bottom; hidden from the 960px Painel up. Extended is the Painel mobile default, Icon only the App default.'
+          'Figma `atom_core_fab`: the one main action of a scrolling screen on mobile. Fixed 16px from the right and 24px from the bottom; hidden from the 768px Painel up. Extended is the Painel mobile default, Icon only the App default.'
       }
     },
     viewport: { defaultViewport: 'mobile1' }

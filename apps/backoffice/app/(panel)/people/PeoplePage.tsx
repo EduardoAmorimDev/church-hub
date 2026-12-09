@@ -12,7 +12,7 @@ import { toast } from '@church/ui/molecules/Toast'
 import { Section } from '@church/ui/organisms/Section'
 import { Table } from '@church/ui/organisms/Table'
 import type { ColumnDefinition, TableRowData } from '@church/ui/organisms/Table'
-import { PageBody } from '@church/ui/templates/Page'
+import { PageBody } from '@church/ui/organisms/PageBody'
 import { formatPhone } from '~/lib/format'
 import { useStoredColumnOrder } from '~/lib/useStoredColumnOrder'
 import { membersService } from '~/services/members'
@@ -166,6 +166,9 @@ export function PeoplePage() {
     reload()
   }
 
+  // why: Figma #72 "section de lista vazia usa altura Fill"; a page past the
+  // end (total > 0, no rows) keeps the table and its paginator (R202).
+  const noMembers = !loadingTable && members?.total === 0
   const rows = makeRows(members?.data ?? [], {
     onEdit: member => setFormTarget({ kind: 'edit', id: member.id }),
     onDeactivate: member => void deactivate(member),
@@ -217,12 +220,14 @@ export function PeoplePage() {
             totalItems={members?.total ?? 0}
           />
         }
+        empty={{ title: 'Nenhum membro encontrado' }}
         footerType="paginator"
         search={
           // hazard: disabled until GET /admin/membros filters by name (task
           // Out of scope, backend request).
           <SearchField disabled placeholder="Buscar membro" />
         }
+        state={noMembers ? 'empty' : 'default'}
         title="Membros"
         titleHidden
       >

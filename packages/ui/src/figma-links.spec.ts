@@ -40,6 +40,7 @@ import toastMeta from './components/molecules/Toast/Toast.stories'
 import drawerMeta from './components/organisms/Drawer/Drawer.stories'
 import menuDrawerMeta from './components/organisms/MenuDrawer/MenuDrawer.stories'
 import pageHeaderMeta from './components/organisms/PageHeader/PageHeader.stories'
+import pageBodyMeta from './components/organisms/PageBody/PageBody.stories'
 import sectionMeta from './components/organisms/Section/Section.stories'
 import sideMenuMeta from './components/organisms/SideMenu/SideMenu.stories'
 import tableMeta from './components/organisms/Table/Table.stories'
@@ -218,7 +219,8 @@ const NODES: ReadonlyArray<[string, StoryMeta, ReadonlyArray<string>]> = [
   ['Chip', chipMeta, ['47:352']],
   ['AvatarContent', avatarContentMeta, ['13803:10719']],
   ['PageHeader', pageHeaderMeta, ['13505:4430']],
-  ['Page', pageMeta, ['13685:3211']]
+  ['Page', pageMeta, ['13685:3211']],
+  ['PageBody', pageBodyMeta, ['13630:21130']]
 ]
 
 // invariant: the atoms of `.tasks/lamb-atoms.md`; each one is public API.
@@ -514,9 +516,9 @@ describe('lamb page shell (lote 5)', () => {
     expect(story.default.title).toBe(entry)
   })
 
-  it('lamb batch 5 exports (C35): PageBody from the Page path, shown in its story', async () => {
+  it('lamb batch 5 exports (C35): PageBody from the organism path, shown in the Page story', async () => {
     const exported: Record<string, unknown> =
-      await import('@church/ui/templates/Page')
+      await import('@church/ui/organisms/PageBody')
     const story = fs.readFileSync(
       path.join(__dirname, 'components/templates/Page/Page.stories.tsx'),
       'utf8'
@@ -2071,7 +2073,7 @@ describe('figma audit organisms (lote 5)', () => {
 
   const linksDoc = readDoc('../../../docs/figma/links.md')
   const organismRows = linksDoc
-    .slice(linksDoc.indexOf('## Organisms'), linksDoc.indexOf('## Prototypes'))
+    .slice(linksDoc.indexOf('## Organisms'), linksDoc.indexOf('## Templates'))
     .split('\n')
     .filter(line => /^\| \d+ /.test(line))
   // invariant: the order of the task's Sources list, #59 to #71.
@@ -2270,4 +2272,351 @@ describe('figma audit organisms (lote 5)', () => {
       expect(row).toBeDefined()
     }
   )
+})
+
+describe('figma audit templates (lote 5)', () => {
+  const STAGE_5_STORIES = [
+    'templates/Page',
+    'organisms/PageBody',
+    'organisms/PageHeader',
+    'organisms/Drawer',
+    'organisms/Section',
+    'organisms/Modal',
+    'organisms/Table'
+  ] as const
+  const storySource = (entry: string) => {
+    const name = entry.split('/')[1] ?? ''
+    return fs.readFileSync(
+      path.join(__dirname, 'components', entry, `${name}.stories.tsx`),
+      'utf8'
+    )
+  }
+  const storyBlock = (entry: string, exportName: string) => {
+    const source = storySource(entry)
+    const start = source.indexOf(`export const ${exportName}:`)
+    const next = source.indexOf('\nexport const ', start + 1)
+    return start < 0 ? '' : source.slice(start, next < 0 ? undefined : next)
+  }
+  const exportsOf = async (entry: string) => {
+    const name = entry.split('/')[1] ?? ''
+    const stories: Record<string, unknown> = await import(
+      `./components/${entry}/${name}.stories`
+    )
+    return stories
+  }
+  const devUrl = (id: string) =>
+    `${FIGMA_FILE}?node-id=${id.replace(':', '-')}&m=dev`
+
+  it.each([
+    ['templates/Page', 'Desktop', 'desktop'],
+    ['templates/Page', 'Tablet', 'tablet'],
+    ['templates/Page', 'Mobile', 'mobile'],
+    ['organisms/Drawer', 'MobileDetail', 'mobile'],
+    ['organisms/Section', 'Mobile', 'mobile'],
+    ['organisms/Modal', 'Mobile', 'mobile']
+  ])(
+    'T030 %s %s forces the %s frame by data-viewport',
+    async (entry, exportName, viewport) => {
+      const stories = await exportsOf(entry)
+
+      expect(stories[exportName]).toBeDefined()
+      expect(storyBlock(entry, exportName)).toContain(
+        `<div data-viewport="${viewport}">`
+      )
+    }
+  )
+
+  it('T030 the Page Mobile story renders the add FAB "Adicionar", which gives the 96 end', () => {
+    const source = storySource('templates/Page')
+
+    expect(storyBlock('templates/Page', 'Mobile')).toMatch(
+      /<Example \{\.\.\.args\} fab \/>/
+    )
+    expect(source).toMatch(
+      /<FloatingButton\s+icon=\{<Icon name="add" \/>\}\s+label="Adicionar"/
+    )
+  })
+
+  it('T030 ListPage is the "Página de lista" use case: stat cards and a section', async () => {
+    const stories = await exportsOf('templates/Page')
+    const source = storySource('templates/Page')
+
+    expect(stories.ListPage).toBeDefined()
+    expect(storyBlock('templates/Page', 'ListPage')).toContain('`14301:10865`')
+    expect(storyBlock('templates/Page', 'ListPage')).toMatch(
+      /<Example \{\.\.\.args\} list \/>/
+    )
+    expect(source).toMatch(/<Section title="Membros">/)
+    expect(source).toMatch(/<StatCard /)
+  })
+
+  it('T030 the PageGrid story puts two sections in a PageGrid', async () => {
+    const stories = await exportsOf('organisms/PageBody')
+    const block = storyBlock('organisms/PageBody', 'PageGridStory')
+
+    expect(stories.PageGridStory).toBeDefined()
+    expect(block).toContain("name: 'PageGrid'")
+    expect(block).toContain('<PageGrid>')
+    expect(block.match(/<Section /g)).toHaveLength(2)
+  })
+
+  it('T030 Table Priorities shows a priority 2 column in the three frames', async () => {
+    const stories = await exportsOf('organisms/Table')
+    const source = storySource('organisms/Table')
+    const block = storyBlock('organisms/Table', 'Priorities')
+
+    expect(stories.Priorities).toBeDefined()
+    expect(source).toContain('priority: 2')
+    expect(block).toContain("['desktop', 'tablet', 'mobile']")
+    expect(block).toContain('data-viewport={viewport}')
+    expect(block).toContain('columns={prioritized}')
+  })
+
+  it.each(STAGE_5_STORIES)(
+    'T030 the %s stories carry only synthetic people and contacts',
+    entry => {
+      const source = storySource(entry)
+      const phones = source.match(/\(\d{2}\) \d{4,5}-\d{4}/g) ?? []
+      const emails = source.match(/[\w.]+@[\w.]+\.\w+/g) ?? []
+      const documents = source.match(/\d{3}\.\d{3}\.\d{3}-\d{2}/g) ?? []
+
+      ;['Lucas', 'Vieira', 'Ana Beatriz', 'Carlos Menezes'].forEach(name =>
+        expect(source).not.toContain(name)
+      )
+      expect(phones.filter(value => value !== '(00) 00000-0000')).toEqual([])
+      expect(emails.filter(value => !value.endsWith('@exemplo.com'))).toEqual(
+        []
+      )
+      expect(documents.filter(value => value !== '000.000.000-00')).toEqual([])
+    }
+  )
+
+  it.each([
+    ['Page', pageMeta, '13685:3211'],
+    ['PageHeader', pageHeaderMeta, '13505:4430'],
+    ['PageBody', pageBodyMeta, '13630:21130']
+  ])('T031 the %s story links %s', (_name, meta, id) => {
+    expect(designUrls(meta)).toEqual([devUrl(id)])
+  })
+
+  it('T031 the Drawer MobileDetail story links the use case 14447:12889', async () => {
+    const stories = await exportsOf('organisms/Drawer')
+    const story = stories.MobileDetail
+    const parameters: unknown =
+      typeof story === 'object' && story !== null
+        ? Reflect.get(story, 'parameters')
+        : undefined
+    const meta: StoryMeta =
+      typeof parameters === 'object' && parameters !== null
+        ? { parameters: { design: Reflect.get(parameters, 'design') } }
+        : {}
+
+    expect(designUrls(meta)).toEqual([devUrl('14447:12889')])
+  })
+
+  it.each(['Page', 'PageHeader', 'PageBody'])(
+    'T031 %s is in NODES, so A84 and A85 check it',
+    name => {
+      expect(NODES.find(([nodeName]) => nodeName === name)).toBeDefined()
+    }
+  )
+
+  const linksDoc = readDoc('../../../docs/figma/links.md')
+  const sectionOf = (from: string, to: string) =>
+    linksDoc
+      .slice(linksDoc.indexOf(from), linksDoc.indexOf(to))
+      .split('\n')
+      .filter(line => line.startsWith('| '))
+
+  it('T032 the Templates section lists #72 Painel · Page with its set and code paths', () => {
+    const rows = sectionOf('## Templates', '## Prototypes')
+    const page = rows.find(line => line.startsWith('| 72 '))
+
+    expect(linksDoc.indexOf('## Organisms')).toBeLessThan(
+      linksDoc.indexOf('## Templates')
+    )
+    expect(page).toContain('Painel · Page')
+    expect(page).toContain('node-id=13505-266&')
+    expect(page).toContain('`13685:3211`')
+    expect(page).toContain('`templates/Page`')
+    expect(page).toContain('`organisms/PageHeader` (`13505:4430`)')
+    expect(page).toContain('`organisms/PageBody` (`13630:21130`)')
+  })
+
+  it.each([
+    ['## Templates', '## Prototypes', 'App · Screen templates', '14115-205'],
+    ['## Organisms', '## Templates', 'Core · Charts', '14293-214']
+  ])(
+    'T032 %s lists %s as "sem código" for a future stage 6',
+    (from, to, page, node) => {
+      const row = sectionOf(from, to).find(line => line.includes(page))
+
+      expect(row).toContain(`node-id=${node}&`)
+      expect(row).toContain('sem código')
+      expect(row).toContain('etapa 6')
+      expect(row).toContain('`apps/app`')
+    }
+  )
+
+  it('T032 the PageHeader row no longer says "_no dedicated DS page_"', () => {
+    expect(linksDoc).not.toContain('_no dedicated DS page_')
+    expect(
+      sectionOf('## Components', '## Molecules').find(line =>
+        line.startsWith('| PageHeader ')
+      )
+    ).toBeUndefined()
+  })
+
+  const mapping = readFigmaDoc()
+  const mappingRow = (name: string) =>
+    mapping.split('\n').find(line => line.startsWith(`| ${name} (`)) ?? ''
+
+  it.each([
+    [
+      'Page',
+      [
+        'barra superior abaixo de 768, trilho no Tablet, SideMenu aberto a partir de 1024, FAB no Mobile'
+      ]
+    ],
+    [
+      'PageHeader',
+      ['`_org_painel_page_header`', '`13505:4430`', '`#72`', '`h1` 30/36']
+    ],
+    [
+      'PageBody',
+      ['`13630:21130`', '`PageGrid`', '`@church/ui/organisms/PageBody`']
+    ],
+    ['Table', ['`priority: 2`', 'never scrolls sideways']],
+    ['Drawer', ['620px on Tablet', 'whole page']],
+    ['Section', ['Breakpoint Mobile drops the frame', 'search fill']]
+  ] as const)('T033 the %s row describes stage 5', (name, fragments) => {
+    const row = mappingRow(name)
+
+    fragments.forEach(fragment => expect(row).toContain(fragment))
+  })
+
+  it.each(['Drawer', 'Section', 'Table'])(
+    'T033 the %s row no longer waits for stage 5',
+    name => {
+      expect(mappingRow(name)).not.toMatch(/stage 5/)
+    }
+  )
+
+  it('T033 the layout paragraph no longer waits for the Page template', () => {
+    expect(mapping).not.toContain('until the Page template')
+    expect(mapping).toContain(
+      'Mobile below 768px or under `data-viewport="mobile"`'
+    )
+  })
+
+  const notes = readDoc('../../../.tasks/lamb-notas-para-o-designer.md')
+  const templateNotes = notes
+    .slice(notes.indexOf('auditoria dos templates'))
+    .split('\n')
+    .filter(line => /^\| \d+ /.test(line))
+
+  it('T034 the stage-5 designer notes start at item 90, in order', () => {
+    const numbers = templateNotes.map(line =>
+      Number(/^\| (\d+) /.exec(line)?.[1])
+    )
+
+    expect(numbers[0]).toBe(90)
+    numbers.forEach((value, index) => expect(value).toBe(90 + index))
+  })
+
+  it.each([
+    [
+      'Doc S02 variables',
+      [
+        '`layout/padding/page-top`',
+        '`page-x`',
+        '`page-bottom`',
+        '`layout/gap/header`',
+        '`_deprecated/layout/padding/page-bottom`',
+        '24/16/96'
+      ]
+    ],
+    [
+      'set description',
+      ['set `13685:3211`', '40/40/48', '32/24/40', '24/16/32']
+    ],
+    ['title', ['28/36', '30/36', 'Mobile']],
+    ['Mobile=True/False', ['`Mobile=True/False`', '`◆ Breakpoint`', '15/11']],
+    ['96 and 12', ['96', 'gap 12', 'J1']],
+    ['Tablet to Desktop', ['Tablet → Desktop', '1024', '08/12/2026']],
+    ['Chips tabs', ['`◇ Chips tabs`', 'Mobile']],
+    ['stat card 160', ['160', '`14101:299`', '`StatCard`', '08/12/2026']],
+    ['stage 6', ['`14115:205`', '`14293:214`', 'etapa 6']],
+    ['panel 768', ['`panel`', '768', 'todos os componentes']],
+    ['Desktop 1024', ['Desktop', 'A partir de 1024']],
+    ['rail CSS only', ['Trilho do SideMenu', 'Só por CSS']],
+    ['FAB :has', ['`:has`', 'abas', 'chips']],
+    ['Mobile end 24', ['Fim do Mobile sem FAB', '24']],
+    ['Table priority', ['`priority: 2`', 'não rola na horizontal']],
+    ['rail sub-items', ['sub-itens no trilho', '`aria-expanded`']],
+    ['Modal Mobile', ['Modal `14219:381`, Mobile', 'Small']],
+    ['Drawer Mobile order', ['Drawer `14118:1237`, Mobile', '‹ ›', 'posição']]
+  ] as const)(
+    'T034 the designer notes record the stage-5 note: %s',
+    (_note, fragments) => {
+      const row = templateNotes.find(line =>
+        fragments.every(fragment => line.includes(fragment))
+      )
+
+      expect(row).toBeDefined()
+    }
+  )
+
+  it('R204 the Section Tablet story forces tablet with the compact Filtros trigger', async () => {
+    const stories = await exportsOf('organisms/Section')
+    const block = storyBlock('organisms/Section', 'Tablet')
+
+    expect(stories.Tablet).toBeDefined()
+    expect(block).toContain('<div data-viewport="tablet">')
+    expect(block).toMatch(
+      /<Filter count=\{2\} key="filtros" variant="icon" \/>/
+    )
+    expect(block).not.toMatch(/<Filter [^>]*label=/)
+  })
+
+  it.each([
+    [
+      '109 Drawer Mobile header',
+      '| 109 ',
+      ['`14446:4553`', 'empilhada sob o título', '‹ › depois', '← ‹ › ⋮']
+    ],
+    [
+      '111 Modal Mobile footer',
+      '| 111 ',
+      ['primário Medium em largura total no topo', 'terciário', 'Small']
+    ],
+    [
+      '115 Section Tablet filters',
+      '| 115 ',
+      ['Section `14442:2683`, Tablet', 'Type=Icon', 'não muda', '09/12/2026']
+    ],
+    ['116 empty list', '| 116 ', ['lista vazia', 'total 0', 'paginador']]
+  ] as const)(
+    'R208 the designer notes record the re-audit: %s',
+    (_note, start, fragments) => {
+      const row = templateNotes.find(line => line.startsWith(start))
+
+      fragments.forEach(fragment => expect(row).toContain(fragment))
+    }
+  )
+
+  it('R209 note 112 says the Mobile search fills the bar; note 118 defers the people filter', () => {
+    const search = templateNotes.find(line => line.startsWith('| 112 ')) ?? ''
+    const people = templateNotes.find(line => line.startsWith('| 118 ')) ?? ''
+
+    expect(search).toContain('mede a busca cheia')
+    expect(search).not.toContain('não mede a busca')
+    expect(people).toContain('task futura dos filtros')
+  })
+
+  it('R208 note 109 no longer says the Mobile Drawer hides the position', () => {
+    const row = templateNotes.find(line => line.startsWith('| 109 ')) ?? ''
+
+    expect(row).not.toContain('não mostra a posição')
+  })
 })

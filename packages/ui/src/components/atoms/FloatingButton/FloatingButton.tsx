@@ -4,13 +4,13 @@ import { TYPOGRAPHY_VARIANTS } from '../Typography/data'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { tv } from '@church/ui/lib/tailwind-variants'
 
-// invariant: Figma FAB (14238:2541): the screen's main action on mobile, 16px
-// from the right edge and 24px from the bottom, round, in the platform action
-// colour with `elevation/high/bottom`; hidden from the 960px Painel up, where
-// the CTA lives in the page header.
+// invariant: Figma FAB (14238:2541, 14444:3475): the screen's main action on
+// Mobile, 16px from the right edge and 24px from the bottom, round, in the
+// platform action colour with `elevation/high/bottom`; hidden from Tablet
+// (768) up, where the CTA lives in the page header.
 const floatingButton = tv({
   base: [
-    'fixed right-4 bottom-6 inline-flex h-14 items-center justify-center gap-2 rounded-full panel:hidden',
+    'fixed right-4 bottom-6 inline-flex h-14 items-center justify-center gap-2 rounded-full tablet-up:hidden',
     'bg-action-primary text-on-primary shadow-elevation-high-bottom',
     'transition-[background-color] duration-150 ease-out',
     'not-disabled:hover:bg-action-primary-hover not-disabled:active:bg-action-primary-pressed',
@@ -19,7 +19,7 @@ const floatingButton = tv({
   variants: {
     extended: {
       true: 'pt-3.5 pr-5 pb-3.5 pl-4',
-      false: 'w-14 p-3.5'
+      false: 'size-14 p-3.5'
     }
   },
   defaultVariants: { extended: false }
@@ -44,6 +44,7 @@ export const FloatingButton = forwardRef<
       {...props}
       aria-label={extended ? undefined : label}
       className={floatingButton({ className, extended })}
+      data-slot="fab"
       ref={ref}
       type={type}
     >

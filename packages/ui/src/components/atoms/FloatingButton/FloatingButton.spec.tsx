@@ -10,7 +10,7 @@ describe('FloatingButton', () => {
     const button = screen.getByRole('button', { name: 'Adicionar' })
 
     expect(button).toHaveClass(
-      'h-14',
+      'size-14',
       'rounded-full',
       'bg-action-primary',
       'text-on-primary',
@@ -28,7 +28,7 @@ describe('FloatingButton', () => {
     render(<FloatingButton icon={<Icon name="add" />} label="Adicionar" />)
     const button = screen.getByRole('button', { name: 'Adicionar' })
 
-    expect(button).toHaveClass('w-14', 'p-3.5')
+    expect(button).toHaveClass('size-14', 'p-3.5')
     expect(button).toHaveAttribute('aria-label', 'Adicionar')
     expect(screen.queryByText('Adicionar')).not.toBeInTheDocument()
   })
@@ -51,7 +51,43 @@ describe('FloatingButton', () => {
     render(<FloatingButton icon={<Icon name="add" />} label="Adicionar" />)
     const button = screen.getByRole('button')
 
-    expect(button).toHaveClass('fixed', 'right-4', 'bottom-6', 'panel:hidden')
+    expect(button).toHaveClass(
+      'fixed',
+      'right-4',
+      'bottom-6',
+      'tablet-up:hidden'
+    )
     expect(button.className).not.toMatch(/(^|\s)z-/)
+  })
+
+  it('T017 stays on Mobile only: fixed 16/24, 56px round, hidden from Tablet up', () => {
+    render(<FloatingButton icon={<Icon name="add" />} label="Adicionar" />)
+    const button = screen.getByRole('button', { name: 'Adicionar' })
+
+    expect(button).toHaveClass(
+      'fixed',
+      'right-4',
+      'bottom-6',
+      'size-14',
+      'rounded-full',
+      'bg-action-primary',
+      'shadow-elevation-high-bottom',
+      'tablet-up:hidden'
+    )
+    expect(button).not.toHaveClass('panel:hidden')
+  })
+
+  it('T017 the extended FAB keeps the 56px height', () => {
+    render(
+      <FloatingButton extended icon={<Icon name="add" />} label="Adicionar" />
+    )
+
+    expect(screen.getByRole('button')).toHaveClass('h-14', 'tablet-up:hidden')
+  })
+
+  it('T018 marks itself data-slot="fab" for the Page to detect', () => {
+    render(<FloatingButton icon={<Icon name="add" />} label="Adicionar" />)
+
+    expect(screen.getByRole('button')).toHaveAttribute('data-slot', 'fab')
   })
 })

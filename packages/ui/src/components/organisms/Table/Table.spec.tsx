@@ -879,7 +879,8 @@ describe('Table', () => {
         'border',
         'border-default',
         'bg-surface',
-        'overflow-x-auto'
+        'overflow-hidden',
+        'tablet-up:overflow-x-auto'
       )
     })
 
@@ -1181,5 +1182,102 @@ describe('Table reaudit (lote 6)', () => {
     expect(surface).not.toBeNull()
     expect(surface).toHaveClass('text-secondary')
     expect(label).toHaveClass('in-data-[disabled=true]:text-secondary')
+  })
+})
+
+describe('Table by breakpoint (figma-audit-templates)', () => {
+  const prioritized: ColumnDefinition[] = [
+    { header: 'Nome', id: 'name' },
+    { header: 'Ministério', id: 'ministry', priority: 2 },
+    { header: 'Situação', id: 'status', priority: 1 }
+  ]
+  const tableOf = () => screen.getByRole('table')
+  const rootOf = () => {
+    const root = tableOf().parentElement
+    if (!root) throw new Error('no root')
+    return root
+  }
+  const cellsOf = (columnIndex: number) =>
+    Array.from(tableOf().querySelectorAll('tr')).map(
+      row => row.children[columnIndex]
+    )
+
+  it('T028 a priority 2 column hides its header and cells below 1024', () => {
+    render(<Table caption="Pessoas" columns={prioritized} rows={rows} />)
+    const ministry = cellsOf(1)
+
+    expect(ministry).toHaveLength(rows.length + 1)
+    ministry.forEach(cell =>
+      expect(cell).toHaveClass('hidden', 'desktop-up:table-cell')
+    )
+    expect(ministry[0]?.tagName).toBe('TH')
+    ;[...cellsOf(0), ...cellsOf(2)].forEach(cell =>
+      expect(cell).not.toHaveClass('hidden')
+    )
+  })
+
+  it('T028 priority defaults to 1: no column hides without it', () => {
+    render(<Table caption="Pessoas" columns={columns} rows={rows} />)
+
+    tableOf()
+      .querySelectorAll('th, td')
+      .forEach(cell => expect(cell).not.toHaveClass('hidden'))
+  })
+
+  it('T028 the column layout hides the whole priority 2 column below 1024', () => {
+    render(
+      <Table
+        caption="Pessoas"
+        columns={prioritized}
+        layout="column"
+        rows={rows}
+      />
+    )
+    const column = screen.getByText('Ministério').closest('.flex-col')
+
+    expect(column).toHaveClass('hidden', 'desktop-up:flex')
+    expect(screen.getByText('Nome').closest('.flex-col')).not.toHaveClass(
+      'hidden'
+    )
+  })
+
+  it('T028 the skeleton hides the priority 2 cells too', () => {
+    render(
+      <Table
+        caption="Pessoas"
+        columns={prioritized}
+        rows={rows}
+        state="loading"
+      />
+    )
+
+    Array.from(tableOf().querySelectorAll('tbody tr')).forEach(row =>
+      expect(row.children[1]).toHaveClass('hidden', 'desktop-up:table-cell')
+    )
+  })
+
+  it('W4A a trailing priority 2 column moves the 16px outer side to the last column shown below 1024', () => {
+    const trailing: ColumnDefinition[] = [
+      { header: 'Nome', id: 'name' },
+      { header: 'Situação', id: 'status' },
+      { header: 'Ministério', id: 'ministry', priority: 2 }
+    ]
+    render(<Table caption="Pessoas" columns={trailing} rows={rows} />)
+    const status = screen.getByText('Ativa')
+    const statusCell = status.closest('td')?.firstElementChild
+    const ministryCell = screen
+      .getByText('Louvor')
+      .closest('td')?.firstElementChild
+
+    expect(statusCell).toHaveClass('pr-4', 'desktop-up:pr-2')
+    expect(ministryCell).toHaveClass('pr-4')
+    expect(ministryCell).not.toHaveClass('desktop-up:pr-2')
+  })
+
+  it('T029 below 768 the table never scrolls sideways; from 768 it scrolls', () => {
+    render(<Table caption="Pessoas" columns={columns} rows={rows} />)
+
+    expect(rootOf()).toHaveClass('overflow-hidden', 'tablet-up:overflow-x-auto')
+    expect(rootOf()).not.toHaveClass('overflow-x-auto')
   })
 })

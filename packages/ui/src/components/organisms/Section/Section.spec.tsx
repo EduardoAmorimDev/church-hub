@@ -4,7 +4,7 @@ import { Filter } from '@church/ui/atoms/Filter'
 import { FilterChip } from '@church/ui/atoms/FilterChip'
 import { SearchField } from '@church/ui/molecules/SearchField'
 import { isValidElement } from 'react'
-import meta from './Section.stories'
+import meta, { Tablet } from './Section.stories'
 import { Section, SectionProps } from '.'
 
 // why: jsdom loads no Tailwind CSS and has no layout, so these specs assert
@@ -452,5 +452,94 @@ describe('Section', () => {
       expect(band).toHaveClass('flex', 'flex-wrap', 'gap-2')
       expect(band).toContainElement(chipOf())
     })
+  })
+
+  it.each(['empty', 'loading', 'error'] as const)(
+    'T012 state %s stretches the section to the end of the page (flex-1)',
+    state => {
+      renderSection({ state })
+
+      expect(regionOf()).toHaveClass('flex-1')
+    }
+  )
+
+  it('T012 the default state keeps its own height', () => {
+    renderSection()
+
+    expect(regionOf()).not.toHaveClass('flex-1')
+  })
+  it('T024 Mobile: the section drops its frame and keeps the bands and the 16 gap', () => {
+    renderSection()
+
+    expect(regionOf()).toHaveClass(
+      'mobile-only:p-0',
+      'mobile-only:border-0',
+      'mobile-only:rounded-none',
+      'mobile-only:bg-transparent',
+      'gap-4',
+      'p-6',
+      'rounded-2xl',
+      'border',
+      'bg-surface'
+    )
+    expect(regionOf()).not.toHaveClass('mobile-only:gap-0')
+  })
+
+  it('T025 Tablet: the search fills the bar and the filters stay right; Desktop keeps 280-360', () => {
+    renderSection({
+      filters: <Filter label="Status" />,
+      search: <SearchField size="small" />
+    })
+    const search = screen.getByRole('search').parentElement
+
+    expect(search).toHaveClass(
+      'tablet-up:flex-1',
+      'tablet-up:max-w-none',
+      'desktop-up:basis-80',
+      'desktop-up:max-w-90'
+    )
+    expect(search?.nextElementSibling).toHaveClass('ml-auto')
+  })
+
+  it('R207 Mobile: the header stacks titles and actions 12 apart; Painel keeps the row', () => {
+    renderSection({
+      actions: <Button size="small">Novo membro</Button>,
+      description: '1.234 pessoas cadastradas'
+    })
+    const top = headOf().firstElementChild
+
+    expect(top).toHaveClass('mobile-only:flex-col', 'mobile-only:gap-3')
+    expect(top).toHaveClass('flex-wrap', 'items-start', 'justify-between')
+    expect(top).toHaveClass('gap-4')
+    expect(top?.lastElementChild).toContainElement(
+      screen.getByRole('button', { name: 'Novo membro' })
+    )
+  })
+
+  it('R204 the Tablet story forces tablet and passes only the compact Filtros trigger', () => {
+    const filters = Tablet.args?.filters
+    const [trigger] = Array.isArray(filters) ? filters : []
+
+    expect(Array.isArray(filters) && filters).toHaveLength(1)
+    expect(isValidElement(trigger) && trigger.type === Filter).toBe(true)
+    expect(
+      isValidElement<{ variant?: string }>(trigger) && trigger.props.variant
+    ).toBe('icon')
+    expect(Tablet.decorators).toBeDefined()
+  })
+
+  it('R209 Mobile: the search fills the bar; Painel keeps the 280-360 basis', () => {
+    renderSection({
+      filters: <Filter count={2} variant="icon" />,
+      search: <SearchField size="small" />
+    })
+    const search = screen.getByRole('search').parentElement
+
+    expect(search).toHaveClass(
+      'mobile-only:flex-1',
+      'mobile-only:min-w-0',
+      'mobile-only:max-w-none'
+    )
+    expect(search).toHaveClass('basis-80', 'min-w-70', 'max-w-90')
   })
 })

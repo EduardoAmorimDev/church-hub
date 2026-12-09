@@ -3,7 +3,7 @@
 import { Cell } from '@church/ui/atoms/Cell'
 import { Icon } from '@church/ui/atoms/Icon'
 import { useTableContext } from '../Table.context'
-import { columnAlign, edgeCell, table } from '../Table.styles'
+import { columnAlign, edgeOf, priorityCell, table } from '../Table.styles'
 import {
   useColumnSortable,
   useDraggingColumnId
@@ -77,10 +77,7 @@ export const TableHeadContent = ({
       className={columnAlign({
         align: column.align,
         className: [
-          edgeCell({
-            first: !selectable && index === 0,
-            last: index === columns.length - 1
-          }),
+          edgeOf(columns, index, selectable),
           draggingColumnId === column.id ? 'opacity-40' : undefined
         ]
       })}
@@ -115,7 +112,14 @@ export const TableHead = ({ column, dragHandleRef, index }: TableHeadProps) => {
     'aria-sort': column.sortable
       ? ariaSortByDirection[column.sortDirection ?? 'none']
       : undefined,
-    className: columnAlign({ align: column.align }) || undefined
+    className:
+      columnAlign({
+        align: column.align,
+        className:
+          layout === 'row'
+            ? priorityCell({ layout, secondary: column.priority === 2 })
+            : undefined
+      }) || undefined
   }
 
   const content = (

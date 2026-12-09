@@ -56,7 +56,7 @@ export default {
     docs: {
       description: {
         component:
-          'The Lamb DS `SideMenu`: the backoffice side navigation (Painel, from 960px), 240px expanded and 64px collapsed, with the logo, a collapse button, the `Navigation`, footer items and the profile button. The consumer marks the current page with `activated` and navigates through `href` or `onClick`; routes, permissions and the collapsed state persistence stay in the app.'
+          'The Lamb DS `SideMenu`: the backoffice side navigation (Painel, from 768px), 240px expanded and 64px collapsed, with the logo, a collapse button, the `Navigation`, footer items and the profile button. The consumer marks the current page with `activated` and navigates through `href` or `onClick`; routes, permissions and the collapsed state persistence stay in the app.'
       }
     },
     layout: 'fullscreen'

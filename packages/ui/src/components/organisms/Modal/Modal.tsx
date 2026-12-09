@@ -28,6 +28,12 @@ const modal = tv({
       'scrollbar'
     ],
     footer: 'flex shrink-0 gap-2',
+    // why: Figma Full screen footer (14219:381) is the phone's: Medium actions
+    // stacked, primary first; it replaces the Panel row below 768 (R205).
+    mobileFooter: [
+      'hidden shrink-0 flex-col gap-2 pt-3 px-4 pb-6 *:w-full',
+      'mobile-only:flex'
+    ],
     spacer: 'flex-1'
   },
   variants: {
@@ -46,19 +52,37 @@ const modal = tv({
       }
     },
     dividers: { true: {}, false: {} },
-    tabbed: { true: {}, false: {} }
+    tabbed: { true: {}, false: {} },
+    split: { true: { footer: 'mobile-only:hidden' }, false: {} }
   },
   compoundVariants: [
+    // why: Figma #62 says "Full screen no celular", so below 768 every size
+    // takes the Full screen frame (criterion 23); the built footer swaps (R205).
     {
       size: ['medium', 'large', 'xLarge'],
       class: {
-        root: 'p-6',
-        panel: ['max-h-full rounded-2xl shadow-elevation-deep-high-bottom'],
-        header: 'gap-3 pt-6 pr-4 pb-4 pl-6',
-        title: 'text-size-200 font-semibold',
-        tabs: 'px-6',
-        body: 'pt-4 px-6 pb-6',
-        footer: 'items-center pt-4 px-6 pb-6'
+        root: 'p-6 mobile-only:p-0',
+        panel: [
+          'max-h-full rounded-2xl shadow-elevation-deep-high-bottom',
+          'mobile-only:h-full mobile-only:max-w-none',
+          'mobile-only:rounded-none mobile-only:shadow-none'
+        ],
+        header: [
+          'gap-3 pt-6 pr-4 pb-4 pl-6',
+          'mobile-only:gap-2 mobile-only:px-4 mobile-only:py-2'
+        ],
+        title: [
+          'text-size-200 font-semibold',
+          'mobile-only:text-size-100 mobile-only:font-medium'
+        ],
+        tabs: 'px-6 mobile-only:px-4',
+        body: 'pt-4 px-6 pb-6 mobile-only:p-4',
+        footer: [
+          'items-center pt-4 px-6 pb-6',
+          'mobile-only:flex-col mobile-only:px-4 mobile-only:pt-3 mobile-only:pb-6',
+          'mobile-only:*:w-full'
+        ],
+        spacer: 'mobile-only:hidden'
       }
     },
     { size: 'medium', class: { panel: 'max-w-140' } },
@@ -74,9 +98,20 @@ const modal = tv({
       tabbed: true,
       class: { tabs: 'border-b border-default' }
     },
-    { dividers: true, class: { footer: 'border-t border-default' } }
+    {
+      dividers: true,
+      class: {
+        footer: 'border-t border-default',
+        mobileFooter: 'border-t border-default'
+      }
+    }
   ],
-  defaultVariants: { dividers: false, size: 'medium', tabbed: false }
+  defaultVariants: {
+    dividers: false,
+    size: 'medium',
+    split: false,
+    tabbed: false
+  }
 })
 
 export const Modal = ({
@@ -114,66 +149,80 @@ export const Modal = ({
   const hasTabs = tabs != null && tabs !== false
   const hasDescription = description != null && description !== false
   const fullScreen = size === 'fullScreen'
-  const actionSize = fullScreen ? 'medium' : 'small'
-  const slots = modal({ dividers, size, tabbed: hasTabs })
-
-  const primary = primaryAction && (
-    <Button
-      color="neutral"
-      disabled={primaryAction.disabled}
-      onClick={primaryAction.onClick}
-      size={actionSize}
-      startIcon={
-        primaryAction.iconName ? (
-          <Icon name={primaryAction.iconName} />
-        ) : undefined
-      }
-      variant="filled"
-    >
-      {primaryAction.label}
-    </Button>
-  )
-  const secondary = secondaryAction && (
-    <Button
-      color="neutral"
-      disabled={secondaryAction.disabled}
-      onClick={secondaryAction.onClick}
-      size={actionSize}
-      variant="ghost"
-    >
-      {secondaryAction.label}
-    </Button>
-  )
-  const tertiary = tertiaryAction && (
-    <Button
-      color="neutral"
-      disabled={tertiaryAction.disabled}
-      onClick={tertiaryAction.onClick}
-      size={actionSize}
-      variant="transparent"
-    >
-      {tertiaryAction.label}
-    </Button>
-  )
   const hasActions = Boolean(primaryAction || secondaryAction || tertiaryAction)
+  const split = hasActions && !fullScreen && footer == null
+  const slots = modal({ dividers, size, split, tabbed: hasTabs })
+
+  const actionsOf = (actionSize: 'small' | 'medium') => ({
+    primary: primaryAction && (
+      <Button
+        color="neutral"
+        disabled={primaryAction.disabled}
+        onClick={primaryAction.onClick}
+        size={actionSize}
+        startIcon={
+          primaryAction.iconName ? (
+            <Icon name={primaryAction.iconName} />
+          ) : undefined
+        }
+        variant="filled"
+      >
+        {primaryAction.label}
+      </Button>
+    ),
+    secondary: secondaryAction && (
+      <Button
+        color="neutral"
+        disabled={secondaryAction.disabled}
+        onClick={secondaryAction.onClick}
+        size={actionSize}
+        variant="ghost"
+      >
+        {secondaryAction.label}
+      </Button>
+    ),
+    tertiary: tertiaryAction && (
+      <Button
+        color="neutral"
+        disabled={tertiaryAction.disabled}
+        onClick={tertiaryAction.onClick}
+        size={actionSize}
+        variant="transparent"
+      >
+        {tertiaryAction.label}
+      </Button>
+    )
+  })
   // invariant: Full screen stacks the primary above the secondary; the
   // tertiary, which the node does not draw there, goes last (Landing).
-  const builtFooter = hasActions ? (
-    fullScreen ? (
-      <>
-        {primary}
-        {secondary}
-        {tertiary}
-      </>
-    ) : (
-      <>
-        {tertiary}
-        <span aria-hidden="true" className={slots.spacer()} />
-        {secondary}
-        {primary}
-      </>
-    )
-  ) : null
+  const stacked = ({
+    primary,
+    secondary,
+    tertiary
+  }: ReturnType<typeof actionsOf>) => (
+    <>
+      {primary}
+      {secondary}
+      {tertiary}
+    </>
+  )
+  const row = ({
+    primary,
+    secondary,
+    tertiary
+  }: ReturnType<typeof actionsOf>) => (
+    <>
+      {tertiary}
+      <span aria-hidden="true" className={slots.spacer()} />
+      {secondary}
+      {primary}
+    </>
+  )
+  const builtFooter = hasActions
+    ? fullScreen
+      ? stacked(actionsOf('medium'))
+      : row(actionsOf('small'))
+    : null
   const footerContent = footer ?? builtFooter
 
   return (
@@ -215,6 +264,13 @@ export const Modal = ({
           {children}
         </div>
         {footerContent && <div className={slots.footer()}>{footerContent}</div>}
+        {/* invariant: one footer is `display: none` at each width, which takes
+            it out of the tab order, the a11y tree and `focusableIn`. */}
+        {split && (
+          <div className={slots.mobileFooter()}>
+            {stacked(actionsOf('medium'))}
+          </div>
+        )}
       </div>
     </div>
   )

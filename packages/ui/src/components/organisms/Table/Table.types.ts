@@ -40,6 +40,9 @@ export type ColumnDefinition = {
   headerIconRight?: ReactNode
   /** Stable identity. Survives reordering and is how rows address their cells. */
   id: string
+  // why: Figma Table "No tablet saem as colunas de prioridade 2": a 2 is
+  // hidden below 1024 by CSS; the default is 1 (templates criterion 28).
+  priority?: 1 | 2
   /** Defaults to true. The selection column is always false. */
   reorderable?: boolean
   sortDirection?: SortDirection

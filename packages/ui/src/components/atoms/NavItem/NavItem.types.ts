@@ -49,7 +49,7 @@ export type NavItemProps = (
   | NavigationItemWithoutSubItemsProps
 ) & {
   iconName: IconProps['name']
-  collapsed?: boolean
+  collapsed?: boolean | 'auto'
   /** invariant: shown as a CountBadge after the label when above 0 and not
    * collapsed. */
   count?: number

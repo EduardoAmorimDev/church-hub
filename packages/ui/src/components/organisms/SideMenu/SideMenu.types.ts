@@ -20,7 +20,7 @@ export type SideMenuProps = {
   profileMenuItems?: MenuItemProps[]
   /** invariant: controlled when set; otherwise the SideMenu keeps its own
    * state, starting from `defaultCollapsed`. */
-  collapsed?: boolean
+  collapsed?: boolean | 'auto'
   defaultCollapsed?: boolean
   onCollapsedChange?: (collapsed: boolean) => void
   /** invariant: names the `<nav>`; "Menu principal" by default. */

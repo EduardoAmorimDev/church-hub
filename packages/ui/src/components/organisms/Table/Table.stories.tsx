@@ -100,7 +100,7 @@ const meta: Meta<typeof Table> = {
     docs: {
       description: {
         component:
-          'The Lamb DS `Table` organism (`org_painel_table`, `13616:5097`). Compound API: `Table.Header`, `Table.Body`, `Table.Row`, `Table.Column`, `Table.Head`, `Table.Cell`. Column order and selection live in the root.'
+          'The Lamb DS `Table` organism (`org_painel_table`, `13616:5097`). Compound API: `Table.Header`, `Table.Body`, `Table.Row`, `Table.Column`, `Table.Head`, `Table.Cell`. Column order and selection live in the root. A column with `priority: 2` is hidden below 1024px, and below 768px the table never scrolls sideways.'
       }
     },
     layout: 'padded'
@@ -287,3 +287,21 @@ export const LoadingMessage: StoryObj<typeof Table> = {
 }
 
 export const Error: StoryObj<typeof Table> = { args: { state: 'error' } }
+
+const prioritized: ColumnDefinition[] = columns.map(column =>
+  column.id === 'ministry' ? { ...column, priority: 2 } : column
+)
+
+export const Priorities: StoryFn<typeof Table> = args => (
+  <div className="flex flex-col gap-6">
+    {(['desktop', 'tablet', 'mobile'] as const).map(viewport => (
+      <div data-viewport={viewport} key={viewport}>
+        <Table
+          {...args}
+          caption={`Membros (${viewport})`}
+          columns={prioritized}
+        />
+      </div>
+    ))}
+  </div>
+)

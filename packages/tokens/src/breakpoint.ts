@@ -1,5 +1,6 @@
-// invariant: Lamb's Painel (≥ 960px) / App (< 960px) split; `@church/ui`
-// mirrors it as `--breakpoint-panel` in rem (`panel / 16`).
+// invariant: Figma #72 Page breakpoints: Mobile < 768 (`panel`), Tablet from
+// 768, Desktop from 1024; `@church/ui` mirrors them as `--breakpoint-*` in rem.
 export const breakpoint = {
-  panel: 960
+  panel: 768,
+  desktop: 1024
 } as const

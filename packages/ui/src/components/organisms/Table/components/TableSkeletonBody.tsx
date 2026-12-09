@@ -2,7 +2,7 @@
 
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { useTableContext } from '../Table.context'
-import { densityCell, edgeCell, table } from '../Table.styles'
+import { densityCell, edgeOf, priorityCell, table } from '../Table.styles'
 import { ColumnDefinition, TableRowData } from '../Table.types'
 
 // invariant: `skeleton: 'avatar'` decides; otherwise the type of the first
@@ -28,15 +28,20 @@ export const TableSkeletonBody = ({ count }: TableSkeletonBodyProps) => {
         <tr aria-hidden="true" data-skeleton="" key={rowIndex}>
           {selectable && <td className={slots.selectionColumn()} />}
           {columns.map((column, index) => (
-            <td key={column.id}>
+            <td
+              className={
+                priorityCell({
+                  layout: 'row',
+                  secondary: column.priority === 2
+                }) || undefined
+              }
+              key={column.id}
+            >
               <div
                 className={twMerge(
                   slots.skeletonCell(),
                   densityCell({ density }),
-                  edgeCell({
-                    first: !selectable && index === 0,
-                    last: index === columns.length - 1
-                  })
+                  edgeOf(columns, index, selectable)
                 )}
               >
                 {isAvatarColumn(column, rows) && (

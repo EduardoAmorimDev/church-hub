@@ -38,7 +38,7 @@ export default {
     docs: {
       description: {
         component:
-          'The Lamb DS `Dialog`: a centred modal to confirm an action, fill a short form or show a blocking notice. Focus is trapped, Esc and the scrim ask to close, focus returns to the trigger. Below 960px the actions stack full width, primary last; it never turns into a bottom sheet. Figma `org_core_dialog` (`14178:662`): Status Neutral, Danger (`destructive`), Positive, Warning (`attention`) and Info; Positive and Info take a single action. `iconName` swaps the status glyph (`⇄ Icon`); without `color` there is no icon.'
+          'The Lamb DS `Dialog`: a centred modal to confirm an action, fill a short form or show a blocking notice. Focus is trapped, Esc and the scrim ask to close, focus returns to the trigger. Below 768px the actions stack full width, primary last; it never turns into a bottom sheet. Figma `org_core_dialog` (`14178:662`): Status Neutral, Danger (`destructive`), Positive, Warning (`attention`) and Info; Positive and Info take a single action. `iconName` swaps the status glyph (`⇄ Icon`); without `color` there is no icon.'
       }
     }
   },

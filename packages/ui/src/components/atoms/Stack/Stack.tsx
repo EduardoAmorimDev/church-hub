@@ -39,7 +39,7 @@ export type StackProps = HTMLAttributes<HTMLElement> & {
   tier?: StackTier
   /** Relation strength by the removal test: does B still read without A? */
   relation?: StackRelation
-  /** `auto`: Painel from 960px, App below, or an ancestor `[data-viewport]`. */
+  /** `auto`: Painel from 768px, App below, or an ancestor `[data-viewport]`. */
   density?: 'auto' | 'panel' | 'app'
   direction?: 'vertical' | 'horizontal'
   /** App only: interactive primitives side by side get 12px instead of 8. */

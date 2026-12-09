@@ -529,12 +529,19 @@ describe('Paginator', () => {
 
       expect(range).toHaveAttribute('aria-live', 'polite')
       expect(root).toHaveClass(
-        'gap-6',
         'flex-wrap',
         'font-normal',
         'text-size-50',
         'text-secondary'
       )
+    })
+
+    it('R203 wrapped rows: 24 between items, 8 between rows', () => {
+      renderPaginator({ page: 1, totalItems: 1284 })
+      const root = screen.getByRole('navigation')
+
+      expect(root).toHaveClass('flex-wrap', 'gap-x-6', 'gap-y-2')
+      expect(root).not.toHaveClass('gap-6')
     })
 
     it('page size defaults: 10, 25, 50 and 100', () => {

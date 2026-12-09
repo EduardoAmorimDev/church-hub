@@ -8,6 +8,7 @@ import { PageHeader } from '.'
 // requested and the real DOM semantics.
 const PANEL = 'panel:not-in-data-[viewport=mobile]:'
 const DESKTOP = 'in-data-[viewport=desktop]:'
+const ACTIONS_HIDDEN_WITH_FAB = 'page-fab:hidden'
 
 // invariant: synthetic data only (constitution, Principle V).
 const TRAIL: BreadcrumbItem[] = [
@@ -44,17 +45,7 @@ describe('PageHeader', () => {
     const header = headerOf()
 
     expect(header.tagName).toBe('HEADER')
-    expect(header).toHaveClass(
-      'flex',
-      'flex-col',
-      'gap-6',
-      'pt-4',
-      'pb-3',
-      'px-5',
-      `${PANEL}px-8`,
-      `${DESKTOP}px-8`
-    )
-    expect(header).not.toHaveClass('px-8')
+    expect(header).toHaveClass('flex', 'flex-col', 'gap-6')
     expect(header.innerHTML).not.toMatch(/(^|[\s"])lg:/)
     expect(Array.from(header.children)).toEqual([
       rowOf(),
@@ -76,13 +67,7 @@ describe('PageHeader', () => {
       name: 'Adicionar'
     }).parentElement
 
-    expect(row).toHaveClass(
-      'flex',
-      'items-end',
-      'justify-between',
-      'gap-4',
-      'flex-wrap'
-    )
+    expect(row).toHaveClass('flex', 'items-center', 'justify-between', 'gap-4')
     expect(Array.from(row.children)).toEqual([titles, actions])
     expect(titles).toHaveClass('flex', 'flex-col', 'gap-1', 'min-w-0')
     expect(actions).toHaveClass('flex', 'items-center', 'gap-2')
@@ -123,13 +108,13 @@ describe('PageHeader', () => {
     expect(within(trail).getAllByRole('listitem')).toHaveLength(3)
     expect(heading.tagName).toBe('H1')
     expect(heading).toHaveTextContent('Membros')
-    expect(heading).toHaveClass('text-size-300', 'font-semibold')
+    expect(heading).toHaveClass('text-size-400', 'font-semibold')
     expect(description.tagName).toBe('P')
     expect(description).toHaveClass(
       'text-size-50',
       'leading-5',
       'font-normal',
-      'text-primary'
+      'text-secondary'
     )
     expect(chips).toHaveClass('flex', 'gap-2', 'flex-wrap')
     expect(within(chips).getByRole('button', { name: 'Todos' })).toBeVisible()
@@ -203,5 +188,109 @@ describe('PageHeader', () => {
     expect(
       screen.queryByRole('navigation', { name: 'Seções de pessoas' })
     ).not.toBeInTheDocument()
+  })
+
+  it('T007 the header has no padding of its own', () => {
+    render(<PageHeader chips={CHIPS} title="Membros" />)
+
+    for (const legacy of [
+      'px-5',
+      'pt-4',
+      'pb-3',
+      'px-8',
+      `${PANEL}px-8`,
+      `${DESKTOP}px-8`
+    ])
+      expect(headerOf()).not.toHaveClass(legacy)
+    expect(headerOf().className).not.toMatch(/(^|\s)p[xytrbl]?-/)
+  })
+
+  it('T014 the primary title is h1 Headline/X Large 30/36 in text-primary', () => {
+    render(<PageHeader title="Membros" />)
+
+    expect(headingOf()).toHaveClass(
+      'font-sans',
+      'font-semibold',
+      'text-size-400',
+      'text-primary'
+    )
+    expect(headingOf()).not.toHaveClass('text-size-300')
+  })
+
+  it('T015 the description is p2l (14/20 Regular) in text-secondary', () => {
+    render(<PageHeader description="Quem faz parte" title="Membros" />)
+    const description = screen.getByText('Quem faz parte')
+
+    expect(description).toHaveClass(
+      'font-sans',
+      'font-normal',
+      'text-size-50',
+      'leading-5',
+      'text-secondary'
+    )
+    expect(description).not.toHaveClass('text-primary')
+  })
+
+  it('T016 the title row centres titles and actions, with the node gaps', () => {
+    render(
+      <PageHeader
+        actions={ACTIONS}
+        breadcrumb={TRAIL}
+        chips={CHIPS}
+        description="Quem faz parte"
+        title="Membros"
+      />
+    )
+    const actions = screen.getByRole('button', {
+      name: 'Adicionar'
+    }).parentElement
+
+    expect(rowOf()).toHaveClass('items-center', 'gap-4')
+    expect(rowOf()).not.toHaveClass('items-end')
+    expect(headingOf().parentElement).toHaveClass('gap-1')
+    expect(actions).toHaveClass('flex', 'items-center', 'gap-2')
+    expect(headerOf()).toHaveClass('gap-6')
+    expect(screen.getByRole('group', { name: 'Filtros rápidos' })).toHaveClass(
+      'gap-2'
+    )
+  })
+
+  it('R201 the title row never wraps: titles fill and shrink, actions keep their width', () => {
+    render(
+      <PageHeader
+        actions={ACTIONS}
+        description="Quem faz parte"
+        title="Membros"
+      />
+    )
+    const actions = screen.getByRole('button', {
+      name: 'Adicionar'
+    }).parentElement
+
+    expect(rowOf()).toHaveClass('flex', 'flex-nowrap', 'items-center')
+    expect(rowOf()).not.toHaveClass('flex-wrap')
+    expect(headingOf().parentElement).toHaveClass('flex-1', 'min-w-0')
+    expect(actions).toHaveClass('shrink-0')
+  })
+
+  it('T018 on Mobile with a FAB only the actions hide; tabs and chips stay', () => {
+    render(
+      <PageHeader
+        actions={ACTIONS}
+        chips={CHIPS}
+        tabs={<nav aria-label="Seções de pessoas">abas</nav>}
+        title="Membros"
+      />
+    )
+    const actions = screen.getByRole('button', {
+      name: 'Adicionar'
+    }).parentElement
+    const tabs = screen.getByRole('navigation', { name: 'Seções de pessoas' })
+    const chips = screen.getByRole('group', { name: 'Filtros rápidos' })
+
+    expect(actions).toHaveClass(ACTIONS_HIDDEN_WITH_FAB)
+    expect(chips).not.toHaveClass(ACTIONS_HIDDEN_WITH_FAB)
+    expect(tabs).not.toHaveClass(ACTIONS_HIDDEN_WITH_FAB)
+    expect(headerOf().innerHTML.match(/page-fab:/g)).toHaveLength(1)
   })
 })

@@ -8,7 +8,7 @@ export const paginator = tv({
       // why: the nav spans the row of a flex footer (Section) so
       // `justify-between` has room; Figma `mol_painel_pagination`
       // (13607:2556) has no own padding.
-      'flex w-full flex-wrap items-center justify-between gap-6',
+      'flex w-full flex-wrap items-center justify-between gap-x-6 gap-y-2',
       'font-normal text-secondary text-size-50 leading-5'
     ],
     start: 'flex items-center gap-2',

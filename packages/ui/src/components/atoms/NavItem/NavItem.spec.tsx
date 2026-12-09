@@ -9,7 +9,7 @@ import {
 import userEvent from '@testing-library/user-event'
 import type { ComponentProps, ReactElement } from 'react'
 import { layer } from '@church/tokens'
-import { LAYER } from '@church/ui/utils'
+import { DESKTOP_MEDIA_QUERY, LAYER } from '@church/ui/utils'
 import { NavItem } from './NavItem'
 import { NavItemProps } from './NavItem.types'
 
@@ -37,6 +37,7 @@ const linkHrefs = () => linkSpy().mock.calls.map(([props]) => props.href)
 // why: `motion` animates in JS, outside the CSS reduced-motion rule, and
 // reads the preference through matchMedia, which jsdom does not provide.
 let prefersReducedMotion = false
+let desktopWide = false
 const preferenceListeners = new Set<EventListenerOrEventListenerObject>()
 
 const setReducedMotion = (reduce: boolean) => {
@@ -54,6 +55,7 @@ beforeAll(() => {
     configurable: true,
     value: (query: string): MediaQueryList => ({
       get matches() {
+        if (query === DESKTOP_MEDIA_QUERY) return desktopWide
         return query.includes('prefers-reduced-motion') && prefersReducedMotion
       },
       media: query,
@@ -630,5 +632,167 @@ describe('NavItem', () => {
     )
     expect(popup).not.toHaveClass('shadow-xl')
     expect(popup).not.toHaveClass('border-neutral-17')
+  })
+
+  it('T004 auto: icon-only rail item at the base, full item from desktop-up', () => {
+    render(
+      <NavItem collapsed="auto" count={3} iconName="home" label="Início" />
+    )
+    const button = screen.getByRole('button', { name: 'Início' })
+
+    expect(button).toHaveAttribute('title', 'Início')
+    expect(button).toHaveClass(
+      'w-8',
+      'justify-center',
+      'p-1.5',
+      'desktop-up:w-full',
+      'desktop-up:justify-start',
+      'desktop-up:px-2.5',
+      'desktop-up:py-1.5'
+    )
+    expect(button.parentElement).toHaveClass('w-8', 'desktop-up:w-full')
+    expect(within(button).getByText('Início')).toHaveClass(
+      'hidden',
+      'desktop-up:block'
+    )
+    expect(within(button).getByText('3').parentElement).toHaveClass(
+      'hidden',
+      'desktop-up:inline-flex'
+    )
+  })
+
+  it('T004 auto: a parent toggles the pop-up (Tablet) and the inline list (Desktop)', async () => {
+    const user = userEvent.setup()
+    render(
+      <ul>
+        <NavItem
+          collapsed="auto"
+          iconName="group"
+          label="Pessoas"
+          subItems={[{ label: 'Membros' }, { label: 'Visitantes' }]}
+        />
+      </ul>
+    )
+    const parent = screen.getByRole('button', { name: 'Pessoas' })
+
+    desktopWide = true
+    await user.click(parent)
+    const inline = screen
+      .getAllByRole('list')
+      .find(list => list.id === parent.getAttribute('aria-controls'))
+    expect(inline).toHaveClass('hidden', 'desktop-up:flex')
+
+    desktopWide = false
+    await user.click(parent)
+    const popup = screen
+      .getAllByRole('list')
+      .find(list => list.id === parent.getAttribute('aria-controls'))
+
+    expect(popup).toHaveClass('desktop-up:hidden')
+    expect(popup?.id).toMatch(/-popup$/)
+    expect(inline?.id).not.toBe(popup?.id)
+    expect(parent).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  describe('L3B auto: aria-expanded announces the list shown at the click width', () => {
+    afterEach(() => {
+      desktopWide = false
+    })
+
+    const renderActiveParent = () => {
+      render(
+        <ul>
+          <NavItem
+            collapsed="auto"
+            iconName="group"
+            label="Pessoas"
+            subItems={[{ label: 'Membros', activated: true }]}
+          />
+        </ul>
+      )
+      return screen.getByRole('button', { name: 'Pessoas' })
+    }
+
+    it('rail width: the first click opens the pop-up and announces "true", the second "false"', async () => {
+      const user = userEvent.setup()
+      desktopWide = false
+      const parent = renderActiveParent()
+
+      expect(parent).toHaveAttribute('aria-expanded', 'true')
+
+      await user.click(parent)
+      const popup = screen
+        .getAllByRole('list')
+        .find(list => list.id === parent.getAttribute('aria-controls'))
+
+      expect(popup?.id).toMatch(/-popup$/)
+      expect(popup).toHaveClass('desktop-up:hidden')
+      expect(parent).toHaveAttribute('aria-expanded', 'true')
+
+      await user.click(parent)
+
+      expect(parent).toHaveAttribute('aria-expanded', 'false')
+      await waitFor(() =>
+        expect(
+          document.getElementById(parent.getAttribute('aria-controls') ?? '')
+        ).toBeNull()
+      )
+    })
+
+    it('open width: the click collapses the inline list and announces "false"', async () => {
+      const user = userEvent.setup()
+      desktopWide = true
+      const parent = renderActiveParent()
+      const inlineId = parent.getAttribute('aria-controls')
+
+      await user.click(parent)
+
+      expect(parent).toHaveAttribute('aria-controls', inlineId)
+      expect(inlineId).not.toMatch(/-popup$/)
+      expect(parent).toHaveAttribute('aria-expanded', 'false')
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'Membros' })).toBeNull()
+      )
+    })
+
+    it('a data-viewport="tablet" ancestor is the rail at any width', async () => {
+      const user = userEvent.setup()
+      desktopWide = true
+      render(
+        <div data-viewport="tablet">
+          <ul>
+            <NavItem
+              collapsed="auto"
+              iconName="group"
+              label="Pessoas"
+              subItems={[{ label: 'Membros', activated: true }]}
+            />
+          </ul>
+        </div>
+      )
+      const parent = screen.getByRole('button', { name: 'Pessoas' })
+
+      await user.click(parent)
+
+      expect(parent.getAttribute('aria-controls')).toMatch(/-popup$/)
+      expect(parent).toHaveAttribute('aria-expanded', 'true')
+    })
+  })
+
+  it('T004 auto: the parent of the current sub-item is highlighted only on the rail', () => {
+    render(
+      <NavItem
+        collapsed="auto"
+        iconName="group"
+        label="Pessoas"
+        subItems={[{ label: 'Membros', activated: true }]}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Pessoas' })).toHaveClass(
+      'bg-selected',
+      'desktop-up:bg-transparent',
+      'desktop-up:hover:bg-hover'
+    )
   })
 })
