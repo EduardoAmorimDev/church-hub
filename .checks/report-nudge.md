@@ -193,3 +193,14 @@ bem abaixo de 150k: um único lote, sem handoff.
 Desvio declarado (copy do DS × Figma IBFC): o contador do `TextArea` do DS mostra "98/280" com
 " caracteres" só para leitor de tela. O Figma IBFC escreve "98 / 280 caracteres". C4 usa o
 contador do DS, porque mudá-lo afetaria todos os apps; fica relatado ao dono.
+
+Round 1 do Verifier (FAIL 26/27, C18) → correção só nos specs, sem mudar check nem código:
+
+- C18 agora afirma que nenhum outro toast aparece.
+- C16 afirma o método `POST`.
+- C2 e C8 afirmam o texto visível.
+- C23 ganhou o caso `''`.
+
+"Relatório atrasado mais antigo" (C16) é escolhido por quem monta o `NudgeTarget` (`reportId`,
+`types/nudge.ts`), isto é, pelo builder de `.tasks/home.md`. Aqui o modal envia o `reportId`
+recebido, e o critério volta a valer quando a Home montar os alvos.

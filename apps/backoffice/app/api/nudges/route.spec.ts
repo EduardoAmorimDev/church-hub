@@ -71,7 +71,8 @@ describe('POST /api/nudges — C22: relays to POST /admin/cobrancas', () => {
 describe('POST /api/nudges — C23: body validation', () => {
   it.each([
     ['no reportId', { message: 'Oi' }],
-    ['an empty reportId', { reportId: ' ', message: 'Oi' }],
+    ['an empty reportId', { reportId: '', message: 'Oi' }],
+    ['a blank reportId', { reportId: ' ', message: 'Oi' }],
     ['an empty message', { reportId: 'rel-fake-1', message: '' }],
     ['a blank message', { reportId: 'rel-fake-1', message: '   ' }],
     [

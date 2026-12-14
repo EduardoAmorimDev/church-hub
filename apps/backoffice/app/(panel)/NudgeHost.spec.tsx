@@ -18,11 +18,13 @@ const status = (code: number) =>
     status: code
   })
 
-const nudgeBodies = () =>
+const nudgeCalls = () =>
   jest
     .mocked(global.fetch)
     .mock.calls.filter(([input]) => String(input) === '/api/nudges')
-    .map(([, init]) => JSON.parse(String(init?.body)) as unknown)
+
+const nudgeBodies = () =>
+  nudgeCalls().map(([, init]) => JSON.parse(String(init?.body)) as unknown)
 
 /** why: the DS Modal renders the footer twice (split and full-screen), CSS picks one. */
 const button = (name: string) => screen.getAllByRole('button', { name })[0]
@@ -138,6 +140,7 @@ describe('NudgeHost — send with Desfazer', () => {
           'Oi, Fulano! O relatório do GC Farol ainda não chegou. Consegue enviar até amanhã?'
       }
     ])
+    nudgeCalls().forEach(([, init]) => expect(init?.method).toBe('POST'))
     const urls = jest.mocked(global.fetch).mock.calls.map(([u]) => String(u))
     expect(urls.some(url => url.includes('em-massa'))).toBe(false)
   })

@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { toast } from '@church/ui/molecules/Toast'
 import { NudgeHost } from '~/app/(panel)/NudgeHost'
 import { closeNudge, onNudgesSent, openNudge } from './nudgeStore'
 import { farol, semear } from '~/test/nudge'
@@ -80,14 +81,20 @@ describe('nudgeStore — C18: sent listeners', () => {
     await waitFor(() => expect(nudgeCalls()).toHaveLength(2))
   }
 
-  it('C18 fires once when every nudge succeeds', async () => {
+  it('C18 fires once when every nudge succeeds, with no other toast', async () => {
     jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    const toasts = (['success', 'error', 'info', 'warning'] as const).map(
+      kind => jest.spyOn(toast, kind)
+    )
     const listener = jest.fn()
     const unsubscribe = onNudgesSent(listener)
 
     await sendBatch()
 
     await waitFor(() => expect(listener).toHaveBeenCalledTimes(1))
+    const [success, ...others] = toasts
+    expect(success).toHaveBeenCalledTimes(1)
+    others.forEach(spy => expect(spy).not.toHaveBeenCalled())
     unsubscribe()
   })
 

@@ -55,9 +55,9 @@ describe('NudgeModal — single GC', () => {
 
     const recipient = screen.getByRole('checkbox', { name: 'Fulano de Teste' })
     expect(recipient).toBeChecked()
-    expect(screen.getByRole('group', { name: 'Para' })).toContainElement(
-      recipient
-    )
+    const group = screen.getByRole('group', { name: 'Para' })
+    expect(group).toContainElement(recipient)
+    expect(within(group).getByText('Fulano de Teste')).toBeVisible()
   })
 
   it('C3 unchecking the recipient disables "Enviar cobrança"', async () => {
@@ -155,6 +155,12 @@ describe('NudgeModal — batch', () => {
       'GC Semear',
       'GC Farol'
     ])
+    expect(
+      boxes.map(box => {
+        const row = box.closest('label')
+        return row ? within(row).getByText(/^GC /).textContent : null
+      })
+    ).toEqual(['GC Vida Nova', 'GC Semear', 'GC Farol'])
   })
 
   it('C9 offers the two variables and inserts one at the cursor', async () => {
