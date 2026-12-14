@@ -421,7 +421,9 @@ const LAYOUT_SIZES: ReadonlyArray<[string, string, string]> = [
   ['w-sidebar-collapsed', 'width', '64px'],
   ['max-w-content-max', 'max-width', '1440px'],
   ['w-drawer', 'width', '1000px'],
-  ['w-drawer-tablet', 'width', '620px']
+  ['w-drawer-tablet', 'width', '620px'],
+  ['h-task-card-hero', 'height', '138px'],
+  ['h-task-card-support', 'height', '186px']
 ]
 
 // invariant: the literal classes that List.spec (C47) and Select.spec (C7)
@@ -1082,7 +1084,9 @@ describe('styles.css', () => {
       drawerTablet: 620,
       sidebar: 240,
       sidebarCollapsed: 64,
-      contentMax: 1440
+      contentMax: 1440,
+      taskCardHero: 138,
+      taskCardSupport: 186
     })
     for (const [utility, prop, expected] of LAYOUT_SIZES) {
       // why: `ruleFor` matches by substring, and `.w-sidebar` is a prefix of

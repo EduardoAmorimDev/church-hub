@@ -320,6 +320,9 @@
   --max-height-dialog: calc(100% - var(--spacing) * 4);
   --height-sheet: calc(100% - var(--spacing) * 6);
   --height-safe-area: env(safe-area-inset-bottom, 0px);
+  /* why: Figma Início task-card skeletons (796:40798, 796:40934). */
+  --height-task-card-hero: var(--size-task-card-hero);
+  --height-task-card-support: var(--size-task-card-support);
 
   --font-sans: var(--font-inter);
   --font-oswald: var(--font-oswald);
