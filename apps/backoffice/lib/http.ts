@@ -34,7 +34,17 @@ function expireSession(): Promise<never> {
   return new Promise<never>(() => {})
 }
 
-async function send(url: string, options: RequestInit): Promise<Response> {
+export type ApiFetchConfig = {
+  /** why: a caller that shows the failure inline (a modal alert, a card
+   * error) passes `false`; the 401 redirect still happens. */
+  toastErrors?: boolean
+}
+
+async function send(
+  url: string,
+  options: RequestInit,
+  { toastErrors = true }: ApiFetchConfig = {}
+): Promise<Response> {
   const headers = new Headers(options.headers)
   if (options.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
@@ -44,7 +54,7 @@ async function send(url: string, options: RequestInit): Promise<Response> {
   try {
     res = await fetch(url, { ...options, headers })
   } catch (error) {
-    notify(GENERIC_ERROR)
+    if (toastErrors) notify(GENERIC_ERROR)
     throw error
   }
 
@@ -52,7 +62,7 @@ async function send(url: string, options: RequestInit): Promise<Response> {
 
   if (!res.ok) {
     const body = (await res.json().catch(() => ({}))) as ApiError
-    notify(messageFor(res.status, body))
+    if (toastErrors) notify(messageFor(res.status, body))
     throw new Error(`HTTP ${res.status}`)
   }
 
@@ -62,9 +72,10 @@ async function send(url: string, options: RequestInit): Promise<Response> {
 /** Same handling as `apiFetch`, but resolves the raw `Response` (e.g. CSV). */
 export function apiFetchRaw(
   url: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  config?: ApiFetchConfig
 ): Promise<Response> {
-  return send(url, options)
+  return send(url, options, config)
 }
 
 /**
@@ -74,9 +85,10 @@ export function apiFetchRaw(
  */
 export async function apiFetch<T = unknown>(
   url: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  config?: ApiFetchConfig
 ): Promise<T | null> {
-  const res = await send(url, options)
+  const res = await send(url, options, config)
   if (res.status === 204) return null
   return (await res.json()) as T
 }

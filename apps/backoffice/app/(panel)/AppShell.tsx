@@ -6,6 +6,7 @@ import type { MenuItemProps } from '@church/ui/molecules/MenuDropdown'
 import type { NavUser } from '@church/ui/organisms/SideMenu'
 import { Page } from '@church/ui/templates/Page'
 import { logout } from '~/app/actions/auth'
+import { NudgeHost } from './NudgeHost'
 import { buildNavigation } from '~/lib/navigation'
 import { profileService } from '~/services/profile'
 import type { Role, Profile } from '~/types/profile'
@@ -54,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <Page nav={{ ...nav, profileMenuItems: PROFILE_MENU, user }}>
       {children}
+      <NudgeHost />
     </Page>
   )
 }

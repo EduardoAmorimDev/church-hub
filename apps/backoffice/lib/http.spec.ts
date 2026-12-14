@@ -202,3 +202,26 @@ describe('apiFetch — C9: a 401 goes to /login?session=expired', () => {
     expect(navigate).toHaveBeenCalledWith('/login?session=expired')
   })
 })
+
+describe('apiFetch — C21: toastErrors false', () => {
+  it('C21 rejects a 500 without a toast, and a 401 still redirects', async () => {
+    const { http, toast, navigate } = await load()
+    respondWith(
+      jsonResponse({ message: 'boom' }, 500),
+      jsonResponse({ message: 'Sua sessão expirou.' }, 401)
+    )
+
+    await expect(
+      http.apiFetch('/api/nudges', { method: 'POST' }, { toastErrors: false })
+    ).rejects.toThrow('HTTP 500')
+    expect(toast.error).not.toHaveBeenCalled()
+
+    const expired = http.apiFetch(
+      '/api/nudges',
+      { method: 'POST' },
+      { toastErrors: false }
+    )
+    await expect(settledWithin(expired)).resolves.toBe(false)
+    expect(navigate).toHaveBeenCalledWith('/login?session=expired')
+  })
+})

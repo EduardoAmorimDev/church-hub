@@ -1,0 +1,269 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ToastContainer, toast } from '@church/ui/molecules/Toast'
+import { NudgeHost } from './NudgeHost'
+import { closeNudge, openNudge } from '~/lib/nudgeStore'
+import { farol, semear, vidaNova } from '~/test/nudge'
+
+// why: full replacement — navigate wraps window.location; not available in jsdom test environment.
+jest.mock('~/lib/navigate', () => ({ navigate: jest.fn() }))
+
+const created = () =>
+  new Response(JSON.stringify({ data: { idCobranca: 'cob-fake' } }), {
+    status: 201,
+    headers: { 'Content-Type': 'application/json' }
+  })
+const status = (code: number) =>
+  new Response(code === 204 ? null : JSON.stringify({ message: 'boom' }), {
+    status: code
+  })
+
+const nudgeBodies = () =>
+  jest
+    .mocked(global.fetch)
+    .mock.calls.filter(([input]) => String(input) === '/api/nudges')
+    .map(([, init]) => JSON.parse(String(init?.body)) as unknown)
+
+/** why: the DS Modal renders the footer twice (split and full-screen), CSS picks one. */
+const button = (name: string) => screen.getAllByRole('button', { name })[0]
+
+function setup() {
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+  render(
+    <>
+      <NudgeHost />
+      <ToastContainer />
+    </>
+  )
+  return user
+}
+
+/** why: react-toastify removes a toast on animationend, which jsdom never fires. */
+function toastSpies() {
+  const success = jest.spyOn(toast, 'success')
+  const dismiss = jest.spyOn(toast, 'dismiss')
+  const successId = () => success.mock.calls[0]?.[0].id
+  return { success, dismiss, successId }
+}
+
+async function elapse(ms: number) {
+  await act(async () => {
+    jest.advanceTimersByTime(ms)
+  })
+}
+
+beforeEach(() => {
+  jest.useFakeTimers()
+})
+
+afterEach(() => {
+  act(() => closeNudge())
+  jest.clearAllTimers()
+  jest.useRealTimers()
+  jest.restoreAllMocks()
+})
+
+describe('NudgeHost — send with Desfazer', () => {
+  it('C13 closes the modal, toasts with Desfazer and sends nothing for 3999ms', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    const user = setup()
+    act(() => openNudge({ mode: 'single', targets: [farol] }))
+
+    await user.click(button('Enviar cobrança'))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(
+      await screen.findByText('Cobrança enviada para Fulano de Teste.')
+    ).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeVisible()
+    await elapse(3999)
+    expect(global.fetch).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    [[farol, semear, vidaNova], '3 líderes cobrados'],
+    [[farol], '1 líder cobrado']
+  ])('C14 batch toast for %#', async (targets, title) => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    const user = setup()
+    act(() => openNudge({ mode: 'batch', targets }))
+
+    const count = targets.length
+    await user.click(
+      button(`Enviar ${count} ${count === 1 ? 'cobrança' : 'cobranças'}`)
+    )
+
+    expect(await screen.findByText(title)).toBeVisible()
+  })
+
+  it('C15 Desfazer inside the window cancels the send and closes the toast', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    const { dismiss, successId } = toastSpies()
+    const user = setup()
+    act(() => openNudge({ mode: 'single', targets: [farol] }))
+    await user.click(button('Enviar cobrança'))
+
+    await elapse(2000)
+    await user.click(await screen.findByRole('button', { name: 'Desfazer' }))
+    await elapse(10000)
+
+    expect(global.fetch).not.toHaveBeenCalled()
+    expect(successId()).toBeDefined()
+    expect(dismiss).toHaveBeenCalledWith(successId())
+  })
+
+  it('C16 at 4000ms closes the toast and posts one nudge per checked GC', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    const { dismiss, successId } = toastSpies()
+    const user = setup()
+    act(() => openNudge({ mode: 'batch', targets: [farol, vidaNova] }))
+    await user.click(button('Enviar 2 cobranças'))
+    await screen.findByText('2 líderes cobrados')
+
+    await elapse(3999)
+    expect(dismiss).not.toHaveBeenCalled()
+    await elapse(1)
+    expect(dismiss).toHaveBeenCalledWith(successId())
+
+    await waitFor(() => expect(nudgeBodies()).toHaveLength(2))
+    expect(nudgeBodies()).toEqual([
+      {
+        reportId: 'rel-fake-vida-nova',
+        message:
+          'Oi, Beltrana! O relatório do GC Vida Nova ainda não chegou. Consegue enviar até amanhã?'
+      },
+      {
+        reportId: 'rel-fake-farol',
+        message:
+          'Oi, Fulano! O relatório do GC Farol ainda não chegou. Consegue enviar até amanhã?'
+      }
+    ])
+    const urls = jest.mocked(global.fetch).mock.calls.map(([u]) => String(u))
+    expect(urls.some(url => url.includes('em-massa'))).toBe(false)
+  })
+})
+
+describe('NudgeHost — failures reopen the modal', () => {
+  it.each([500, 204, 'network'] as const)(
+    'C19 a %s reopens the single modal with the alert and the edited text',
+    async failure => {
+      jest.spyOn(global, 'fetch').mockImplementation(async () => {
+        if (failure === 'network') throw new TypeError('Failed to fetch')
+        return status(failure)
+      })
+      const user = setup()
+      act(() => openNudge({ mode: 'single', targets: [farol] }))
+      const field = screen.getByRole('textbox', { name: /Mensagem/ })
+      await user.clear(field)
+      await user.type(field, 'Texto editado')
+      await user.click(button('Enviar cobrança'))
+
+      await elapse(4000)
+
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Cobrar relatório · GC Farol'
+      })
+      expect(
+        within(dialog).getByText(
+          'Não foi possível enviar a cobrança. Tente de novo.'
+        )
+      ).toBeVisible()
+      expect(
+        within(dialog).getByRole('textbox', { name: /Mensagem/ })
+      ).toHaveValue('Texto editado')
+      expect(
+        within(dialog).getByRole('checkbox', { name: 'Fulano de Teste' })
+      ).toBeChecked()
+      expect(
+        screen.queryByRole('alert', { name: /Algo deu errado/ })
+      ).toBeNull()
+
+      jest.mocked(global.fetch).mockClear()
+      const { success } = toastSpies()
+      await user.click(button('Enviar cobrança'))
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(success).toHaveBeenCalledTimes(1)
+      expect(global.fetch).not.toHaveBeenCalled()
+    }
+  )
+
+  it('C20 a partial batch failure reopens with only the failed GCs', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as { reportId: string }
+      return body.reportId === 'rel-fake-semear' ? created() : status(500)
+    })
+    const user = setup()
+    act(() => openNudge({ mode: 'batch', targets: [farol, semear, vidaNova] }))
+    const field = screen.getByRole('textbox', { name: /Mensagem/ })
+    await user.clear(field)
+    await user.type(field, 'Oi, {{primeiro nome do líder}')
+    await user.click(button('Enviar 3 cobranças'))
+    await elapse(4000)
+
+    const dialog = await screen.findByRole('dialog', { name: 'Cobrar 2 GCs' })
+    expect(
+      within(dialog).getByText(
+        'Não foi possível enviar 2 cobranças. Tente de novo.'
+      )
+    ).toBeVisible()
+    const boxes = within(dialog).getAllByRole('checkbox')
+    expect(boxes.map(box => box.getAttribute('aria-label'))).toEqual([
+      'GC Vida Nova',
+      'GC Farol'
+    ])
+    boxes.forEach(box => expect(box).toBeChecked())
+    expect(
+      within(dialog).getByRole('textbox', { name: /Mensagem/ })
+    ).toHaveValue('Oi, {primeiro nome do líder}')
+
+    jest.mocked(global.fetch).mockClear()
+    await user.click(button('Enviar 2 cobranças'))
+    await elapse(4000)
+    await waitFor(() => expect(nudgeBodies()).toHaveLength(2))
+    expect(nudgeBodies()).toEqual([
+      { reportId: 'rel-fake-vida-nova', message: 'Oi, Beltrana' },
+      { reportId: 'rel-fake-farol', message: 'Oi, Fulano' }
+    ])
+  })
+})
+
+describe('NudgeHost — accessibility', () => {
+  it('C25 announces the send toast politely with a focusable Desfazer', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    const user = setup()
+    act(() => openNudge({ mode: 'single', targets: [farol] }))
+    await user.click(button('Enviar cobrança'))
+
+    const text = await screen.findByText(
+      'Cobrança enviada para Fulano de Teste.'
+    )
+    expect(text.closest('[role="status"]')).not.toBeNull()
+    const undo = screen.getByRole('button', { name: 'Desfazer' })
+    undo.focus()
+    expect(undo).toHaveFocus()
+  })
+
+  it('C26 focuses the message on open and returns focus to the opener', async () => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+    render(
+      <>
+        <button
+          type="button"
+          onClick={() => openNudge({ mode: 'single', targets: [farol] })}
+        >
+          Cobrar
+        </button>
+        <NudgeHost />
+      </>
+    )
+    const opener = screen.getByRole('button', { name: 'Cobrar' })
+
+    await user.click(opener)
+    await waitFor(() =>
+      expect(screen.getByRole('textbox', { name: /Mensagem/ })).toHaveFocus()
+    )
+    await user.click(button('Cancelar'))
+
+    await waitFor(() => expect(opener).toHaveFocus())
+  })
+})
