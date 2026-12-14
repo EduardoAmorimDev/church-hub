@@ -160,7 +160,9 @@ contrato").
     do líder contém o texto digitado, sem diferenciar maiúsculas de minúsculas. Apagar o texto
     devolve todas as N linhas.
 29. Uma linha cujo GC não tem `idRelatorio` em nenhum dos itens atrasados não tem o botão
-    "Cobrar", mas continua contada (Unresolved 8).
+    "Cobrar", mas continua contada (Unresolved 8). Quando o GC tem mais de um item atrasado
+    com `idRelatorio`, o `reportId` passado ao modal de cobrança é o do item mais antigo
+    (`.tasks/report-nudge.md`, critério 14; o modal envia o `reportId` que recebe).
 30. Se a busca não encontrar nada, o corpo do drawer mostra o `EmptyState` do DS (Unresolved 11)
     e o rodapé continua visível.
 
