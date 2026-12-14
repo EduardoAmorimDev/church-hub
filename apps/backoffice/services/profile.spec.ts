@@ -22,7 +22,19 @@ describe('profileService.get — C31: GET /api/profile through apiFetch', () => 
       role: 'lider'
     })
     expect(mockApiFetch).toHaveBeenCalledTimes(1)
-    expect(mockApiFetch).toHaveBeenCalledWith('/api/profile')
+    expect(mockApiFetch).toHaveBeenCalledWith('/api/profile', {}, undefined)
+  })
+
+  it('passes the HTTP config through, e.g. { toastErrors: false }', async () => {
+    mockApiFetch.mockResolvedValue(null)
+
+    await profileService.get({ toastErrors: false })
+
+    expect(mockApiFetch).toHaveBeenCalledWith(
+      '/api/profile',
+      {},
+      { toastErrors: false }
+    )
   })
 
   it('resolves null on 204', async () => {
