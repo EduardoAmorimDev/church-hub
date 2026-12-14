@@ -11,7 +11,6 @@ export const PEOPLE_TABS = [
 export type PeopleTab = (typeof PEOPLE_TABS)[number]
 
 export const UNDER_CONSTRUCTION_SECTIONS = [
-  'home',
   'teaching',
   'management',
   'settings'
@@ -91,11 +90,11 @@ export function buildNavigation(
       ? tab
       : 'members'
 
-  // invariant: a leaf exists only for a listed section, never a 404.
+  // invariant: a leaf exists only for the Home or a listed section, never a 404.
   const leaf = (
     iconName: NavItemProps['iconName'],
     label: string,
-    section: UnderConstructionSection
+    section: 'home' | UnderConstructionSection
   ): NavItemProps => {
     const href = `/${section}`
     return { iconName, label, href, activated: pathname === href }

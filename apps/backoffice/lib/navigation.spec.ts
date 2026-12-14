@@ -100,9 +100,21 @@ describe('buildNavigation — C19: each tab marks its sub-item', () => {
   })
 })
 
+describe('buildNavigation — C4: the Home marks Início', () => {
+  it('C4 /home activates Início and nothing else', () => {
+    const items = all('/home')
+
+    expect(items.find(item => item.label === 'Início')).toMatchObject({
+      href: '/home',
+      activated: true
+    })
+    expect(activated('/home')).toEqual(['Início'])
+    expect(items.filter(item => item.selected)).toEqual([])
+  })
+})
+
 describe('buildNavigation — C20: the under-construction areas', () => {
   it.each([
-    ['/home', 'Início'],
     ['/teaching', 'Ensino'],
     ['/management', 'Gestão'],
     ['/settings', 'Configurações']
@@ -111,7 +123,7 @@ describe('buildNavigation — C20: the under-construction areas', () => {
     expect(peopleSelected(pathname)).toBe(false)
   })
 
-  it('every leaf outside Pessoas is one of the [section] areas', () => {
+  it('every leaf outside Pessoas is the Home or one of the [section] areas', () => {
     const leaves = all('/home')
       .map(item => item.href)
       .filter(
@@ -119,9 +131,10 @@ describe('buildNavigation — C20: the under-construction areas', () => {
           typeof href === 'string' && !href.startsWith('/people')
       )
 
-    expect(leaves).toEqual(
-      UNDER_CONSTRUCTION_SECTIONS.map(section => `/${section}`)
-    )
+    expect(leaves).toEqual([
+      '/home',
+      ...UNDER_CONSTRUCTION_SECTIONS.map(section => `/${section}`)
+    ])
   })
 
   it('a path outside the tree marks nothing', () => {

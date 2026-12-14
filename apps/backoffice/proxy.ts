@@ -17,7 +17,7 @@ export async function proxy(request: NextRequest) {
 
   if (request.nextUrl.pathname === '/login') {
     return signedIn
-      ? NextResponse.redirect(new URL('/people', request.url))
+      ? NextResponse.redirect(new URL('/home', request.url))
       : NextResponse.next()
   }
 

@@ -33,7 +33,7 @@ beforeEach(() => {
 })
 
 describe('[section] — C26: the areas without a screen yet', () => {
-  it.each(['home', 'teaching', 'management', 'settings'])(
+  it.each(['teaching', 'management', 'settings'])(
     '/%s renders "Em construção" after verifySession',
     async section => {
       render(await SectionRoute(paramsOf(section)))
@@ -56,7 +56,7 @@ describe('[section] — C26: the areas without a screen yet', () => {
   it('does not render when verifySession redirects', async () => {
     mockVerifySession.mockRejectedValue(new Error('NEXT_REDIRECT /login'))
 
-    await expect(SectionRoute(paramsOf('home'))).rejects.toThrow(
+    await expect(SectionRoute(paramsOf('teaching'))).rejects.toThrow(
       'NEXT_REDIRECT /login'
     )
   })

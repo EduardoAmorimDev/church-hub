@@ -6,10 +6,10 @@ jest.mock('next/navigation', () => ({
   redirect: jest.fn()
 }))
 
-describe('/ — C8: the root sends to /people', () => {
-  it('C8 redirects to /people', () => {
+describe('/ — C2: the root sends to /home', () => {
+  it('C2 redirects to /home', () => {
     Home()
 
-    expect(redirect).toHaveBeenCalledWith('/people')
+    expect(redirect).toHaveBeenCalledWith('/home')
   })
 })

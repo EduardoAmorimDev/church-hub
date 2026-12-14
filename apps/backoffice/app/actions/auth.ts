@@ -22,7 +22,7 @@ export type LoginFailure = { message: string }
 const LEGACY_COOKIES = ['refreshToken', 'rememberMe']
 const LEGACY_COOKIE_PATH = '/api/auth'
 
-/** Signs in and redirects to /people; resolves `{ message }` only on failure. */
+/** invariant: signs in and redirects to /home; resolves `{ message }` only on failure. */
 export async function login(
   input: LoginInput
 ): Promise<LoginFailure | undefined> {
@@ -62,7 +62,7 @@ export async function login(
     cookieStore.delete({ name, path: LEGACY_COOKIE_PATH })
   }
 
-  redirect('/people')
+  redirect('/home')
 }
 
 export async function logout(): Promise<void> {

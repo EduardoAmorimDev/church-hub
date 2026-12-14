@@ -41,12 +41,12 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-describe('login — C1: valid credentials → sealed cookie + /people', () => {
-  it('stores the three tokens in church_session and redirects', async () => {
+describe('login — C1: valid credentials → sealed cookie + /home', () => {
+  it('C1 stores the three tokens in church_session and redirects to /home', async () => {
     const { callsTo } = mockBackend({ '/auth/login': [loginOk] })
 
     await expect(login({ ...CREDENTIALS, rememberMe: false })).rejects.toThrow(
-      'NEXT_REDIRECT /people'
+      'NEXT_REDIRECT /home'
     )
 
     expect(JSON.parse(String(callsTo('/auth/login')[0][1]?.body))).toEqual({
@@ -77,7 +77,7 @@ describe('login — C1: valid credentials → sealed cookie + /people', () => {
     mockBackend({ '/auth/login': [loginOk] })
 
     await expect(login({ ...CREDENTIALS, rememberMe: false })).rejects.toThrow(
-      'NEXT_REDIRECT /people'
+      'NEXT_REDIRECT /home'
     )
 
     expect(mockCookies.writes[0]?.options.secure).toBe(true)
@@ -87,7 +87,7 @@ describe('login — C1: valid credentials → sealed cookie + /people', () => {
     mockBackend({ '/auth/login': [loginOk] })
 
     await expect(login({ ...CREDENTIALS, rememberMe: false })).rejects.toThrow(
-      'NEXT_REDIRECT /people'
+      'NEXT_REDIRECT /home'
     )
 
     expect(mockCookies.deletes).toEqual([
@@ -106,7 +106,7 @@ describe('login — C2: no token reaches the browser', () => {
       (error: Error) => ({ error: error.message })
     )
 
-    expect(outcome).toEqual({ error: 'NEXT_REDIRECT /people' })
+    expect(outcome).toEqual({ error: 'NEXT_REDIRECT /home' })
     const sealed = mockCookies.lastWrite()?.value ?? ''
     expect(sealed).not.toContain('access-fake-login')
     expect(sealed).not.toContain('refresh-fake-login')

@@ -36,12 +36,12 @@ describe('proxy — C11: no session → /login', () => {
   )
 })
 
-describe('proxy — C12: signed in → /login sends to /people', () => {
-  it('answers 307 to /people', async () => {
+describe('proxy — C12: signed in → /login sends to /home', () => {
+  it('answers 307 to /home', async () => {
     const res = await proxy(request('/login', await validCookie()))
 
     expect(res.status).toBe(307)
-    expect(redirectTarget(res)).toBe('/people')
+    expect(redirectTarget(res)).toBe('/home')
   })
 
   it('lets a protected page through', async () => {
@@ -82,11 +82,11 @@ describe('proxy — C14: matcher', () => {
   })
 })
 
-describe('proxy — C8: a signed-in /login lands on /people', () => {
-  it('C8 answers 307 with Location /people', async () => {
+describe('proxy — C3: a signed-in /login lands on /home', () => {
+  it('C3 answers 307 with Location /home', async () => {
     const res = await proxy(request('/login', await validCookie()))
 
     expect(res.status).toBe(307)
-    expect(redirectTarget(res)).toBe('/people')
+    expect(redirectTarget(res)).toBe('/home')
   })
 })
