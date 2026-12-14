@@ -627,7 +627,7 @@ Cobrança inexistente: **204**.
     idRelatorio: string | null
     situacao: 'pendente' | 'atrasado'
     diasAtraso: number
-    motivo: string // "Atrasado há N dia(s)" | "Pendente — dentro do prazo"
+    motivo: string // "Atrasado há 1 dia" | "Atrasado há N dias" | "Pendente — dentro do prazo"
   }>
 }
 ```
