@@ -69,6 +69,7 @@ Reusa do app:
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Duas alturas novas em `packages/tokens` (contrato de todos os apps) | `size.taskCardHero: 138` e `size.taskCardSupport: 186`, expostos em `packages/ui/src/styles.css` como `--height-task-card-hero` e `--height-task-card-support` (utilitários `h-task-card-hero` e `h-task-card-support`) | `h-34.5` e `h-46.5` da escala de spacing: dariam o valor certo sem token, mas a task (critério 7) pede o valor em `packages/tokens`                                    |
 | Saída com fade sem biblioteca de animação                           | o card que sai continua montado com `opacity-0 transition-opacity motion-reduce:transition-none` e é removido 200 ms depois; com `matchMedia('(prefers-reduced-motion: reduce)')`, é removido na hora                   | `motion` (`AnimatePresence`), adotado no repo mas ausente no backoffice: seria uma dependência nova para um único fade, e a grade se reorganiza sem animação de layout |
+| Abaixo do banner enquanto `/api/profile` não respondeu (builder)    | a mesma grade de skeletons de C39 (1 herói, 2 de apoio), sem nenhum número; o papel decide depois entre a grade (`admin`) e o "Em construção" (os demais)                                                                | nada abaixo do banner (a página pula quando o card chega) ou o "Em construção" (falso para o `admin` até o perfil chegar)                                              |
 
 - Nada mais aqui é difícil de reverter. O BFF `GET /api/home/late-groups` e o formato
   `LateGroup` são internos ao app e somem quando o contrato C2 existir. Os componentes ficam
@@ -423,3 +424,11 @@ Proof: `npm test -w web -- home/LateGroupsDrawer.spec.tsx -t "C58 "`
   ordem explícita. O modal de cobrança se abre com
   `openNudge({ mode, targets: NudgeTarget[] })`, e quem chama escolhe o `reportId` do item
   atrasado mais antigo (C35).
+- **Fronteira (build):** um lote, C1–C58 todas provadas; último commit de código `9fa052d`.
+- **Decidido durante o build:** a linha de Landing "Abaixo do banner enquanto `/api/profile` não
+  respondeu" (grade de skeletons). Também: o 403 é lido da mensagem `HTTP 403` do `apiFetch`; a
+  rota repassa o status da primeira semana que falha; "Mais N tarefas" fica depois dos cards de
+  apoio, com o Panorama ainda dentro da grade.
+- **Abandonado:** nada. Desvios do Figma que ficaram: o ícone do tom positive é `check` (o Figma
+  usa `task_alt`; C15 pede `check`), e o espaço entre herói e apoio é 16 (`gap-layout-gap-small`,
+  C26), não os 24 do frame 829:161288.
