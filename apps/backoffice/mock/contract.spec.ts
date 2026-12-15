@@ -352,12 +352,16 @@ describe('visitors through the BFF over the mock — criteria 56 and 59', () => 
     const { data } = await res.json()
 
     expect(res.status).toBe(200)
-    expect(data).toHaveLength(8)
-    expect(data[0]).toEqual({
-      id: 'gc-1',
-      nome: 'GC Exemplo 1',
-      rede: 'Rede Exemplo'
-    })
+    expect(data).toEqual([
+      { id: 'gc-1', nome: 'GC Exemplo 1', rede: 'Rede Exemplo' },
+      { id: 'gc-2', nome: 'GC Exemplo 2', rede: 'Rede Exemplo' },
+      { id: 'gc-3', nome: 'GC Exemplo 3', rede: 'Rede Exemplo' },
+      { id: 'gc-4', nome: 'GC Exemplo 4', rede: 'Rede Exemplo' },
+      { id: 'gc-5', nome: 'GC Exemplo 5', rede: 'Rede Exemplo' },
+      { id: 'gc-6', nome: 'GC Exemplo 6', rede: 'Rede Exemplo' },
+      { id: 'gc-7', nome: 'GC Exemplo 7', rede: 'Rede Exemplo' },
+      { id: 'gc-8', nome: 'GC Exemplo 8', rede: 'Rede Exemplo' }
+    ])
   })
 })
 

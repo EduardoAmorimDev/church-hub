@@ -1,9 +1,4 @@
-import {
-  createSeed,
-  NEW_VISITOR_DAYS,
-  SEED_REFERENCE_DAY,
-  type MockDb
-} from '~/mock/db'
+import { createSeed, SEED_REFERENCE_DAY, type MockDb } from '~/mock/db'
 import { MOCKED_ROUTES, handle, type MockResponse } from '~/mock/handlers'
 import { BEARER, request } from '~/test/mockApi'
 
@@ -719,35 +714,39 @@ describe('visitors — criteria 54, 55, 5, 8 and Unresolved 4', () => {
     })
   })
 
-  // invariant: the 60 visitors follow the synthetic patterns; the one that
-  // shares a member's phone carries that member's `119000000NN` instead of
-  // `119800000NN` — both halves of criterion 55 cannot hold for one phone.
   it('C55 the seed holds 60 obviously fake visitors with the required cases', () => {
-    const visitors = createSeed().visitantes
-    const memberPhones = new Set(createSeed().pessoas.map(p => p._telefone))
+    const seed = createSeed()
+    const visitors = seed.visitantes
+    const memberPhone = seed.pessoas.find(p => p._id === 'pessoa-12')?._telefone
 
     expect(visitors).toHaveLength(60)
+    expect(memberPhone).toEqual(expect.any(String))
+    expect(visitors.find(v => v.idPessoa === 'vis-12')?.telefone).toBe(
+      memberPhone
+    )
+    const others = visitors.filter(v => v.idPessoa !== 'vis-12')
+    expect(others).toHaveLength(59)
+    for (const visitor of others) {
+      const n = visitor.idPessoa.replace('vis-', '')
+      expect(visitor.telefone).toBe(`119800000${n}`)
+    }
     for (const [index, visitor] of visitors.entries()) {
       const n = String(index + 1).padStart(2, '0')
+      expect(visitor.idPessoa).toBe(`vis-${n}`)
       expect(visitor.nome).toBe(`Visitante Exemplo ${n}`)
-      if (visitor.email !== null)
-        expect(visitor.email).toMatch(/@example\.test$/)
-      if (!memberPhones.has(visitor.telefone))
-        expect(visitor.telefone).toBe(`119800000${n}`)
     }
+    const emails = visitors.flatMap(v => (v.email === null ? [] : [v.email]))
+    expect(emails.length).toBeGreaterThan(0)
+    for (const email of emails) expect(email).toMatch(/@example\.test$/)
     expect(visitors.some(visitor => visitor.idGc === null)).toBe(true)
     expect(visitors.some(visitor => visitor.possivelDuplicataDe !== null)).toBe(
       true
     )
-    expect(
-      visitors.filter(visitor => memberPhones.has(visitor.telefone))
-    ).toHaveLength(1)
   })
 
   it('C66 novo is true exactly for App visitors first seen in the last 14 days', () => {
     const from = new Date(
-      Date.parse(`${SEED_REFERENCE_DAY}T00:00:00Z`) -
-        NEW_VISITOR_DAYS * 86_400_000
+      Date.parse(`${SEED_REFERENCE_DAY}T00:00:00Z`) - 14 * 86_400_000
     )
       .toISOString()
       .slice(0, 10)

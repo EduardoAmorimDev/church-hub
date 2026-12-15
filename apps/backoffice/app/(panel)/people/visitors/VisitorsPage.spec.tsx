@@ -737,28 +737,6 @@ describe('VisitorsPage — BFF and privacy (S8)', () => {
   })
 
   it('C58 after searching, filtering, opening and adding, the URL holds only its keys and no personal data outside search', async () => {
-    await renderLoaded()
-    await waitFor(() => expect(groupRequests()).toHaveLength(1))
-
-    await typeSearch('Exemplo')
-    await waitFor(() =>
-      expect(lastVisitorQuery().get('search')).toBe('Exemplo')
-    )
-    await user().click(gcFilter())
-    await user().click(screen.getByRole('menuitem', { name: 'GC Exemplo 1' }))
-    await user().click(dateFilter())
-    await user().click(screen.getByRole('menuitem', { name: 'Últimos 7 dias' }))
-    await findInTable('Visitante Exemplo 01')
-    await user().click(inTable().getByText('Visitante Exemplo 01'))
-    await screen.findByRole('dialog', { name: 'Detalhes do visitante' })
-    await user().click(screen.getByRole('button', { name: 'Fechar' }))
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    )
-    await user().click(
-      within(region()).getByRole('button', { name: /Adicionar visitante/ })
-    )
-
     const allowed = [
       'tab',
       'search',
@@ -768,13 +746,57 @@ describe('VisitorsPage — BFF and privacy (S8)', () => {
       'detail',
       'modal'
     ]
-    const query = currentSearch()
-    expect([...query.keys()].every(key => allowed.includes(key))).toBe(true)
-    expect(query.get('modal')).toBe('add-visitor')
-    for (const [key, value] of query.entries()) {
-      if (key === 'search') continue
-      expect(value).not.toMatch(/Visitante Exemplo|1198000|@example\.test/)
+    const expectCleanUrl = () => {
+      const query = currentSearch()
+      expect([...query.keys()].filter(key => !allowed.includes(key))).toEqual(
+        []
+      )
+      for (const [key, value] of query.entries()) {
+        if (key === 'search') continue
+        expect({ key, value }).toEqual({
+          key,
+          value: expect.not.stringMatching(
+            /Visitante Exemplo|1198000|@example\.test/
+          )
+        })
+      }
     }
+
+    await renderLoaded()
+    await waitFor(() => expect(groupRequests()).toHaveLength(1))
+
+    await typeSearch('Exemplo')
+    await waitFor(() =>
+      expect(lastVisitorQuery().get('search')).toBe('Exemplo')
+    )
+    expectCleanUrl()
+    await user().click(gcFilter())
+    await user().click(screen.getByRole('menuitem', { name: 'GC Exemplo 1' }))
+    await user().click(dateFilter())
+    await user().click(screen.getByRole('menuitem', { name: 'Últimos 7 dias' }))
+    expectCleanUrl()
+    await findInTable('Visitante Exemplo 01')
+    await user().click(inTable().getByText('Visitante Exemplo 01'))
+    await screen.findByRole('dialog', { name: 'Detalhes do visitante' })
+
+    expect(currentSearch().get('detail')).toBe('vis-01')
+    expect(currentSearch().get('group')).toBe('gc-1')
+    expect(currentSearch().get('first-visit')).toBe('7d')
+    expectCleanUrl()
+
+    await user().click(screen.getByRole('button', { name: 'Fechar' }))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    )
+    expect(currentSearch().has('detail')).toBe(false)
+    expectCleanUrl()
+    await user().click(
+      within(region()).getByRole('button', { name: /Adicionar visitante/ })
+    )
+    await screen.findByRole('dialog', { name: 'Adicionar visitante' })
+
+    expect(currentSearch().get('modal')).toBe('add-visitor')
+    expectCleanUrl()
   })
 })
 
