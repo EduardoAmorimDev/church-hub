@@ -106,7 +106,6 @@ export function VisitorFields({
     <>
       <DateField
         control={control}
-        helperText="Formato dd/mm/aaaa."
         label="Primeira visita"
         name="primeiraVisita"
       />

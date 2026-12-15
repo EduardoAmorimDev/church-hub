@@ -150,7 +150,7 @@ const follows = (first: Element, second: Element) =>
   )
 
 describe('AddVisitorModal — form (S4)', () => {
-  it('C30 the fields come in order with their labels, placeholders, "Opcional" and the date helper; the footer reads Cancelar then Cadastrar visitante', async () => {
+  it('C30 the fields come in order with their labels, placeholders, "Opcional" and only the DS date hint; the footer reads Cancelar then Cadastrar visitante', async () => {
     renderModal()
     const form = within(modal()).getByRole('form', {
       name: 'Dados do visitante'
@@ -175,7 +175,7 @@ describe('AddVisitorModal — form (S4)', () => {
     expect(field(/E-mail/)).toHaveAttribute('placeholder', 'nome@email.com')
     expect(field(/Bairro/)).toHaveAttribute('placeholder', 'Ex.: Centro')
     expect(field('Primeira visita')).toHaveAccessibleDescription(
-      expect.stringContaining('Formato dd/mm/aaaa.')
+      'Use dia, mês e ano.'
     )
     expect(
       within(modal()).getByRole('combobox', { name: /GC/ })
