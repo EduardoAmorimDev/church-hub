@@ -107,7 +107,8 @@ responde.
     a lista, e a URL ganha `?modal=add-visitor`; abrir a URL com `modal=add-visitor` abre o modal.
 30. O modal tem, nesta ordem: "Nome" (placeholder "Nome e sobrenome"), "Telefone"
     ("(51) 99999-9999"), "E-mail" com "Opcional" ("nome@email.com"), "Bairro" com "Opcional"
-    ("Ex.: Centro"), "Primeira visita" (data, helper "Formato dd/mm/aaaa.") e "GC" com "Opcional"
+    ("Ex.: Centro"), "Primeira visita" (data, só a ajuda do DS "Use dia, mês e ano.", dono
+    2026-12-15) e "GC" com "Opcional"
     (select, placeholder "Sem GC"); rodapé "Cancelar" e "Cadastrar visitante".
 31. Os rótulos de Nome, Telefone e Primeira visita aparecem sem asterisco.
 32. Primeira visita abre preenchida com a data de hoje no fuso da igreja.
@@ -171,9 +172,9 @@ responde.
     `GET /admin/visitantes/:idPessoa`, `GET /admin/visitantes/duplicatas`,
     `POST /admin/visitantes`, `PATCH /admin/visitantes/:idPessoa`,
     `GET /admin/grupos-crescimento`) com os formatos, códigos e mensagens da proposta.
-55. O seed do mock tem 60 visitantes sintéticos (`Visitante Exemplo NN`, telefones
-    `119800000NN`, e-mails `@example.test`), ao menos um sem GC, um com `possivelDuplicataDe` e
-    um com telefone igual ao de um membro do seed.
+55. O seed do mock tem 60 visitantes sintéticos (`Visitante Exemplo NN`, e-mails
+    `@example.test`), 59 com telefone `119800000NN` e um com o telefone de um membro do seed
+    (dono, 2026-12-15), ao menos um sem GC e um com `possivelDuplicataDe`.
 56. Com o seed intacto, a aba em dev mostra "1–10 de 60 itens".
 57. O backoffice expõe essas rotas pelo BFF (`/api/visitors…`, `/api/groups`), com a sessão do
     `sessionFetch`; um 403 do backend chega à tela como o toast "Sem permissão para realizar
@@ -320,7 +321,7 @@ This task is the record of decision. If a linked document diverges, ask before b
 | 4   | open     | Selo "Novo": quantos dias é "primeira visita recente"?                           | O front mostra o que o backend mandar em `novo`; o mock marca os visitantes do App com primeira visita nos últimos 14 dias         |
 | 5   | open     | Texto da duplicata para e-mail e para membro ("troca … conforme o caso")         | "Já existe um {visitante\|membro} com este {telefone\|e-mail}: <nome>", com "(<GC>, primeira visita <data>)" só com o que existir  |
 | 6   | open     | Opções do filtro Data (só "Qualquer data" está desenhado)                        | "Qualquer data", "Últimos 7 dias", "Últimos 30 dias", "Últimos 90 dias" (`first-visit=7d\|30d\|90d`)                               |
-| 7   | open     | Tirar o asterisco vale para todo o DS (Membros e login incluídos)?               | Sim, no DS inteiro (Decided); o formulário de Membros perde o "\*"                                                                 |
+| 7   | answered | Tirar o asterisco vale para todo o DS (Membros e login incluídos)?               | Dono, 2026-12-15: sim, no DS inteiro, `RadioGroup` incluído                                                                        |
 | 8   | open     | Texto da confirmação de descarte na edição (51)                                  | Dialog do DS "Descartar alterações?" com "Continuar editando" e "Descartar"                                                        |
 | 9   | open     | Estado vazio sem nenhum visitante cadastrado, sem busca nem filtro               | Estado vazio do DS com o título "Nenhum visitante cadastrado." e o botão "Adicionar visitante"                                     |
 | 10  | open     | Carregando e erro dentro do drawer de detalhe                                    | Spinner no corpo do drawer; erro com "Não foi possível carregar o visitante." e "Tentar de novo"                                   |

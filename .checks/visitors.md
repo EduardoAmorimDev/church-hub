@@ -66,7 +66,7 @@ Reusa:
 
 | One-way door                                        | Literal shape                                                                                                                                                                                                                  | Alternative rejected                                                                                                                                  |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rótulo obrigatório sem asterisco no DS inteiro      | `Label` com `optional={false}` renderiza só o texto, sem o `<span>*</span>`; o `aria-required` do input continua; `optional` continua mostrando "Opcional"                                                                     | prop nova só para Visitantes: duas convenções de obrigatório no mesmo DS (task, Decided)                                                              |
+| Rótulo obrigatório sem asterisco no DS inteiro      | `Label` e a `legend` do `RadioGroup` (dono, 2026-12-15) com `optional={false}` renderizam só o texto, sem o `<span>*</span>`; o `aria-required` do input continua; `optional` continua mostrando "Opcional"                    | prop nova só para Visitantes: duas convenções de obrigatório no mesmo DS (task, Decided)                                                              |
 | `Table` ganha a linha clicável                      | prop `onRowClick?: (id: string) => void`; com ela, cada `<tr>` de dados tem `tabIndex={0}`, abre no clique e no Enter, e um clique que nasce num controle da célula (botão, menu) não dispara                                  | um botão "Ver" na célula avatar: só parte da linha seria clicável, e o critério 13 pede "qualquer ponto da linha"                                     |
 | Estado de tela na URL (primeira tela do backoffice) | `lib/visitorsUrl.ts` lê e escreve `search`, `group`, `first-visit` (`7d`, `30d` ou `90d`), `page`, `detail` e `modal=add-visitor` com `useSearchParams` e `router.replace(…, { scroll: false })`; um valor inválido é ignorado | o estado React de Membros: não abre por link, e o "Comece por aqui" pede a URL                                                                        |
 | Rotas BFF de visitantes                             | `/api/visitors?search&group&firstVisitFrom&page&limit` → `{ data, total, page }`, `/api/visitors/:id`, `/api/visitors/duplicates?phone                                                                                         | email&ignoreId`, `/api/groups`; o BFF traduz para os nomes do contrato (`busca`, `idGc`, `primeiraVisitaDe`, `telefone`, `ignorarIdPessoa`)           | repassar a query do browser crua (como `/api/members`): os nomes em português do backend vazariam para o cliente, contra a regra de nomes em inglês |
@@ -101,9 +101,9 @@ Este slice vem primeiro, porque a tela consome o contrato.
 
 Proof: `npm test -w web -- mock/handlers.spec.ts -t "C54 "`
 
-**C55**: O seed tem 60 visitantes `Visitante Exemplo NN`, com telefone `119800000NN` e e-mail
-`@example.test`. Pelo menos um não tem GC, um tem `possivelDuplicataDe`, e um tem o mesmo
-telefone de um membro do seed.
+**C55** (emendado pelo dono, 2026-12-15): O seed tem 60 visitantes `Visitante Exemplo NN`, com
+e-mail `@example.test` quando há e-mail. 59 têm telefone `119800000NN`, e o `vis-12` tem o
+telefone do membro `pessoa-12`. Pelo menos um não tem GC e um tem `possivelDuplicataDe`.
 Proof: `npm test -w web -- mock/handlers.spec.ts -t "C55 "`
 
 **C56**: Com o seed intacto, `GET /api/visitors` contra o mock dá `total: 60` e 10 itens. A aba
@@ -132,7 +132,8 @@ para o mock, dá o formato que o cliente lê: lista, detalhe, duplicata 200 e 20
 Proof: `npm test -w web -- mock/contract.spec.ts -t "C59 "`
 
 **C66** (Unresolved 4): No seed, `novo` é `true` exatamente nos visitantes com `origem: 'app'` e
-primeira visita nos últimos 14 dias da data de referência do mock.
+primeira visita nos últimos 14 dias da data de referência do mock. O 14 aparece literal na
+asserção.
 Proof: `npm test -w web -- mock/handlers.spec.ts -t "C66 "`
 
 ### S1: Lista desktop · ~12 arquivos · ~60 KB · ~15k
@@ -322,23 +323,25 @@ Proof: `npm test -w web -- people/visitors/VisitorsPage.spec.tsx -t "C29 "`
 
 **C30**: Os campos aparecem nesta ordem, com estes rótulos e placeholders:
 
-| Campo           | Placeholder        | Detalhe                      |
-| --------------- | ------------------ | ---------------------------- |
-| Nome            | "Nome e sobrenome" |                              |
-| Telefone        | "(51) 99999-9999"  |                              |
-| E-mail          | "nome@email.com"   | "Opcional"                   |
-| Bairro          | "Ex.: Centro"      | "Opcional"                   |
-| Primeira visita |                    | helper "Formato dd/mm/aaaa." |
-| GC              | "Sem GC"           | "Opcional"                   |
+| Campo           | Placeholder        | Detalhe                                                                             |
+| --------------- | ------------------ | ----------------------------------------------------------------------------------- |
+| Nome            | "Nome e sobrenome" |                                                                                     |
+| Telefone        | "(51) 99999-9999"  |                                                                                     |
+| E-mail          | "nome@email.com"   | "Opcional"                                                                          |
+| Bairro          | "Ex.: Centro"      | "Opcional"                                                                          |
+| Primeira visita |                    | só a ajuda do DS, exatamente "Use dia, mês e ano." (emendado pelo dono, 2026-12-15) |
+| GC              | "Sem GC"           | "Opcional"                                                                          |
 
 O rodapé tem "Cancelar" e depois "Cadastrar visitante".
 Proof: `npm test -w web -- people/visitors/AddVisitorModal.spec.tsx -t "C30 "`
 
-**C31**: Nenhum rótulo do modal tem "_". No DS, `Label` com `optional={false}` não renderiza "_",
-e o input continua com `aria-required="true"`.
+**C31**: Nenhum rótulo do modal tem "\*". No DS, `Label` com `optional={false}` não renderiza
+"\*", e o input continua com `aria-required="true"`. A `legend` do `RadioGroup` obrigatório também
+não renderiza "\*" (dono, 2026-12-15).
 Proof: `npm test -w web -- people/visitors/AddVisitorModal.spec.tsx -t "C31 "`
 Proof: `npm test -w @church/ui -- src/components/atoms/Label/Label.spec.tsx -t "C31 "`
 Proof: `npm test -w @church/ui -- src/components/molecules/TextField/TextField.spec.tsx -t "C31 "`
+Proof: `npm test -w @church/ui -- src/components/molecules/RadioGroup/RadioGroup.spec.tsx -t "C31 "`
 
 **C32**: Com o relógio em `2026-12-15T02:30:00Z` (ainda 14/12 em São Paulo), Primeira visita
 abre com `2026-12-14`.
@@ -488,7 +491,9 @@ Proof: `npm test -w web -- people/visitors/VisitorsPage.spec.tsx -t "C53 "`
 
 ### Unresolved 7 e 8 (sem checagem própria)
 
-O Unresolved 7 (asterisco no DS inteiro) é a linha 1 de Landing, provada em C31. O Unresolved 8
+O Unresolved 7 (asterisco no DS inteiro, respondido pelo dono em 2026-12-15: inclui o
+`RadioGroup`) é a linha 1 de Landing, provada em C31. O número C63 não é usado: o checklist tem 65
+checagens. O Unresolved 8
 (o texto do diálogo de descarte) é provado em C51.
 
 ## Swept
@@ -500,7 +505,9 @@ O Unresolved 7 (asterisco no DS inteiro) é a linha 1 de Landing, provada em C31
   pelo backend (contrato §1); o BFF não filtra papel.
 - concurrency and ordering: C62 (debounce de 300 ms; a última busca vence).
 - data lifecycle: n/a. O Painel não apaga nem inativa visitante.
-- external-dependency failure: C16 e C38. Em prod, o backend sem o contrato cai em C16. O
+- external-dependency failure: C16 e C38. Em prod, o backend sem o contrato cai em C16: o BFF de
+  `/api/visitors` responde 502 quando o corpo não tem o formato da lista (`idPessoa`, `nome`,
+  `telefone`, `primeiraVisita` em cada item), e a tela mostra o erro de C16. O
   Unresolved 1 foi respondido: só há dev.
 - state transitions: C13, C14, C19, C29, C37, C43, C46, C49, C51.
 - observability: C58 (nada de dado pessoal em log ou na URL).
