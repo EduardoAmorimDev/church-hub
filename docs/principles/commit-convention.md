@@ -18,7 +18,7 @@ Use the **Unicode emoji character** (`✨`), not the colon code (`:sparkles:`). 
 
 This is a monorepo, so the scope names the workspace first. Take the main changed file's path and:
 
-1. Drop a leading `apps/` or `packages/` — the workspace name (`web`, `native`, `tokens`, `eslint-config`, …) becomes the first segment.
+1. Drop a leading `apps/` or `packages/` — the folder name (`backoffice`, `app`, `ui`, `tokens`, `eslint-config`, …) becomes the first segment, not the npm workspace name (`web`, `native`).
 2. Drop the generic `components` and `src` segments and the file extension.
 3. Kebab-case every segment, and collapse a file name that repeats its folder name.
 4. Keep at most 4 segments; when over budget, drop generic layer segments (`hooks`, `components`, `data`) first.
@@ -27,8 +27,8 @@ This is a monorepo, so the scope names the workspace first. Take the main change
 | -------------------------------------------------------------------- | ------------------------------------- |
 | `packages/ui/src/components/atoms/Button/Button.tsx`                 | `ui/atoms/button`                     |
 | `packages/ui/src/components/organisms/Table/hooks/useColumnOrder.ts` | `ui/organisms/table/use-column-order` |
-| `apps/web/app/styles.css`                                            | `web/app/styles`                      |
-| `apps/native/app/_layout.tsx`                                        | `native/app/layout`                   |
+| `apps/backoffice/app/styles.css`                                     | `backoffice/app/styles`               |
+| `apps/app/app/_layout.tsx`                                           | `app/app/layout`                      |
 | `packages/tokens/src/colors.ts`                                      | `tokens/colors`                       |
 | `turbo.json`, root `package.json`                                    | `root`                                |
 
@@ -40,7 +40,7 @@ When a change could plausibly wear more than one hat, walk this list top to bott
 
 | #   | Emoji               | Code                                       | Wins when…                                                                                                           |
 | --- | ------------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| 1   | 🚑️                  | `:ambulance:`                              | The change is a critical hotfix shipped outside the normal flow (pairs with a `hotfix/` branch — see below).         |
+| 1   | 🚑️                  | `:ambulance:`                              | The change is a critical hotfix shipped outside the normal flow (see Hotfix commits below).                          |
 | 2   | 🔒️                  | `:lock:`                                   | It fixes a security or privacy issue.                                                                                |
 | 3   | 💥                  | `:boom:`                                   | It's a breaking change (pair with `!` after the scope or a `BREAKING CHANGE:` footer — see below).                   |
 | 4   | 🐛                  | `:bug:`                                    | A real bug fix — the kind with an incident, a repro, or non-trivial cause.                                           |
@@ -177,9 +177,20 @@ BREAKING CHANGE: `<Button intention="danger">` no longer compiles;
 use `<Button color="destructive">`.
 ```
 
+## Protected branches
+
+Commit direto na `main`, sem branch nem PR, até segunda ordem do dono (2026-12-15). Push só quando o dono pede. Force-push e remoção da `main` e da `master` são proibidos.
+
+This section defines the repository's protected set for any guard that reads it, such as a commit skill's branch guard:
+
+- **`master`** — protected. It takes no commit, no push, no force-push and is never deleted.
+- **`main`** — the working trunk. It accepts direct commits, with no feature branch and no pull request, until the owner says otherwise. A guard that protects `main` by default (a built-in list, the remote's default branch) treats this section as overriding that default for commits. `main` still takes no force-push and is never deleted, and a push leaves only when the owner asks.
+
+There is no branch-name convention while this rule holds: no `feat/…`, `fix/…`, `refactor/…` or `hotfix/…` branch is opened.
+
 ## Hotfix branches
 
-`🚑` is also used as a **branch-name prefix** for fixes that must ship outside the normal flow: `hotfix/<short-description>`, cut from `main` and merged back into `main` by pull request. Regular work uses `feat/…`, `fix/…`, `refactor/…` branches, also targeting `main`.
+There are no hotfix branches while work goes directly on `main` (see Protected branches). A critical fix shipped outside the normal flow is a commit on `main` like any other, wearing `🚑`; nothing else changes.
 
 ## Body examples
 

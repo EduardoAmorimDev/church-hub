@@ -31,8 +31,8 @@
 
 API REST do produto de gestão da igreja (IBFC). Ela atende dois clientes:
 
-- **App do líder** (`apps/native`, papel `lider`): home, dados do GC, participantes, visitantes e o lançamento do relatório semanal de presença.
-- **Painel web** (`apps/web`, papéis `admin` e `secretaria`): conformidade dos relatórios, cobrança de líderes, revisão de visitantes, membros e convites.
+- **App do líder** (`apps/app`, papel `lider`): home, dados do GC, participantes, visitantes e o lançamento do relatório semanal de presença.
+- **Painel web** (`apps/backoffice`, papéis `admin` e `secretaria`): conformidade dos relatórios, cobrança de líderes, revisão de visitantes, membros e convites.
 
 | Item                   | Valor                                                                                              |
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
@@ -1044,7 +1044,7 @@ Estes itens são comportamento atual do backend, confirmado no código. Os que e
 
 ## 11. Regras para consumir a API neste repo
 
-As regras de `docs/constitution.md` e do `AGENTS.md` continuam valendo. Para o backend em particular:
+As regras de `docs/principles/constitution.md` e do `AGENTS.md` continuam valendo. Para o backend em particular:
 
 - **URL base por variável de ambiente** (ex.: `API_URL` no backoffice, lida só no servidor pelo BFF; `EXPO_PUBLIC_API_URL` no native). Nunca fixe o host no código. Exceção: com `NODE_ENV=development` (`next dev`), o BFF do backoffice ignora `API_URL` e chama o mock json-server em `http://localhost:3333` (`apps/backoffice/mock/`, task `.tasks/dev-mock-environment.md`), que responde os endpoints que o backoffice consome neste mesmo contrato.
 - **Tokens nunca vão para log, fixture ou commit.** No native, guarde o refresh token em armazenamento seguro do sistema (Keychain/Keystore), e não em `AsyncStorage`.
