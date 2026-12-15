@@ -59,7 +59,7 @@ Hoje as instruções do repositório se contradizem e apontam para arquivos que 
 - O guia `~/Documents/sugestao_estrutura_contexto_ai.md`, que serve de precedente: mapa por nível,
   caminhos em code span e protocolo de docs.
 
-47 criteria in 8 slices · 8 one-way doors · 6 open, of which 0 block
+48 criteria in 8 slices · 9 one-way doors · 0 open; Unresolved 1–6 answered by the owner (2026-12-15)
 
 ## Criteria
 
@@ -115,9 +115,8 @@ Hoje as instruções do repositório se contradizem e apontam para arquivos que 
 
     Nenhuma doc viva cita `apps/web/` ou `apps/native/` como caminho.
 
-13. As skills globais `~/.agents/skills/commit-organizer` e `~/.agents/skills/open-pr` passam a
-    procurar `<repo>/docs/principles/commit-convention.md` e
-    `<repo>/docs/principles/constitution.md` antes dos layouts que já aceitam.
+13. (Removido pelo dono, 2026-12-15: nada muda fora do monorepo.) As skills globais
+    `commit-organizer` e `open-pr` não são alteradas; ver Impact.
 
 ### Regras de negócio em `docs/domain/`
 
@@ -133,7 +132,7 @@ Hoje as instruções do repositório se contradizem e apontam para arquivos que 
     divergência e pergunta qual dos dois está certo, sem corrigir em silêncio.
 17. Existem `docs/domain/members.md`, `docs/domain/growth_group_reports.md` (Início: relatórios
     atrasados e cobrança) e `docs/domain/visitors.md`. Os três têm o cabeçalho
-    `**Dono:** dono do produto · **Status:** rascunho, aguardando validação do dono` e as seções,
+    `**Dono:** Eduardo Amorim · **Status:** rascunho, aguardando validação do dono` e as seções,
     nesta ordem:
     1. "Contexto";
     2. "Regras" (`RN-01`, `RN-02`, …);
@@ -244,6 +243,10 @@ Hoje as instruções do repositório se contradizem e apontam para arquivos que 
 46. `apps/backoffice/AGENTS.md` e `apps/backoffice/CLAUDE.md` estão versionados (`git ls-files`
     lista os dois).
 47. `npm run verify` passa com tudo o que esta task mudou.
+48. Um hook `pre-push` versionado em `.githooks/pre-push` roda `npm run verify` e aborta o push
+    com saída ≠ 0 quando o verify falha. O script `prepare` do `package.json` da raiz roda
+    `git config core.hooksPath .githooks`, então `npm install` liga o hook. Depois de
+    `npm install`, `git config core.hooksPath` responde `.githooks`.
 
 ## Out of scope
 
@@ -278,7 +281,7 @@ Hoje as instruções do repositório se contradizem e apontam para arquivos que 
 - validation: 38 (URL sem `node-id` → 39 pergunta).
 - failure modes: 35 (CI vermelho fica visível no GitHub); Unresolved 5 (Figma sem leitura).
 - idempotency and retry: 22 (o `next dev` não suja o tree de novo).
-- authorization: 34 (o workflow não lê secret); 15 (só o dono valida regra de negócio).
+- authorization: 34 (o workflow não lê secret); 48 (o push só sai com verify verde); 15 (só o dono valida regra de negócio).
 - concurrency and ordering: n/a. Os commits são sequenciais na `main`, e o workflow roda por
   push.
 - data lifecycle: 43 (descarte da skill); 45 (`pending.md` removido).
@@ -308,9 +311,15 @@ Hoje as instruções do repositório se contradizem e apontam para arquivos que 
 | Validação de regra de negócio  | status "rascunho, aguardando validação do dono" → "validado em AAAA-MM-DD", escrito só pelo dono                                                                                                | `CODEOWNERS`: sem PR não há revisão para disparar                                                                                               |
 | Nome dos docs de domínio       | inglês, `snake_case` (`growth_group_reports.md`), texto pt-BR                                                                                                                                   | nome em português (`regra_de_negocio_de_algum_fluxo.md`, o exemplo do dono): a regra de nomes do repo põe arquivos em inglês; segue o piloto    |
 | Skill do repo, não global      | `.claude/skills/create-screen/SKILL.md` versionado no church-hub                                                                                                                                | `~/.agents/skills/`: o processo é deste repo e vazaria para os outros; o `CLAUDE.md` hoje diz "skills são globais" e passa a citar esta exceção |
-| CI no GitHub Actions           | `.github/workflows/verify.yml`, `npm ci` + `npm run verify`, Node 24                                                                                                                            | hook `pre-push` (husky): dependência nova, local e contornável; o dono pediu workflow                                                           |
+| CI no GitHub Actions           | `.github/workflows/verify.yml`, `npm ci` + `npm run verify`, Node 24                                                                                                                            | só o hook local: contornável com `--no-verify`, e não roda em quem clona sem `npm install`; os dois juntos (48)                                 |
+| Hook pre-push versionado       | `.githooks/pre-push` (`npm run verify`) ligado por `"prepare": "git config core.hooksPath .githooks"`                                                                                           | husky: dependência nova para um hook de uma linha; hook só em `.git/hooks`: não é versionado e some em cada clone                               |
 
 ## Sources
+
+- Respostas do dono, 2026-12-15, ao Unresolved: 1 ok, push no fim, e "podemos fazer um hook pre
+  push que valida também" (48); 2 o dono é Eduardo Amorim; 3, 4, 5 e 6 como proposto. "A skill deve
+  ser local, dentro do repo" e "tudo deve ser modificado apenas dentro dos limites do monorepo"
+  (critério 13 removido).
 
 - Pedido do dono, conversa de 2026-12-15:
   - itens 1–8, a regra de domínio e a estrutura de `docs/`;
@@ -332,11 +341,11 @@ Hoje as instruções do repositório se contradizem e apontam para arquivos que 
 
 ## Unresolved
 
-| #   | Kind | Question                                                                                  | Until answered                                                                                                         |
-| --- | ---- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 1   | open | Push ao fim do build, para o critério 35 rodar no GitHub?                                 | O build não faz push; o orquestrador pede a ordem ao dono e só então prova 35                                          |
-| 2   | open | Quem aparece no campo "Dono" dos docs de domínio?                                         | "dono do produto", sem nome de pessoa                                                                                  |
-| 3   | open | `packages/docs/` vai para `packages/ui/docs/`?                                            | Sim (27): as docs são do design system, e "o que é específico fica no projeto"                                         |
-| 4   | open | Node do CI: 24 (LTS) ou 26 (a versão local)?                                              | 24, com `engines` `>=20.9.0`                                                                                           |
-| 5   | open | A skill, quando o Figma MCP recusa leitura (cota de 20 leituras por mês no assento View)  | A skill para, avisa o dono e não planeja sem a transcrição                                                             |
-| 6   | open | O critério 6 precisa de uma sessão nova do Claude Code; o verificador consegue abrir uma? | Prova por `claude -p` com hook `InstructionsLoaded` (piloto, seção 5.7); sem isso, fica registrado como não verificado |
+| #   | Kind     | Question                                                                                  | Until answered                                                                                                         |
+| --- | -------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| 1   | answered | Push ao fim do build, para o critério 35 rodar no GitHub?                                 | Dono: push no fim do build; prova 35 depois do push. E um hook pre-push que valida (48)                                |
+| 2   | answered | Quem aparece no campo "Dono" dos docs de domínio?                                         | Eduardo Amorim (dono, 2026-12-15)                                                                                      |
+| 3   | answered | `packages/docs/` vai para `packages/ui/docs/`?                                            | Sim (27): as docs são do design system, e "o que é específico fica no projeto"                                         |
+| 4   | answered | Node do CI: 24 (LTS) ou 26 (a versão local)?                                              | 24, com `engines` `>=20.9.0`                                                                                           |
+| 5   | answered | A skill, quando o Figma MCP recusa leitura (cota de 20 leituras por mês no assento View)  | A skill para, avisa o dono e não planeja sem a transcrição                                                             |
+| 6   | answered | O critério 6 precisa de uma sessão nova do Claude Code; o verificador consegue abrir uma? | Prova por `claude -p` com hook `InstructionsLoaded` (piloto, seção 5.7); sem isso, fica registrado como não verificado |
