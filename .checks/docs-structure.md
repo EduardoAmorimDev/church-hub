@@ -61,7 +61,7 @@ rodado na raiz, e passa quando sai com 0.
 Proof: `test "$(cat CLAUDE.md)" = "@AGENTS.md"`
 
 **C2**: `AGENTS.md` tem a linha `@docs/index.md` e a frase de fallback.
-Proof: `grep -qx '@docs/index.md' AGENTS.md && grep -q 'Antes de editar, leia `docs/index.md`e`docs/principles/constitution.md`' AGENTS.md`
+Proof: `grep -qx '@docs/index.md' AGENTS.md && grep -q 'Antes de editar, leia \`docs/index.md\` e \`docs/principles/constitution.md\`' AGENTS.md` (as crases da frase vão escapadas)
 
 **C3**: `docs/index.md` tem exatamente um `@`, e é `@principles/constitution.md`. Os outros
 caminhos ficam em code span.
