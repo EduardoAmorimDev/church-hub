@@ -297,3 +297,36 @@ Proof: `test -x .githooks/pre-push && grep -q 'npm run verify' .githooks/pre-pus
     gate passou duas vezes seguidas com `--force`. A alternativa rejeitada foi aumentar o
     `testTimeout`, que esconderia a sobrecarga em vez de tirá-la.
   - A prova de C2 perdeu os espaços na formatação e foi corrigida (`2f80566`).
+- **Fronteira (lote B):** fechados C14–C20 e C28–C31, com as provas rodadas na raiz; C15 e C16
+  ficam com o Verifier citar "Só o dono" e "divergence" na seção `## Regras de negócio` do
+  `AGENTS.md`, e C19 com a conferência linha a linha. As provas do lote A (C1–C5, C7–C12,
+  C21–C27, C32–C34, C36–C43, C45, C46, C48) continuam verdes, C3 e C4 inclusive, e
+  `npx turbo run typecheck lint test --force` passou (4228 + 630 testes). Commits `ba596ee`
+  (`contracts.md`) e `975b130` (protocolo e os três rascunhos).
+  - C19: o critério e a prova dizem "11 linhas", mas a lista (2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13,
+    14) tem 12. `visitors.md` traz as 12, e a prova (`-ge 11`) passa. O planner precisa trocar o
+    "11" por "12" na task e no checklist.
+- **Decidido durante o lote B:**
+  - `contracts.md`: uma rota que existe e que uma proposta muda (`GET /perfil`,
+    `GET /admin/cobrancas/template`, `POST /admin/cobrancas`, `POST /admin/cobrancas/em-massa` e
+    `GET /admin/visitantes`) tem duas linhas, a de hoje e a mudança. Assim a coluna "Estado" fica
+    só com os dois valores do critério 28. O índice lista só as rotas do escopo (mock e
+    propostas); as rotas do app do líder ficam em `ibfc-server.md` §5.
+  - Os links do `contracts.md` apontam para a seção numerada do contrato (`#4-cobranças`), não
+    para o título de cada rota, que é longo e frágil.
+  - Cada `RN-NN` fica numa linha só, porque a prova do C18 lê linha a linha. "Perguntas em
+    aberto" traz também as linhas "bloqueia" e "bloqueia go-live", marcadas, e as linhas de
+    interface das tasks de origem, porque o critério 19 pede todas as abertas.
+  - `members.md` usa só as duas tasks de Pessoas do checklist; as abertas de
+    `navigation-popup-english-naming.md` são de nomes e URLs, não de regra.
+  - Os nomes de pessoas reais das tasks (designer, backend e o exemplo do banner) viraram papéis
+    ("produto com o backend").
+  - Divergências entre doc e código, apontadas nos rascunhos para o dono decidir:
+    - o cadastro e a edição de membro passam por `/core/pessoas`, que não confere papel; o
+      RN-01 de `members.md` cobre só listar, exportar e inativar;
+    - o formulário de visitante aceita telefone com 10 ou 11 dígitos, e a task só diz "DDD e
+      número";
+    - o BFF do Início lê a semana atual além das K fechadas; o critério 18 de `home.md` fala só
+      das K fechadas, e pela regra do backend a contagem não muda;
+    - a mensagem do 409 de visitantes está só no mock; o §5 do contrato não fixa o texto.
+- **Abandonado:** nada.
