@@ -6,7 +6,7 @@ estes passos, nesta ordem. Um passo só começa quando o anterior terminou.
 Caminhos que começam com `docs/`, `.tasks/` ou `.checks/` são da raiz do repositório; os da app
 trazem o prefixo `apps/backoffice/`.
 
-1. **Ler o Figma.** Abra os nodes da tela no arquivo do Figma (links em `docs/figma/links.md`).
+1. **Ler o Figma.** Abra os nodes da tela pelo link que o dono passou (os nodes do Lamb estão em `docs/figma/links.md`).
    Carregue a skill `figma-design-to-code` antes de qualquer `get_design_context` e consulte
    `packages/ui/docs/figma-components.md` para saber qual componente de `@church/ui` substitui
    cada componente do Lamb. O assento View tem cota de leituras: se o Figma recusar a leitura,
