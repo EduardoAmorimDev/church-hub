@@ -303,9 +303,9 @@ Proof: `test -x .githooks/pre-push && grep -q 'npm run verify' .githooks/pre-pus
   C21–C27, C32–C34, C36–C43, C45, C46, C48) continuam verdes, C3 e C4 inclusive, e
   `npx turbo run typecheck lint test --force` passou (4228 + 630 testes). Commits `ba596ee`
   (`contracts.md`) e `975b130` (protocolo e os três rascunhos).
-  - C19: o critério e a prova dizem "11 linhas", mas a lista (2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13,
-    14) tem 12. `visitors.md` traz as 12, e a prova (`-ge 11`) passa. O planner precisa trocar o
-    "11" por "12" na task e no checklist.
+  - C19: o critério e a prova dizem "11 linhas", mas a lista tem 12 (da 2 à 14, sem a 7).
+    `visitors.md` traz as 12, e a prova (`-ge 11`) passa. O planner precisa trocar o "11" por
+    "12" na task e no checklist.
 - **Decidido durante o lote B:**
   - `contracts.md`: uma rota que existe e que uma proposta muda (`GET /perfil`,
     `GET /admin/cobrancas/template`, `POST /admin/cobrancas`, `POST /admin/cobrancas/em-massa` e
