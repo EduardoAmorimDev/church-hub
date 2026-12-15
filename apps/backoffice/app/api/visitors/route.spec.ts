@@ -5,6 +5,7 @@ import { GET, POST } from './route'
 import { GET as getVisitor, PATCH } from './[id]/route'
 import { GET as getDuplicates } from './duplicates/route'
 import { GET as getGroups } from '../groups/route'
+import { GENERIC_ERROR_MESSAGE } from '~/lib/server/backend'
 import { authorizationOf, json, mockBackend } from '~/test/backend'
 import { SESSION_EXPIRED_BODY, signedInStore } from '~/test/routeSession'
 import { createCookieStore, type FakeCookieStore } from '~/test/session'
@@ -138,6 +139,40 @@ describe('GET /api/visitors — criterion 57', () => {
     expect(res.status).toBe(401)
     await expect(res.json()).resolves.toEqual(SESSION_EXPIRED_BODY)
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('GET /api/visitors — criterion 16 (external-dependency failure)', () => {
+  const reviewQueueItem = {
+    idPessoa: 'vis-01',
+    nome: 'Visitante Exemplo 01',
+    telefone: '11980000001',
+    criadoEm: '2026-12-14T12:00:00.000Z',
+    gruposVinculados: ['gc-1'],
+    possiveisDuplicatas: []
+  }
+
+  it('C16 BFF answers 502 for a body that is not the visitor list', async () => {
+    const bodies: unknown[] = [
+      [reviewQueueItem],
+      { data: [reviewQueueItem] },
+      { data: [fakeVisitor, { ...fakeVisitor, primeiraVisita: null }] },
+      { data: null },
+      { data: { items: [fakeVisitor] } },
+      null
+    ]
+    mockBackend({
+      '/admin/visitantes': bodies.map(body => () => json(body, 200))
+    })
+
+    for (const body of bodies) {
+      const res = await GET(listRequest())
+
+      expect({ body, status: res.status }).toEqual({ body, status: 502 })
+      await expect(res.json()).resolves.toEqual({
+        message: GENERIC_ERROR_MESSAGE
+      })
+    }
   })
 })
 

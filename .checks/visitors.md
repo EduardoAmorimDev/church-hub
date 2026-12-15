@@ -236,6 +236,7 @@ Proof: `npm test -w web -- people/visitors/VisitorsPage.spec.tsx -t "C15 "`
 
 Nenhum toast é chamado.
 Proof: `npm test -w web -- people/visitors/VisitorsPage.spec.tsx -t "C16 "`
+Proof: `npm test -w web -- app/api/visitors/route.spec.ts -t "C16 "`
 
 **C17**: Uma busca "zzz" com `total: 0` mostra o ícone `search_off` e o título "Nenhum visitante
 encontrado para 'zzz'.", e a tabela e o paginador somem. "Limpar busca" tira `search` da URL.
