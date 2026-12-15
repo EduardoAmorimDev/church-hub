@@ -90,6 +90,28 @@ exposes `lint` / `typecheck` (and `test` if it has specs) so turbo picks it up.
 4. When a doc contradicts the code, do not fix either silently: point out the divergence and ask
    the owner which one is right.
 
+## Regras de negócio
+
+Business rules live in `docs/domain/<flow>.md`, one file per flow, each with an owner and a
+validation status. The file name is English `snake_case` (`growth_group_reports.md`); the text is
+pt-BR. Each file has the header `**Dono:** … · **Status:** …` and the sections "Contexto",
+"Regras", "Exceções e casos de borda", "Fora do escopo do front", "Perguntas em aberto" and
+"Arquivos", in that order.
+
+1. Every business rule a delivery creates or changes is written in `docs/domain/<flow>.md` in the
+   same commit as the change. A new flow gets its file and its row in the `docs/index.md` table.
+2. A rule is one line:
+   `- **RN-NN.** <one verifiable sentence>. Fonte: .tasks/<task>.md critério <n>` (or `Decided`
+   in place of the criterion). Business rules only (who may do what, what counts as late,
+   duplicates, required fields), not copy or layout. Synthetic data only.
+3. Whenever a rule is created or changed, the status goes back to
+   "rascunho, aguardando validação do dono", and the final answer tells the owner there is a rule
+   to validate (file and `RN-NN`).
+4. Só o dono muda o status para "validado em AAAA-MM-DD": an agent never writes that status, not
+   even when copying it from another file.
+5. When a domain doc contradicts the code, do not fix either silently: point out the divergence
+   (the rule and the code line) and ask the owner which one is right.
+
 ## tlc-implement
 
 profile: ui

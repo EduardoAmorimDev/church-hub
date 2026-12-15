@@ -21,7 +21,11 @@ próprio mapa, com caminhos relativos à app.
 Regras de negócio por fluxo, em `docs/domain/` (nome do arquivo em inglês, `snake_case`; texto
 em pt-BR). Cada doc tem dono e status de validação; o protocolo está no `AGENTS.md`.
 
-Ainda não há doc de domínio.
+| Fluxo                                                       | Doc                                   |
+| ----------------------------------------------------------- | ------------------------------------- |
+| Membros: lista, cadastro, edição e inativação               | `docs/domain/members.md`              |
+| Início: relatórios de GC atrasados, conformidade e cobrança | `docs/domain/growth_group_reports.md` |
+| Visitantes: lista, cadastro, edição e duplicata             | `docs/domain/visitors.md`             |
 
 ## Backend
 
