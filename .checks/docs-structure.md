@@ -291,3 +291,9 @@ Proof: `test -x .githooks/pre-push && grep -q 'npm run verify' .githooks/pre-pus
     `main`. Sem mudar a skill (C13 removido), ela continua tratando a `main` como protegida;
   - o comentário em `packages/ui/jest.config.mjs` ainda cita `apps/native`. É código, não doc
     viva, e ficou como está.
+- **Orquestrador, entre os lotes A e B:**
+  - O gate falhava por timeout de specs jsdom quando turbo rodava as duas suítes juntas. Os
+    dois `jest.config.mjs` ganharam `maxWorkers: '50%'` (commits `2961963` e `f136b6e`), e o
+    gate passou duas vezes seguidas com `--force`. A alternativa rejeitada foi aumentar o
+    `testTimeout`, que esconderia a sobrecarga em vez de tirá-la.
+  - A prova de C2 perdeu os espaços na formatação e foi corrigida (`2f80566`).
