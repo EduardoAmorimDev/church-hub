@@ -23,6 +23,9 @@ export type SectionProps = {
   headingLevel?: 2 | 3
   /** invariant: outside `default`, body and footer give way to the state. */
   state?: SectionState
+  /** invariant: names the `loading` Spinner's status; defaults to
+   * "Carregando". */
+  loadingLabel?: string
   /** invariant: shown as the page EmptyState, medium and neutral. */
   empty?: EmptyStateProps
   /** invariant: shown as the page EmptyState, medium, in the error status. */

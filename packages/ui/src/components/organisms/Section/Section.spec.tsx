@@ -326,6 +326,15 @@ describe('Section', () => {
     expect(spinner).toHaveAttribute('data-spinner')
   })
 
+  it('C15 loadingLabel names the Spinner status and the section stays busy', () => {
+    renderSection({ loadingLabel: 'Carregando visitantes…', state: 'loading' })
+
+    expect(
+      within(regionOf()).getByRole('status', { name: 'Carregando visitantes…' })
+    ).toHaveAttribute('data-spinner')
+    expect(regionOf()).toHaveAttribute('aria-busy', 'true')
+  })
+
   it('O047 empty is the page EmptyState, medium and neutral, with its props', () => {
     renderSection({
       empty: {

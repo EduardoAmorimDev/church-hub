@@ -69,6 +69,7 @@ export const Section = ({
   footerType = 'button',
   headingLevel = 2,
   id,
+  loadingLabel,
   search,
   simple = false,
   state = 'default',
@@ -144,7 +145,7 @@ export const Section = ({
       ) : (
         <div className={slots.state()} data-state={state}>
           {state === 'loading' ? (
-            <Spinner color="neutral" size="medium" />
+            <Spinner color="neutral" label={loadingLabel} size="medium" />
           ) : (
             stateProps && (
               <EmptyState

@@ -134,7 +134,7 @@ export const Empty: StoryObj<SectionProps> = {
 }
 
 export const Loading: StoryObj<SectionProps> = {
-  args: { state: 'loading' }
+  args: { loadingLabel: 'Carregando membros…', state: 'loading' }
 }
 
 export const ErrorState: StoryObj<SectionProps> = {
