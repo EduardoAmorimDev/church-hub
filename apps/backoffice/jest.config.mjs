@@ -37,6 +37,9 @@ const serverSpecs = [
 
 /** @type {import('jest').Config} */
 const config = {
+  // why: turbo runs the web and ui suites at once; each taking every core timed
+  // out jsdom specs at random under that load (docs-structure C47).
+  maxWorkers: '50%',
   projects: [
     {
       displayName: 'server',
