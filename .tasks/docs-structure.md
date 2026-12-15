@@ -292,14 +292,14 @@ Hoje as instruções do repositório se contradizem e apontam para arquivos que 
 
 ## Impact
 
-| Front          | What changes                                                                                                                                                                                                           |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| contexto fixo  | toda sessão passa a carregar `docs/index.md` e a constituição, cerca de 4 mil tokens a mais que hoje; antes a constituição era só pedida, não importada                                                                |
-| caminhos       | `docs/constitution.md`, `docs/commit-convention.md`, `docs/pending.md` e `packages/docs/` mudam de lugar ou somem; `.tasks/` e `.checks/` antigos citam os caminhos velhos e ficam como estão (são registro histórico) |
-| skills globais | `commit-organizer` e `open-pr` ganham o layout `docs/principles/`; continuam aceitando os layouts antigos, então o `viacerta-web-workspace` não muda                                                                   |
-| workflow       | a regra de branch e PR muda para commit na `main`; a memória do agente (`feedback_work_on_main`) já segue isso                                                                                                         |
-| GitHub         | primeiro workflow do repo; todo push na `main` passa a gastar minutos de Actions                                                                                                                                       |
-| stored data    | nothing to migrate                                                                                                                                                                                                     |
+| Front          | What changes                                                                                                                                                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| contexto fixo  | toda sessão passa a carregar `docs/index.md` e a constituição, cerca de 4 mil tokens a mais que hoje; antes a constituição era só pedida, não importada                                                                                       |
+| caminhos       | `docs/constitution.md`, `docs/commit-convention.md`, `docs/pending.md` e `packages/docs/` mudam de lugar ou somem; `.tasks/` e `.checks/` antigos citam os caminhos velhos e ficam como estão (são registro histórico)                        |
+| skills globais | nada muda fora do monorepo (dono, 2026-12-15): `commit-organizer` e `open-pr` não acham `docs/principles/` e caem nos padrões delas, que tratam a `main` como protegida; o `AGENTS.md` e a convenção dizem que o commit na `main` é permitido |
+| workflow       | a regra de branch e PR muda para commit na `main`; a memória do agente (`feedback_work_on_main`) já segue isso                                                                                                                                |
+| GitHub         | primeiro workflow do repo; todo push na `main` passa a gastar minutos de Actions                                                                                                                                                              |
+| stored data    | nothing to migrate                                                                                                                                                                                                                            |
 
 ## Decided
 
