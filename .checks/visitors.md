@@ -565,3 +565,55 @@ O Unresolved 7 (asterisco no DS inteiro) é a linha 1 de Landing, provada em C31
   papel de arrastar da coluna, então a prova lê `thead th`. Testar o debounce com o relógio falso
   em `advanceTimers: true`: o tempo real somava milissegundos e furava os 300 ms; o C62 usa relógio
   manual.
+- **Fronteira (lote 2):** fechadas C19–C53, C61 e C65; C1–C18, C54–C60, C62, C64 e C66
+  continuam verdes. Último commit de código `5dbf83a`. Provas em duas invocações com
+  `-t "C(1|…|66) "`: `web` 189 passaram, 0 falharam (inclui os C-homônimos de outras tasks em
+  `mock/handlers.spec.ts` e `mock/contract.spec.ts`); `@church/ui` 11 passaram (C13, C31).
+  `npm run verify` verde (web 629 testes, ui 4227).
+  - Ressalva C30: o `DateField` do DS acrescenta o próprio "Use dia, mês e ano." (M030,
+    `figma-audit-molecules`) a qualquer `helperText`; a ajuda renderizada é
+    "Formato dd/mm/aaaa. Use dia, mês e ano.". A prova lê a descrição do campo contendo
+    "Formato dd/mm/aaaa.". Tirar a duplicação pede decisão do dono: tirar o helper da task (fica
+    só o do DS) ou mudar o `DateField`.
+  - Ressalva Unresolved 7: o `RadioGroup` desenha o próprio " \*" na `legend`, fora do `Label`;
+    a linha 1 de Landing fala só do `Label`, então ele continua com asterisco.
+- **Decidido durante o lote 2:**
+  - DS: `toast.*` aceita `autoClose` (linha nova em Landing). `Label` sem asterisco; os specs de
+    `Select` (C5), `DateField` (C24), `TextField` (M010, M019) e `Label` (M015, M019) passaram a
+    afirmar a ausência do "\*" (mudança decidida); comentários e stories de `TextField`,
+    `TextArea`, `Select`, `DateField` e `Toast` acompanham.
+  - HTTP: `lib/http.ts` rejeita com `HttpError` (`status`, `body`; a mensagem continua
+    `HTTP <status>`). `services/visitors.ts` ganhou `get` (sem toast; 403 ainda avisa), `create`
+    (`{ status: 'created' | 'duplicate' }`; 409 vira a duplicata, outra falha rejeita sem toast),
+    `update` (toast do `apiFetch`; 409 incluído, Unresolved 14) e `findDuplicate` (falha = sem
+    correspondência).
+  - Formulário: `lib/visitorSchema.ts` (`visitorSchema(today)`, `visitorResolver`, que lê o
+    "hoje" da igreja a cada validação, e `emptyVisitorForm(now)`). Telefone exige 10 ou 11
+    dígitos (mesma mensagem); e-mail e bairro vazios viram `null`. `visitors/VisitorFields.tsx`
+    desenha os seis campos e busca `/api/groups`; "Sem GC" é a opção de valor `''`.
+  - Drawer: `VisitorDrawer` busca o próprio detalhe e guarda o modo (`mode` só é o inicial; outro
+    visitante ou outro modo pedido reinicia). Props novas: `list` (`ids`, `page`, `pageSize`,
+    `total`), `onStep(±1)`, `onOpenVisitor`, `onNotFound`, `onSaved`. Rótulos de ‹ ›: "Visitante
+    anterior" e "Próximo visitante". O `VisitorsPage` atravessa a página com `pendingStep` (abre o
+    1º ou o último da página vizinha quando ela carrega). Não encontrado: `toast.error` "Visitante
+    não encontrado." (id `visitor-not-found`). A edição salva com `aceitarDuplicata: false` e
+    mostra o telefone formatado. O diálogo de descarte é `Dialog` `destructive`, irmão do drawer.
+  - Modal: `AddVisitorModal` só é montado com `modal=add-visitor` (cada abertura começa vazia).
+    A checagem de duplicata roda ao sair de Telefone (com dígitos) ou E-mail (com texto); só a
+    última checagem acende o alerta, e editar qualquer dos dois apaga. "Cadastrar visitante" fica
+    `disabled` enquanto envia ou com o alerta à mostra.
+  - Breakpoints: os `Filter` de rótulo levam `hidden desktop-up:inline-flex`; o "Filtros"
+    (`icon`) `hidden tablet-up:inline-flex desktop-up:hidden`; o `iconOnly` `tablet-up:hidden`.
+    Os dois abrem um `Drawer` "Filtros" com os `Select` GC e Data, que aplicam na hora. A `Table`
+    leva `mobile-only:hidden`, o `TableCardList` `hidden mobile-only:flex` (cards de
+    `visitorCards` em `visitorRows.tsx`), e o `FloatingButton` fica fora da `Section`.
+  - Specs do lote 1: como o `TableCardList` repete os nomes no DOM (o jsdom não aplica media
+    query), as consultas de nome em `VisitorsPage.spec.tsx` passaram a ler dentro da tabela
+    (`inTable`, `findInTable`); nenhuma asserção saiu. O roteador de `fetch` do spec ganhou
+    `detailRoute` (por padrão nunca responde), `createRoute` e `duplicatesRoute`, e
+    `visitorRequests()` conta só os `GET`.
+- **Abandonado:** ler `formState.isDirty` dentro do handler de "Cancelar" (o proxy do
+  react-hook-form só acompanha o que o render lê; o C51 não abria o diálogo). Passar a
+  `navigation` do drawer com o `visitorId` atual: ao fechar, ela virava `undefined`, a posição
+  mudava durante a saída e o `Drawer` do DS devolvia o foco ao próprio corpo, tirando-o da linha
+  (C27); o drawer agora guarda o último visitante mostrado (`shownId`).
