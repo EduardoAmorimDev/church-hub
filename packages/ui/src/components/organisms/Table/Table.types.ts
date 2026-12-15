@@ -78,6 +78,10 @@ export type TableProps = {
   layout?: TableLayout
   loadingContent?: ReactNode
   onColumnOrderChange?: (columnIds: string[]) => void
+  /** invariant: with it every data row is focusable and opens on a click
+   * anywhere in it or on Enter; a click born in a control of a cell (a
+   * button, link, menu or checkbox) does not open it. */
+  onRowClick?: (id: string) => void
   onSelectionChange?: (ids: string[]) => void
   /** invariant: reports the next direction, never 'none': none and
    * descending go to ascending, ascending goes to descending. */

@@ -1281,3 +1281,163 @@ describe('Table by breakpoint (figma-audit-templates)', () => {
     expect(rootOf()).not.toHaveClass('overflow-x-auto')
   })
 })
+
+describe('Table clickable rows — visitors criterion 13', () => {
+  const actionColumns: ColumnDefinition[] = [
+    { header: 'Nome', id: 'name' },
+    { header: 'Ações', id: 'actions', reorderable: false }
+  ]
+  const onView = jest.fn()
+  const actionRows: TableRowData[] = [
+    {
+      cells: {
+        actions: {
+          actions: [
+            {
+              'aria-label': 'Ver',
+              icon: <span>v</span>,
+              onClick: onView
+            },
+            {
+              'aria-label': 'Mais ações',
+              icon: <span>m</span>,
+              menu: [{ label: 'Editar' }]
+            }
+          ],
+          type: 'action'
+        },
+        name: {
+          label: 'Pessoa Exemplo A',
+          paragraph: 'Membro',
+          type: 'default'
+        }
+      },
+      id: 'r1'
+    },
+    {
+      cells: { name: { label: 'Pessoa Exemplo B', type: 'default' } },
+      id: 'r2'
+    }
+  ]
+
+  const rowOf = (name: string) => {
+    const row = screen.getByText(name).closest('tr')
+    if (!row) throw new Error(`no row for ${name}`)
+    return row
+  }
+
+  beforeEach(() => onView.mockClear())
+
+  it('C13 a click on any cell of the row calls onRowClick with its id', async () => {
+    const onRowClick = jest.fn()
+    render(
+      <Table
+        caption="Pessoas"
+        columns={actionColumns}
+        onRowClick={onRowClick}
+        rows={actionRows}
+      />
+    )
+
+    await userEvent.click(screen.getByText('Membro'))
+    await userEvent.click(screen.getByText('Pessoa Exemplo B'))
+
+    expect(onRowClick.mock.calls).toEqual([['r1'], ['r2']])
+  })
+
+  it('C13 Enter on a focused row calls onRowClick; each row is focusable', async () => {
+    const onRowClick = jest.fn()
+    render(
+      <Table
+        caption="Pessoas"
+        columns={actionColumns}
+        onRowClick={onRowClick}
+        rows={actionRows}
+      />
+    )
+    const row = rowOf('Pessoa Exemplo B')
+
+    expect(row).toHaveAttribute('tabindex', '0')
+    expect(rowOf('Pessoa Exemplo A')).toHaveAttribute('tabindex', '0')
+    row.focus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(onRowClick).toHaveBeenCalledWith('r2')
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('C13 a click on a cell action button or its menu does not fire onRowClick', async () => {
+    const onRowClick = jest.fn()
+    render(
+      <Table
+        caption="Pessoas"
+        columns={actionColumns}
+        onRowClick={onRowClick}
+        rows={actionRows}
+      />
+    )
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Mais ações' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Editar' }))
+
+    expect(onView).toHaveBeenCalledTimes(1)
+    expect(onRowClick).not.toHaveBeenCalled()
+  })
+
+  it('C13 Enter on a cell control does not fire onRowClick', async () => {
+    const onRowClick = jest.fn()
+    render(
+      <Table
+        caption="Pessoas"
+        columns={actionColumns}
+        onRowClick={onRowClick}
+        rows={actionRows}
+      />
+    )
+
+    screen.getByRole('button', { name: 'Ver' }).focus()
+    await userEvent.keyboard('{Enter}')
+
+    expect(onView).toHaveBeenCalledTimes(1)
+    expect(onRowClick).not.toHaveBeenCalled()
+  })
+
+  it('C13 a click on the selection checkbox does not fire onRowClick', async () => {
+    const onRowClick = jest.fn()
+    render(<ControlledTable onRowClick={onRowClick} />)
+
+    await userEvent.click(
+      within(rowOf('Pessoa Exemplo A')).getByRole('checkbox')
+    )
+
+    expect(onRowClick).not.toHaveBeenCalled()
+  })
+
+  it('C13 without onRowClick a row is neither focusable nor a pointer target', () => {
+    render(
+      <Table caption="Pessoas" columns={actionColumns} rows={actionRows} />
+    )
+    const row = rowOf('Pessoa Exemplo A')
+
+    expect(row).not.toHaveAttribute('tabindex')
+    expect(row).not.toHaveClass('cursor-pointer')
+  })
+
+  it('C13 a clickable row takes the pointer and the focus ring', () => {
+    render(
+      <Table
+        caption="Pessoas"
+        columns={actionColumns}
+        onRowClick={() => {}}
+        rows={actionRows}
+      />
+    )
+
+    expect(rowOf('Pessoa Exemplo A')).toHaveClass(
+      'cursor-pointer',
+      'focus-visible:outline-2',
+      'focus-visible:outline-focus-ring'
+    )
+  })
+})

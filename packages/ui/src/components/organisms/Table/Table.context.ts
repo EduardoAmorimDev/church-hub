@@ -20,6 +20,7 @@ export type TableContextValue = {
   layout: TableLayout
   /** Moves `activeId` to `overId`'s position. Out-of-range ids are ignored. */
   moveColumn: (activeId: string, overId: string) => void
+  onRowClick?: TableProps['onRowClick']
   onSortChange?: TableProps['onSortChange']
   rows: ReadonlyArray<TableRowData>
   selectable: boolean

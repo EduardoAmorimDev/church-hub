@@ -288,6 +288,12 @@ export const LoadingMessage: StoryObj<typeof Table> = {
 
 export const Error: StoryObj<typeof Table> = { args: { state: 'error' } }
 
+// why: a row that opens a record (a drawer) takes a click anywhere in it or
+// Enter; the controls of its cells keep their own clicks.
+export const ClickableRows: StoryObj<typeof Table> = {
+  args: { onRowClick: () => {}, selectable: false }
+}
+
 const prioritized: ColumnDefinition[] = columns.map(column =>
   column.id === 'ministry' ? { ...column, priority: 2 } : column
 )

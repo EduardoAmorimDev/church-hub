@@ -13,7 +13,15 @@ export const rowSurface = tv({
     // why: Lamb "linha atenuada (GC inativo)" paints the text text/secondary;
     // a selected row keeps its fill under the pointer, as in Lamb.
     disabled: { true: 'text-secondary' },
-    selected: { true: 'bg-selected hover:bg-selected' }
+    selected: { true: 'bg-selected hover:bg-selected' },
+    // why: a clickable row (`onRowClick`) is one target, so it takes the
+    // pointer and the focus ring of a control.
+    clickable: {
+      true: [
+        'cursor-pointer',
+        'focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring'
+      ]
+    }
   }
 })
 
