@@ -1,7 +1,14 @@
 import { randomUUID } from 'node:crypto'
+import { churchToday } from '~/lib/churchDate'
 import { weekStarts } from '~/lib/lateGroups'
 import type { Gender, MemberItem } from '~/types/members'
-import type { MockDb, RawPerson, Report } from './db'
+import type {
+  VisitorDetail,
+  VisitorDuplicate,
+  VisitorGroup,
+  VisitorItem
+} from '~/types/visitors'
+import type { MockDb, RawPerson, RawVisitor, Report } from './db'
 
 export type MockRequest = {
   method: string
@@ -365,6 +372,299 @@ function nudge(db: MockDb, req: MockRequest): MockResponse {
   )
 }
 
+const VISITORS_PAGE_SIZE = 10
+const MISSING_CONTACT = 'Informe telefone ou e-mail'
+const DUPLICATE_MESSAGE = 'Já existe um cadastro com este telefone ou e-mail.'
+
+const digitsOf = (value: string) => value.replace(/\D/g, '')
+
+// why: contract §2 searches names without case or accents.
+const folded = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+
+function visitorGroup(db: MockDb, id: string | null): VisitorGroup | null {
+  const found = db.gruposCrescimento.find(group => group.id === id)
+  return found ? { id: found.id, nome: found.nome, rede: found.rede } : null
+}
+
+function visitorItem(db: MockDb, visitor: RawVisitor): VisitorItem {
+  return {
+    idPessoa: visitor.idPessoa,
+    nome: visitor.nome,
+    telefone: visitor.telefone,
+    primeiraVisita: visitor.primeiraVisita,
+    grupoCrescimento: visitorGroup(db, visitor.idGc),
+    possivelDuplicata: visitor.possivelDuplicataDe !== null
+  }
+}
+
+function visitorDetail(db: MockDb, visitor: RawVisitor): VisitorDetail {
+  return {
+    idPessoa: visitor.idPessoa,
+    nome: visitor.nome,
+    telefone: visitor.telefone,
+    email: visitor.email,
+    bairro: visitor.bairro,
+    cidade: visitor.cidade,
+    primeiraVisita: visitor.primeiraVisita,
+    totalVisitas: visitor.historico.length,
+    origem: visitor.origem,
+    novo: visitor.novo,
+    whatsappUrl: visitor.telefone
+      ? `https://wa.me/55${visitor.telefone}`
+      : null,
+    grupoCrescimento: visitorGroup(db, visitor.idGc),
+    possivelDuplicataDe: visitor.possivelDuplicataDe,
+    historico: [...visitor.historico].sort((a, b) =>
+      b.data.localeCompare(a.data)
+    )
+  }
+}
+
+function matchesSearch(visitor: RawVisitor, search: string): boolean {
+  const term = search.trim()
+  if (term === '') return true
+  // invariant: a term of digits and phone punctuation searches the phone.
+  if (/^[\d\s()+.-]+$/.test(term)) {
+    const digits = digitsOf(term)
+    if (digits !== '' && visitor.telefone.includes(digits)) return true
+  }
+  return folded(visitor.nome).includes(folded(term))
+}
+
+function listVisitors(db: MockDb, req: MockRequest): MockResponse {
+  const { busca, idGc, primeiraVisitaDe, primeiraVisitaAte } = req.query
+  const visitors = db.visitantes
+    .filter(
+      visitor =>
+        matchesSearch(visitor, busca ?? '') &&
+        (!idGc || visitor.idGc === idGc) &&
+        (!primeiraVisitaDe || visitor.primeiraVisita >= primeiraVisitaDe) &&
+        (!primeiraVisitaAte || visitor.primeiraVisita <= primeiraVisitaAte)
+    )
+    .sort(
+      (a, b) =>
+        b.primeiraVisita.localeCompare(a.primeiraVisita) ||
+        a.nome.localeCompare(b.nome, 'pt-BR')
+    )
+  const page = positiveInt(req.query.page, 1)
+  const limit = positiveInt(req.query.limit, VISITORS_PAGE_SIZE)
+  return {
+    status: 200,
+    body: {
+      data: visitors
+        .slice((page - 1) * limit, page * limit)
+        .map(visitor => visitorItem(db, visitor))
+    },
+    headers: {
+      'pagination-total': String(visitors.length),
+      'pagination-page': String(page)
+    }
+  }
+}
+
+const findVisitor = (db: MockDb, id: string | undefined) =>
+  db.visitantes.find(visitor => visitor.idPessoa === id)
+
+function getVisitor(
+  db: MockDb,
+  _req: MockRequest,
+  params: Params
+): MockResponse {
+  const visitor = findVisitor(db, params.idPessoa)
+  return visitor ? ok(visitorDetail(db, visitor)) : noContent()
+}
+
+type Contact = { telefone?: string; email?: string; ignore?: string }
+
+/** invariant: visitors first, then members; the first match wins (§4). */
+function findDuplicate(
+  db: MockDb,
+  { telefone, email, ignore }: Contact
+): VisitorDuplicate | null {
+  const phone = telefone ? digitsOf(telefone) : ''
+  const mail = email?.trim().toLowerCase() ?? ''
+  const fieldOf = (otherPhone: string, otherMail: string | null) =>
+    phone !== '' && digitsOf(otherPhone) === phone
+      ? 'telefone'
+      : mail !== '' && otherMail?.trim().toLowerCase() === mail
+        ? 'email'
+        : null
+
+  for (const visitor of db.visitantes) {
+    if (visitor.idPessoa === ignore) continue
+    const campo = fieldOf(visitor.telefone, visitor.email)
+    if (campo)
+      return {
+        idPessoa: visitor.idPessoa,
+        nome: visitor.nome,
+        tipo: 'visitante',
+        campo,
+        nomeGrupoCrescimento: visitorGroup(db, visitor.idGc)?.nome ?? null,
+        primeiraVisita: visitor.primeiraVisita
+      }
+  }
+  for (const person of db.pessoas) {
+    if (person._id === ignore) continue
+    const campo = fieldOf(person._telefone, person._email || null)
+    if (campo)
+      return {
+        idPessoa: person._id,
+        nome: person._nome,
+        tipo: 'membro',
+        campo,
+        nomeGrupoCrescimento: null,
+        primeiraVisita: null
+      }
+  }
+  return null
+}
+
+function duplicates(db: MockDb, req: MockRequest): MockResponse {
+  const { telefone, email, ignorarIdPessoa } = req.query
+  if (!filled(telefone) && !filled(email)) {
+    return businessError(400, 'BusinessException', MISSING_CONTACT)
+  }
+  const found = findDuplicate(db, {
+    telefone,
+    email,
+    ignore: ignorarIdPessoa
+  })
+  return found ? ok(found) : noContent()
+}
+
+type VisitorFields = {
+  stored: Pick<
+    RawVisitor,
+    'nome' | 'telefone' | 'email' | 'bairro' | 'primeiraVisita' | 'idGc'
+  >
+  acceptDuplicate: boolean
+}
+
+const optionalText = (value: unknown) => (filled(value) ? value.trim() : null)
+
+function isIsoDay(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const time = Date.parse(`${value}T00:00:00Z`)
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value)
+}
+
+/** The fields, or the 400 for the first rule they break (contract §5). */
+function visitorFields(
+  db: MockDb,
+  body: unknown
+): VisitorFields | MockResponse {
+  const input = isRecord(body) ? body : {}
+  const invalid = (message: string) =>
+    businessError(400, 'BusinessException', message)
+  const phone = digitsOf(text(input.telefone))
+  const firstVisit = text(input.primeiraVisita)
+  const groupId = optionalText(input.idGc)
+
+  if (!filled(input.nome)) return invalid('Informe o nome.')
+  if (phone.length !== 10 && phone.length !== 11)
+    return invalid('Informe DDD e número.')
+  if (!isIsoDay(firstVisit))
+    return invalid('Informe a data da primeira visita.')
+  if (firstVisit > churchToday(new Date()))
+    return invalid('A primeira visita não pode ser no futuro.')
+  if (groupId && !visitorGroup(db, groupId))
+    return invalid('GC inexistente ou inativo')
+  return {
+    stored: {
+      nome: text(input.nome).trim(),
+      telefone: phone,
+      email: optionalText(input.email),
+      bairro: optionalText(input.bairro),
+      primeiraVisita: firstVisit,
+      idGc: groupId
+    },
+    acceptDuplicate: input.aceitarDuplicata === true
+  }
+}
+
+/** The suspected duplicate to keep, or the 409 to answer with. */
+function duplicateOf(
+  db: MockDb,
+  fields: VisitorFields,
+  ignore?: string
+): RawVisitor['possivelDuplicataDe'] | MockResponse {
+  const found = findDuplicate(db, {
+    telefone: fields.stored.telefone,
+    email: fields.stored.email ?? undefined,
+    ignore
+  })
+  if (!found) return null
+  if (!fields.acceptDuplicate) {
+    return {
+      status: 409,
+      body: {
+        error: 'PossivelDuplicataException',
+        message: DUPLICATE_MESSAGE,
+        duplicata: found
+      }
+    }
+  }
+  return { idPessoa: found.idPessoa, nome: found.nome, tipo: found.tipo }
+}
+
+const isAnswer = (value: unknown): value is MockResponse =>
+  isRecord(value) && typeof value.status === 'number'
+
+function createVisitor(db: MockDb, req: MockRequest): MockResponse {
+  const fields = visitorFields(db, req.body)
+  if (isAnswer(fields)) return fields
+  const duplicate = duplicateOf(db, fields)
+  if (isAnswer(duplicate)) return duplicate
+  // invariant: a manual entry is born reviewed, from the Painel, with one
+  // `culto` visit registered by whoever entered it (contract §5).
+  const visitor: RawVisitor = {
+    idPessoa: `vis-${randomUUID()}`,
+    ...fields.stored,
+    cidade: null,
+    origem: 'painel',
+    novo: false,
+    possivelDuplicataDe: duplicate,
+    historico: [
+      {
+        data: fields.stored.primeiraVisita,
+        local: 'culto',
+        nomeGrupoCrescimento: null,
+        registradoPor: db.perfil.nome
+      }
+    ]
+  }
+  db.visitantes.push(visitor)
+  return ok(visitorDetail(db, visitor), 201)
+}
+
+function updateVisitor(
+  db: MockDb,
+  req: MockRequest,
+  params: Params
+): MockResponse {
+  const visitor = findVisitor(db, params.idPessoa)
+  if (!visitor) return noContent()
+  const fields = visitorFields(db, req.body)
+  if (isAnswer(fields)) return fields
+  const duplicate = duplicateOf(db, fields, visitor.idPessoa)
+  if (isAnswer(duplicate)) return duplicate
+  Object.assign(visitor, fields.stored)
+  if (duplicate) visitor.possivelDuplicataDe = duplicate
+  return ok(visitorDetail(db, visitor))
+}
+
+function listGroups(db: MockDb): MockResponse {
+  return ok(
+    db.gruposCrescimento
+      .map(({ id, nome, rede }) => ({ id, nome, rede }))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  )
+}
+
 const ROUTES: ReadonlyArray<Route> = [
   {
     method: 'POST',
@@ -438,6 +738,43 @@ const ROUTES: ReadonlyArray<Route> = [
     pattern: '/admin/cobrancas',
     authenticated: true,
     handler: nudge
+  },
+  {
+    method: 'GET',
+    pattern: '/admin/visitantes',
+    authenticated: true,
+    handler: listVisitors
+  },
+  // invariant: before `:idPessoa`, which would otherwise take "duplicatas".
+  {
+    method: 'GET',
+    pattern: '/admin/visitantes/duplicatas',
+    authenticated: true,
+    handler: duplicates
+  },
+  {
+    method: 'GET',
+    pattern: '/admin/visitantes/:idPessoa',
+    authenticated: true,
+    handler: getVisitor
+  },
+  {
+    method: 'POST',
+    pattern: '/admin/visitantes',
+    authenticated: true,
+    handler: createVisitor
+  },
+  {
+    method: 'PATCH',
+    pattern: '/admin/visitantes/:idPessoa',
+    authenticated: true,
+    handler: updateVisitor
+  },
+  {
+    method: 'GET',
+    pattern: '/admin/grupos-crescimento',
+    authenticated: true,
+    handler: listGroups
   }
 ]
 

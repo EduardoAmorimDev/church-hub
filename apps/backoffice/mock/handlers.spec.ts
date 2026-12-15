@@ -1,4 +1,9 @@
-import { createSeed, type MockDb } from '~/mock/db'
+import {
+  createSeed,
+  NEW_VISITOR_DAYS,
+  SEED_REFERENCE_DAY,
+  type MockDb
+} from '~/mock/db'
 import { MOCKED_ROUTES, handle, type MockResponse } from '~/mock/handlers'
 import { BEARER, request } from '~/test/mockApi'
 
@@ -47,7 +52,7 @@ const PERSON_INPUT = {
 }
 
 describe('mock routes', () => {
-  it('mocks exactly the 12 ibfc-server endpoints the backoffice consumes', () => {
+  it('mocks exactly the 18 ibfc-server endpoints the backoffice consumes', () => {
     expect(MOCKED_ROUTES).toEqual([
       'POST /auth/login',
       'POST /auth/refresh',
@@ -60,7 +65,13 @@ describe('mock routes', () => {
       'POST /core/pessoas',
       'PATCH /core/pessoas/:id',
       'GET /admin/conformidade',
-      'POST /admin/cobrancas'
+      'POST /admin/cobrancas',
+      'GET /admin/visitantes',
+      'GET /admin/visitantes/duplicatas',
+      'GET /admin/visitantes/:idPessoa',
+      'POST /admin/visitantes',
+      'PATCH /admin/visitantes/:idPessoa',
+      'GET /admin/grupos-crescimento'
     ])
   })
 
@@ -422,5 +433,408 @@ describe('seed — criteria 22 and 23', () => {
 
     expect(createSeed()).not.toEqual(db)
     expect(createSeed()).toEqual(createSeed())
+  })
+})
+
+// why: Tuesday, 15 December 2026, 12:00 in São Paulo — the seed's reference day.
+const VISITORS_NOW = new Date('2026-12-15T15:00:00Z')
+
+type ListedVisitor = {
+  idPessoa: string
+  nome: string
+  telefone: string
+  primeiraVisita: string
+  grupoCrescimento: { id: string; nome: string; rede: string | null } | null
+  possivelDuplicata: boolean
+}
+
+const VISITOR_INPUT = {
+  nome: 'Visitante Exemplo Novo',
+  telefone: '11980000099',
+  email: 'novo@example.test',
+  bairro: null,
+  primeiraVisita: '2026-12-14',
+  idGc: 'gc-2',
+  aceitarDuplicata: false
+}
+
+describe('visitors — criteria 54, 55, 5, 8 and Unresolved 4', () => {
+  beforeEach(() => {
+    jest.setSystemTime(VISITORS_NOW)
+  })
+
+  const listVisitors = (query: Record<string, string> = {}) =>
+    answer('GET', '/admin/visitantes', { headers: BEARER, query })
+
+  const allVisitors = (query: Record<string, string> = {}) =>
+    data<ListedVisitor[]>(listVisitors({ limit: '100', ...query }))
+
+  it('C54 GET /admin/visitantes answers 200 with the pagination headers, 10 per page by default', () => {
+    const res = listVisitors()
+
+    expect(res.status).toBe(200)
+    expect(data<ListedVisitor[]>(res)).toHaveLength(10)
+    expect(res.headers).toEqual({
+      'pagination-total': '60',
+      'pagination-page': '1'
+    })
+    expect(Object.keys(data<ListedVisitor[]>(res)[0] ?? {}).sort()).toEqual(
+      [
+        'grupoCrescimento',
+        'idPessoa',
+        'nome',
+        'possivelDuplicata',
+        'primeiraVisita',
+        'telefone'
+      ].sort()
+    )
+  })
+
+  it('C54 the detail answers 200 with the §3 shape, and 204 for an unknown id', () => {
+    const res = answer('GET', '/admin/visitantes/vis-03', { headers: BEARER })
+
+    expect(res.status).toBe(200)
+    expect(data(res)).toMatchObject({
+      idPessoa: 'vis-03',
+      nome: 'Visitante Exemplo 03',
+      telefone: '11980000003',
+      primeiraVisita: '2026-12-13',
+      totalVisitas: expect.any(Number),
+      origem: 'painel',
+      novo: false,
+      whatsappUrl: 'https://wa.me/5511980000003',
+      grupoCrescimento: {
+        id: 'gc-1',
+        nome: 'GC Exemplo 1',
+        rede: 'Rede Exemplo'
+      },
+      possivelDuplicataDe: null,
+      historico: expect.any(Array)
+    })
+    expect(
+      answer('GET', '/admin/visitantes/nao-existe', { headers: BEARER })
+    ).toEqual({ status: 204 })
+  })
+
+  it('C54 duplicates answer 200 with the first match, 204 without one, and 400 without a parameter', () => {
+    const byPhone = answer('GET', '/admin/visitantes/duplicatas', {
+      headers: BEARER,
+      query: { telefone: '11980000003' }
+    })
+    expect(byPhone).toEqual({
+      status: 200,
+      body: {
+        data: {
+          idPessoa: 'vis-03',
+          nome: 'Visitante Exemplo 03',
+          tipo: 'visitante',
+          campo: 'telefone',
+          nomeGrupoCrescimento: 'GC Exemplo 1',
+          primeiraVisita: '2026-12-13'
+        }
+      }
+    })
+    expect(
+      data(
+        answer('GET', '/admin/visitantes/duplicatas', {
+          headers: BEARER,
+          query: { email: 'pessoa05@example.test' }
+        })
+      )
+    ).toEqual({
+      idPessoa: 'pessoa-05',
+      nome: 'Pessoa Exemplo 05',
+      tipo: 'membro',
+      campo: 'email',
+      nomeGrupoCrescimento: null,
+      primeiraVisita: null
+    })
+    expect(
+      answer('GET', '/admin/visitantes/duplicatas', {
+        headers: BEARER,
+        query: { telefone: '11980000003', ignorarIdPessoa: 'vis-03' }
+      })
+    ).toEqual({ status: 204 })
+    expect(
+      answer('GET', '/admin/visitantes/duplicatas', {
+        headers: BEARER,
+        query: { telefone: '11999999999' }
+      })
+    ).toEqual({ status: 204 })
+    expect(
+      answer('GET', '/admin/visitantes/duplicatas', { headers: BEARER })
+    ).toEqual({
+      status: 400,
+      body: {
+        error: 'BusinessException',
+        message: 'Informe telefone ou e-mail'
+      }
+    })
+  })
+
+  it('C54 POST answers 201 with the detail of a reviewed Painel entry', () => {
+    const res = answer('POST', '/admin/visitantes', {
+      headers: BEARER,
+      body: VISITOR_INPUT
+    })
+
+    expect(res.status).toBe(201)
+    expect(data(res)).toMatchObject({
+      nome: 'Visitante Exemplo Novo',
+      telefone: '11980000099',
+      origem: 'painel',
+      totalVisitas: 1,
+      grupoCrescimento: { id: 'gc-2' },
+      possivelDuplicataDe: null,
+      historico: [
+        {
+          data: '2026-12-14',
+          local: 'culto',
+          nomeGrupoCrescimento: null,
+          registradoPor: 'Admin Exemplo'
+        }
+      ]
+    })
+  })
+
+  it('C54 PATCH answers 200 with the merged detail, and 204 for an unknown id', () => {
+    const res = answer('PATCH', '/admin/visitantes/vis-04', {
+      headers: BEARER,
+      body: {
+        ...VISITOR_INPUT,
+        nome: 'Visitante Exemplo Editado',
+        telefone: '11980000004',
+        email: null
+      }
+    })
+
+    expect(res.status).toBe(200)
+    expect(data(res)).toMatchObject({
+      idPessoa: 'vis-04',
+      nome: 'Visitante Exemplo Editado'
+    })
+    expect(
+      answer('PATCH', '/admin/visitantes/nao-existe', {
+        headers: BEARER,
+        body: VISITOR_INPUT
+      })
+    ).toEqual({ status: 204 })
+  })
+
+  it.each([
+    [{ nome: '' }, 'Informe o nome.'],
+    [{ telefone: '' }, 'Informe DDD e número.'],
+    [{ primeiraVisita: '' }, 'Informe a data da primeira visita.'],
+    [
+      { primeiraVisita: '2026-12-16' },
+      'A primeira visita não pode ser no futuro.'
+    ],
+    [{ idGc: 'gc-nao-existe' }, 'GC inexistente ou inativo']
+  ])('C54 POST and PATCH with %o answer 400 "%s"', (change, message) => {
+    const body = { ...VISITOR_INPUT, ...change }
+    const expected = {
+      status: 400,
+      body: { error: 'BusinessException', message }
+    }
+
+    expect(
+      answer('POST', '/admin/visitantes', { headers: BEARER, body })
+    ).toEqual(expected)
+    expect(
+      answer('PATCH', '/admin/visitantes/vis-04', { headers: BEARER, body })
+    ).toEqual(expected)
+  })
+
+  it('C54 POST and PATCH answer 409 PossivelDuplicataException with the duplicata', () => {
+    const body = { ...VISITOR_INPUT, telefone: '11980000003' }
+    const duplicata = {
+      idPessoa: 'vis-03',
+      nome: 'Visitante Exemplo 03',
+      tipo: 'visitante',
+      campo: 'telefone',
+      nomeGrupoCrescimento: 'GC Exemplo 1',
+      primeiraVisita: '2026-12-13'
+    }
+
+    for (const res of [
+      answer('POST', '/admin/visitantes', { headers: BEARER, body }),
+      answer('PATCH', '/admin/visitantes/vis-04', { headers: BEARER, body })
+    ]) {
+      expect(res.status).toBe(409)
+      expect(res.body).toEqual({
+        error: 'PossivelDuplicataException',
+        message: expect.any(String),
+        duplicata
+      })
+    }
+  })
+
+  it('C54 with aceitarDuplicata the visitor is saved pointing at the match', () => {
+    const res = answer('POST', '/admin/visitantes', {
+      headers: BEARER,
+      body: {
+        ...VISITOR_INPUT,
+        telefone: '11980000003',
+        aceitarDuplicata: true
+      }
+    })
+
+    expect(res.status).toBe(201)
+    expect(data(res).possivelDuplicataDe).toEqual({
+      idPessoa: 'vis-03',
+      nome: 'Visitante Exemplo 03',
+      tipo: 'visitante'
+    })
+  })
+
+  it('C54 grupos-crescimento answers 200 ordered by name', () => {
+    const res = answer('GET', '/admin/grupos-crescimento', { headers: BEARER })
+
+    expect(res.status).toBe(200)
+    const groups = data<Array<{ id: string; nome: string; rede: unknown }>>(res)
+    expect(groups).toHaveLength(8)
+    expect(groups.map(group => group.nome)).toEqual(
+      [...groups.map(group => group.nome)].sort((a, b) =>
+        a.localeCompare(b, 'pt-BR')
+      )
+    )
+    expect(groups[0]).toEqual({
+      id: 'gc-1',
+      nome: 'GC Exemplo 1',
+      rede: 'Rede Exemplo'
+    })
+  })
+
+  it.each([
+    ['GET', '/admin/visitantes'],
+    ['GET', '/admin/visitantes/vis-01'],
+    ['GET', '/admin/visitantes/duplicatas'],
+    ['POST', '/admin/visitantes'],
+    ['PATCH', '/admin/visitantes/vis-01'],
+    ['GET', '/admin/grupos-crescimento']
+  ])('C54 %s %s without a bearer answers the guard 401', (method, path) => {
+    expect(answer(method, path, { body: VISITOR_INPUT })).toEqual({
+      status: 401,
+      body: { message: 'Unauthorized', statusCode: 401 }
+    })
+  })
+
+  // invariant: the 60 visitors follow the synthetic patterns; the one that
+  // shares a member's phone carries that member's `119000000NN` instead of
+  // `119800000NN` — both halves of criterion 55 cannot hold for one phone.
+  it('C55 the seed holds 60 obviously fake visitors with the required cases', () => {
+    const visitors = createSeed().visitantes
+    const memberPhones = new Set(createSeed().pessoas.map(p => p._telefone))
+
+    expect(visitors).toHaveLength(60)
+    for (const [index, visitor] of visitors.entries()) {
+      const n = String(index + 1).padStart(2, '0')
+      expect(visitor.nome).toBe(`Visitante Exemplo ${n}`)
+      if (visitor.email !== null)
+        expect(visitor.email).toMatch(/@example\.test$/)
+      if (!memberPhones.has(visitor.telefone))
+        expect(visitor.telefone).toBe(`119800000${n}`)
+    }
+    expect(visitors.some(visitor => visitor.idGc === null)).toBe(true)
+    expect(visitors.some(visitor => visitor.possivelDuplicataDe !== null)).toBe(
+      true
+    )
+    expect(
+      visitors.filter(visitor => memberPhones.has(visitor.telefone))
+    ).toHaveLength(1)
+  })
+
+  it('C66 novo is true exactly for App visitors first seen in the last 14 days', () => {
+    const from = new Date(
+      Date.parse(`${SEED_REFERENCE_DAY}T00:00:00Z`) -
+        NEW_VISITOR_DAYS * 86_400_000
+    )
+      .toISOString()
+      .slice(0, 10)
+    const visitors = createSeed().visitantes
+
+    for (const visitor of visitors) {
+      expect(visitor.novo).toBe(
+        visitor.origem === 'app' && visitor.primeiraVisita >= from
+      )
+    }
+    expect(visitors.filter(visitor => visitor.novo).length).toBeGreaterThan(0)
+    expect(
+      visitors.some(
+        visitor => visitor.origem === 'painel' && visitor.primeiraVisita >= from
+      )
+    ).toBe(true)
+    expect(
+      visitors.some(
+        visitor => visitor.origem === 'app' && visitor.primeiraVisita < from
+      )
+    ).toBe(true)
+  })
+
+  it('C5 orders by primeiraVisita desc, then nome asc', () => {
+    const visitors = allVisitors()
+    const expected = [...visitors].sort(
+      (a, b) =>
+        b.primeiraVisita.localeCompare(a.primeiraVisita) ||
+        a.nome.localeCompare(b.nome, 'pt-BR')
+    )
+
+    expect(visitors).toHaveLength(60)
+    expect(visitors.map(v => v.idPessoa)).toEqual(expected.map(v => v.idPessoa))
+    const sameDay = visitors.filter(v => v.primeiraVisita === '2026-12-13')
+    expect(sameDay.map(v => v.nome)).toEqual([
+      'Visitante Exemplo 03',
+      'Visitante Exemplo 04'
+    ])
+  })
+
+  it('C5 a visitor created on a past day takes its place by date, then name', () => {
+    answer('POST', '/admin/visitantes', {
+      headers: BEARER,
+      body: {
+        ...VISITOR_INPUT,
+        nome: 'Visitante Exemplo 00',
+        primeiraVisita: '2026-12-13'
+      }
+    })
+
+    const sameDay = allVisitors().filter(v => v.primeiraVisita === '2026-12-13')
+    expect(sameDay.map(v => v.nome)).toEqual([
+      'Visitante Exemplo 00',
+      'Visitante Exemplo 03',
+      'Visitante Exemplo 04'
+    ])
+  })
+
+  it('C8 busca finds a name without accents or case, and part of the phone digits', () => {
+    const first = db.visitantes[0]
+    if (!first) throw new Error('the seed has no visitors')
+    first.nome = 'Visitânte Exêmplo Acentuado'
+
+    expect(allVisitors({ busca: 'Exemplo 07' }).map(v => v.idPessoa)).toEqual([
+      'vis-07'
+    ])
+    expect(
+      allVisitors({ busca: 'visitante exemplo 07' }).map(v => v.idPessoa)
+    ).toEqual(['vis-07'])
+    expect(
+      allVisitors({ busca: 'exemplo acentuado' }).map(v => v.idPessoa)
+    ).toEqual(['vis-01'])
+    expect(allVisitors({ busca: '0000007' }).map(v => v.idPessoa)).toEqual([
+      'vis-07'
+    ])
+    expect(
+      allVisitors({ busca: '(11) 98000-0007' }).map(v => v.idPessoa)
+    ).toEqual(['vis-07'])
+    expect(allVisitors({ busca: 'zzz' })).toEqual([])
+  })
+
+  it('C8 the other filters combine: idGc and primeiraVisitaDe', () => {
+    const inGroup = allVisitors({ idGc: 'gc-1' })
+    expect(inGroup.length).toBeGreaterThan(0)
+    expect(inGroup.every(v => v.grupoCrescimento?.id === 'gc-1')).toBe(true)
+    const recent = allVisitors({ primeiraVisitaDe: '2026-12-08' })
+    expect(recent.length).toBeGreaterThan(0)
+    expect(recent.every(v => v.primeiraVisita >= '2026-12-08')).toBe(true)
   })
 })

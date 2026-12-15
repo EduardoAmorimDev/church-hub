@@ -1,4 +1,6 @@
+import { daysBefore } from '~/lib/churchDate'
 import type { Gender, MemberStatus } from '~/types/members'
+import type { PersonKind, Visit } from '~/types/visitors'
 
 /** The raw `Pessoa` entity `/core/pessoas` serialises (contract §8). */
 export type RawPerson = {
@@ -48,17 +50,46 @@ export type Report = {
 
 export type Nudge = { idCobranca: string; idRelatorio: string }
 
+/** A visitor as the mock stores it; the GC is a reference, `whatsappUrl`
+ * is derived when answering (contract §3). */
+export type RawVisitor = {
+  idPessoa: string
+  nome: string
+  telefone: string
+  email: string | null
+  bairro: string | null
+  cidade: string | null
+  primeiraVisita: string
+  origem: 'app' | 'painel'
+  novo: boolean
+  idGc: string | null
+  possivelDuplicataDe: {
+    idPessoa: string
+    nome: string
+    tipo: PersonKind
+  } | null
+  historico: Visit[]
+}
+
 export type MockDb = {
   perfil: { id: string; nome: string; email: string; telefone: string }
   pessoas: RawPerson[]
   gruposCrescimento: GrowthGroup[]
   relatorios: Report[]
   cobrancas: Nudge[]
+  visitantes: RawVisitor[]
 }
 
 export const SEED_PEOPLE = 30
 export const SEED_GROUPS = 8
 export const SEED_WEEKS = 5
+export const SEED_VISITORS = 60
+/** invariant: the seed's dates and its `novo` count back from this day
+ * (task Unresolved 4: App origin and a first visit in the last 14 days). */
+export const SEED_REFERENCE_DAY = '2026-12-15'
+export const NEW_VISITOR_DAYS = 14
+/** invariant: vis-12 shares this member's phone (criterion 55). */
+export const MEMBER_PHONE_VISITOR = 12
 
 const GENDERS: ReadonlyArray<Gender> = ['feminino', 'masculino', 'outro']
 const DISTRICTS = ['Bairro Exemplo A', 'Bairro Exemplo B', 'Bairro Exemplo C']
@@ -136,6 +167,84 @@ function report(groupId: string, weeksBack: number): Report {
 
 const range = (length: number) => Array.from({ length }, (_, i) => i)
 
+// invariant: pairs share a first visit up to vis-30, so the name tie-break
+// shows; vis-03 is GC Exemplo 1 on 2026-12-13 (criterion 40).
+function firstVisitOffset(index: number): number {
+  return index <= 30 ? Math.floor((index + 1) / 2) : 15 + (index - 30) * 2
+}
+
+function visitorGroupId(index: number): string | null {
+  return index % 10 === 0 ? null : `gc-${((index + 5) % 8) + 1}`
+}
+
+function history(
+  firstVisit: string,
+  origin: RawVisitor['origem'],
+  groupId: string | null,
+  count: number
+): Visit[] {
+  const visits: Visit[] = range(count).map(step => {
+    const day = daysBefore(firstVisit, -7 * step)
+    if (step === 0 && origin === 'app')
+      return {
+        data: day,
+        local: 'app',
+        nomeGrupoCrescimento: null,
+        registradoPor: null
+      }
+    if (step === 0 || !groupId)
+      return {
+        data: day,
+        local: 'culto',
+        nomeGrupoCrescimento: null,
+        registradoPor: 'Secretaria Exemplo'
+      }
+    const n = groupId.replace('gc-', '')
+    return {
+      data: day,
+      local: 'gc',
+      nomeGrupoCrescimento: `GC Exemplo ${n}`,
+      registradoPor: `Líder Exemplo ${n}`
+    }
+  })
+  return visits.reverse()
+}
+
+function visitor(index: number): RawVisitor {
+  const n = pad(index)
+  const offset = firstVisitOffset(index)
+  const firstVisit = daysBefore(SEED_REFERENCE_DAY, offset)
+  const origin = index % 3 === 0 ? 'painel' : 'app'
+  const groupId = visitorGroupId(index)
+  // invariant: no visit after the reference day.
+  const visits = Math.min(1 + (index % 4), Math.floor(offset / 7) + 1)
+  return {
+    idPessoa: `vis-${n}`,
+    nome: `Visitante Exemplo ${n}`,
+    telefone:
+      index === MEMBER_PHONE_VISITOR ? `119000000${n}` : `119800000${n}`,
+    email: index % 6 === 0 ? null : `visitante${n}@example.test`,
+    bairro:
+      index % 4 === 0 ? null : (DISTRICTS[index % DISTRICTS.length] ?? null),
+    cidade: index % 5 === 0 ? null : 'Cidade Exemplo',
+    primeiraVisita: firstVisit,
+    origem: origin,
+    novo: origin === 'app' && offset <= NEW_VISITOR_DAYS,
+    idGc: groupId,
+    possivelDuplicataDe:
+      index === 6
+        ? {
+            idPessoa: 'vis-05',
+            nome: 'Visitante Exemplo 05',
+            tipo: 'visitante'
+          }
+        : index === MEMBER_PHONE_VISITOR
+          ? { idPessoa: 'pessoa-12', nome: 'Pessoa Exemplo 12', tipo: 'membro' }
+          : null,
+    historico: history(firstVisit, origin, groupId, visits)
+  }
+}
+
 /** A fresh copy of the synthetic seed; the mock keeps it in memory only. */
 export function createSeed(): MockDb {
   const groups = range(SEED_GROUPS).map(i => group(i + 1))
@@ -151,6 +260,7 @@ export function createSeed(): MockDb {
     relatorios: groups.flatMap(({ id }) =>
       range(SEED_WEEKS).map(weeksBack => report(id, weeksBack))
     ),
-    cobrancas: []
+    cobrancas: [],
+    visitantes: range(SEED_VISITORS).map(i => visitor(i + 1))
   }
 }
