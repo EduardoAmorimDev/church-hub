@@ -67,7 +67,7 @@ workspace `native`, Expo 55).
 
 ## Precedence
 
-Precedence, highest first:
+Precedence, highest first: law (LGPD above all) > this constitution > `AGENTS.md` / `CLAUDE.md` > app docs.
 
 1. **Law** — LGPD (Lei 13.709/2018) above all. Anything with legal or privacy impact is
    validated with whoever answers for it before being treated as settled.
@@ -307,9 +307,11 @@ app-to-app import couples their release cycles and turns the shared layer into a
   `prettier-plugin-tailwindcss`). Check with `npx prettier --check <files>` or rewrite with
   `npm run format`; code files are also checked by the `prettier/prettier` rule in
   `npm run lint`. Never hand-format against it.
-- **Branches**: Commit direto na `main`, sem branch nem PR, até segunda ordem do dono
-  (2026-12-15). Push só quando o dono pede. Force-push e remoção da `main` e da `master` são
-  proibidos. `master` is protected and takes no commits.
+- **Branches** (the owner's words):
+  Commit direto na `main`, sem branch nem PR, até segunda ordem do dono (2026-12-15).
+  Push só quando o dono pede. Force-push e remoção da `main` e da `master` são proibidos.
+  `master` is protected and takes no commits; the convention's "Protected branches" section
+  defines the set.
 - **Commits** follow `docs/principles/commit-convention.md` (read it before committing; it is
   not loaded at session start). Scope: drop a leading `apps/` or `packages/`, drop the generic
   `components` segment and a leading `src/`, drop the extension, kebab-case every segment,
