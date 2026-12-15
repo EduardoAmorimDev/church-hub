@@ -254,7 +254,7 @@ describe('lamb atoms (lote 1)', () => {
       `./components/atoms/${name}/${name}.stories`
     )
     const doc = fs.readFileSync(
-      path.resolve(__dirname, '../../docs/figma-components.md'),
+      path.resolve(__dirname, '../docs/figma-components.md'),
       'utf8'
     )
 
@@ -326,7 +326,7 @@ describe('lamb molecules (lote 2)', () => {
       `./components/${entry}/${name}.stories`
     )
     const doc = fs.readFileSync(
-      path.resolve(__dirname, '../../docs/figma-components.md'),
+      path.resolve(__dirname, '../docs/figma-components.md'),
       'utf8'
     )
 
@@ -341,7 +341,7 @@ describe('lamb molecules (lote 2)', () => {
 
   it('lote 2 is documented (C100): the Menu dropdown row is built', () => {
     const doc = fs.readFileSync(
-      path.resolve(__dirname, '../../docs/figma-components.md'),
+      path.resolve(__dirname, '../docs/figma-components.md'),
       'utf8'
     )
 
@@ -369,7 +369,7 @@ describe('lamb overlays (lote 3)', () => {
         `./components/organisms/${name}/${name}.stories`
       )
       const doc = fs.readFileSync(
-        path.resolve(__dirname, '../../docs/figma-components.md'),
+        path.resolve(__dirname, '../docs/figma-components.md'),
         'utf8'
       )
 
@@ -422,7 +422,7 @@ const BATCH_4 = ['Select', 'DateField', 'FilterBar', 'List', 'Section'] as const
 
 const readFigmaDoc = () =>
   fs.readFileSync(
-    path.resolve(__dirname, '../../docs/figma-components.md'),
+    path.resolve(__dirname, '../docs/figma-components.md'),
     'utf8'
   )
 
@@ -626,7 +626,7 @@ describe('figma links (C44)', () => {
 
   describe('figma-components doc', () => {
     const doc = fs.readFileSync(
-      path.resolve(__dirname, '../../docs/figma-components.md'),
+      path.resolve(__dirname, '../docs/figma-components.md'),
       'utf8'
     )
     const lines = doc.split('\n')
@@ -762,7 +762,7 @@ describe('foundations docs (figma-audit-foundations)', () => {
   it.each(FIGMA_TEXT_STYLES)(
     'foundations mapping doc F35: text style %s maps to %s',
     (style, variant) => {
-      const row = readDoc('../../docs/figma-components.md')
+      const row = readDoc('../docs/figma-components.md')
         .split('\n')
         .find(line => line.startsWith(`| ${style} `))
 
@@ -774,7 +774,7 @@ describe('foundations docs (figma-audit-foundations)', () => {
   // header with no blank line; these are the rows of the first table under
   // the heading, as a Markdown renderer groups them.
   const tableUnder = (heading: string, nth = 0, withHeader = false) => {
-    const lines = readDoc('../../docs/figma-components.md').split('\n')
+    const lines = readDoc('../docs/figma-components.md').split('\n')
     const start = lines.indexOf(heading)
     const tables: string[][] = []
     let current: string[] = []
@@ -856,7 +856,7 @@ describe('foundations docs (figma-audit-foundations)', () => {
     ['`3xl`', '`rounded-4xl`'],
     ['`full`', '`rounded-full`']
   ])('foundations mapping doc F35: radius %s is %s', (radius, utility) => {
-    const row = readDoc('../../docs/figma-components.md')
+    const row = readDoc('../docs/figma-components.md')
       .split('\n')
       .find(line => line.startsWith(`| ${radius} `))
 
@@ -864,7 +864,7 @@ describe('foundations docs (figma-audit-foundations)', () => {
   })
 
   it('color system doc F36: four themes by two attributes and the real CSS path', () => {
-    const doc = readDoc('../../docs/color-system.md')
+    const doc = readDoc('../docs/color-system.md')
 
     expect(doc).toContain('data-platform="app"')
     expect(doc).toContain('data-theme="dark"')
@@ -910,7 +910,7 @@ const STAGE_2_PAGES: ReadonlyArray<[string, string]> = [
 ]
 
 describe('figma audit, stage 2 (atoms)', () => {
-  const docsDir = path.resolve(__dirname, '../../docs')
+  const docsDir = path.resolve(__dirname, '../docs')
   const repoRoot = path.resolve(__dirname, '../../..')
   const mapping = fs.readFileSync(
     path.join(docsDir, 'figma-components.md'),
