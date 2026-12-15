@@ -360,3 +360,45 @@ describe('visitors through the BFF over the mock — criteria 56 and 59', () => 
     })
   })
 })
+
+describe('visitors created through the BFF over the mock — criteria 37 and 42', () => {
+  beforeEach(() => {
+    jest.setSystemTime(VISITORS_NOW)
+  })
+
+  const totalOf = async (query = '') =>
+    (await (await listVisitors(visitorsRequest(query))).json()).total
+
+  it('C37 a POST 201 takes the list total from 60 to 61', async () => {
+    routeFetchToMock()
+    expect(await totalOf()).toBe(60)
+
+    const created = await createVisitor(jsonRequest('POST', visitorInput))
+
+    expect(created.status).toBe(201)
+    expect(await totalOf()).toBe(61)
+  })
+
+  it('C42 a POST with aceitarDuplicata: true is listed with possivelDuplicata: true', async () => {
+    routeFetchToMock()
+    const input = {
+      ...visitorInput,
+      telefone: '11980000003',
+      aceitarDuplicata: true
+    }
+
+    const created = await createVisitor(jsonRequest('POST', input))
+
+    expect(created.status).toBe(201)
+    const { data } = await (
+      await listVisitors(visitorsRequest('search=Exemplo+99'))
+    ).json()
+    expect(data).toEqual([
+      expect.objectContaining({
+        nome: 'Visitante Exemplo 99',
+        telefone: '11980000003',
+        possivelDuplicata: true
+      })
+    ])
+  })
+})

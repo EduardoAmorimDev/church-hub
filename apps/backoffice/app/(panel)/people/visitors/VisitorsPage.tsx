@@ -3,14 +3,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@church/ui/atoms/Button'
 import { Filter } from '@church/ui/atoms/Filter'
+import { FloatingButton } from '@church/ui/atoms/FloatingButton'
 import { Icon } from '@church/ui/atoms/Icon'
 import type { EmptyStateProps } from '@church/ui/molecules/EmptyState'
 import { MenuDropdown } from '@church/ui/molecules/MenuDropdown'
 import { Paginator } from '@church/ui/molecules/Paginator'
 import { SearchField } from '@church/ui/molecules/SearchField'
+import { toast } from '@church/ui/molecules/Toast'
+import { Drawer } from '@church/ui/organisms/Drawer'
 import { PageBody } from '@church/ui/organisms/PageBody'
 import { Section, type SectionState } from '@church/ui/organisms/Section'
+import { Select } from '@church/ui/organisms/Select'
 import { Table } from '@church/ui/organisms/Table'
+import { TableCardList } from '@church/ui/organisms/TableCardList'
 import {
   ADD_VISITOR_MODAL,
   firstVisitFrom,
@@ -20,8 +25,9 @@ import {
 import { groupsService } from '~/services/groups'
 import { visitorsService } from '~/services/visitors'
 import type { VisitorGroup, VisitorsResponse } from '~/types/visitors'
+import { AddVisitorModal } from './AddVisitorModal'
 import { VisitorDrawer, type VisitorDrawerMode } from './VisitorDrawer'
-import { VISITOR_COLUMNS, visitorRows } from './visitorRows'
+import { VISITOR_COLUMNS, visitorCards, visitorRows } from './visitorRows'
 
 // invariant: Unresolved 11 — one request 300 ms after the last keystroke.
 export const SEARCH_DEBOUNCE_MS = 300
@@ -37,6 +43,12 @@ const DATE_OPTIONS: ReadonlyArray<{
   { range: '30d', label: 'Últimos 30 dias' },
   { range: '90d', label: 'Últimos 90 dias' }
 ]
+
+// invariant: criterion 52 — the label filters show from desktop up; tablet
+// gathers them behind "Filtros", and mobile behind its icon-only form (53).
+const LABEL_FILTER_CLASS = 'hidden desktop-up:inline-flex'
+const TABLET_FILTER_CLASS = 'hidden tablet-up:inline-flex desktop-up:hidden'
+const MOBILE_FILTER_CLASS = 'tablet-up:hidden'
 
 type ListState =
   | { status: 'loading' }
@@ -60,6 +72,10 @@ export function VisitorsPage() {
   const writtenSearch = useRef(url.search)
   const latestRequest = useRef(0)
   const [drawerMode, setDrawerMode] = useState<VisitorDrawerMode>('view')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  // invariant: a ‹ › that crosses into the neighbour page opens its first
+  // (›) or last (‹) visitor once that page has loaded (criterion 21).
+  const pendingStep = useRef<'first' | 'last' | null>(null)
 
   useEffect(() => {
     void groupsService
@@ -112,6 +128,16 @@ export function VisitorsPage() {
       })
   }, [url.search, url.group, from, url.page, pageSize, version])
 
+  useEffect(() => {
+    if (list.status === 'loading' || !pendingStep.current) return
+    const edge = pendingStep.current
+    pendingStep.current = null
+    if (list.status !== 'ready') return
+    const target =
+      edge === 'first' ? list.result.data.at(0) : list.result.data.at(-1)
+    if (target) updateRef.current({ detail: target.idPessoa })
+  }, [list])
+
   const openAdd = useCallback(
     () => update({ modal: ADD_VISITOR_MODAL }),
     [update]
@@ -126,6 +152,34 @@ export function VisitorsPage() {
   const openDetail = (id: string, mode: VisitorDrawerMode) => {
     setDrawerMode(mode)
     update({ detail: id })
+  }
+
+  const step = (direction: -1 | 1) => {
+    if (list.status !== 'ready' || url.detail === null) return
+    const ids = list.result.data.map(visitor => visitor.idPessoa)
+    const index = ids.indexOf(url.detail)
+    const target = index < 0 ? undefined : ids[index + direction]
+    setDrawerMode('view')
+    if (target) {
+      update({ detail: target })
+      return
+    }
+    pendingStep.current = direction === 1 ? 'first' : 'last'
+    update({ page: url.page + direction })
+  }
+
+  const notFound = useCallback(() => {
+    updateRef.current({ detail: null })
+    toast.error({
+      id: 'visitor-not-found',
+      title: 'Visitante não encontrado.'
+    })
+  }, [])
+
+  const created = () => {
+    update({ modal: null })
+    toast.success({ title: 'Visitante cadastrado.', autoClose: 4000 })
+    setVersion(v => v + 1)
   }
 
   const searched = url.search.trim() !== ''
@@ -188,6 +242,12 @@ export function VisitorsPage() {
   const dateLabel =
     DATE_OPTIONS.find(option => option.range === url.firstVisit)?.label ??
     'Qualquer data'
+  const activeFilters =
+    Number(url.group !== null) + Number(url.firstVisit !== null)
+  const rowHandlers = {
+    onView: (id: string) => openDetail(id, 'view'),
+    onEdit: (id: string) => openDetail(id, 'edit')
+  }
 
   return (
     <PageBody>
@@ -222,7 +282,13 @@ export function VisitorsPage() {
                 }))
               ]}
               label="GC"
-              trigger={<Filter label="GC:" value={groupName ?? 'Todos'} />}
+              trigger={
+                <Filter
+                  className={LABEL_FILTER_CLASS}
+                  label="GC:"
+                  value={groupName ?? 'Todos'}
+                />
+              }
             />
             <MenuDropdown
               items={DATE_OPTIONS.map(option => ({
@@ -231,9 +297,32 @@ export function VisitorsPage() {
                 onSelect: () => update({ firstVisit: option.range })
               }))}
               label="Data"
-              trigger={<Filter label="Data:" value={dateLabel} />}
+              trigger={
+                <Filter
+                  className={LABEL_FILTER_CLASS}
+                  label="Data:"
+                  value={dateLabel}
+                />
+              }
+            />
+            <Filter
+              aria-haspopup="dialog"
+              className={TABLET_FILTER_CLASS}
+              count={activeFilters}
+              onClick={() => setFiltersOpen(true)}
+              open={filtersOpen}
+              variant="icon"
+            />
+            <Filter
+              aria-haspopup="dialog"
+              className={MOBILE_FILTER_CLASS}
+              count={activeFilters}
+              onClick={() => setFiltersOpen(true)}
+              open={filtersOpen}
+              variant="iconOnly"
             />
             <Button
+              className="mobile-only:hidden"
               color="neutral"
               onClick={openAdd}
               startIcon={<Icon name="person_add" />}
@@ -272,19 +361,87 @@ export function VisitorsPage() {
         <Table
           caption="Lista de visitantes"
           captionHidden
+          className="mobile-only:hidden"
           columns={VISITOR_COLUMNS}
           onRowClick={id => openDetail(id, 'view')}
-          rows={visitorRows(result?.data ?? [], {
-            onView: id => openDetail(id, 'view'),
-            onEdit: id => openDetail(id, 'edit')
-          })}
+          rows={visitorRows(result?.data ?? [], rowHandlers)}
+        />
+        <TableCardList
+          aria-label="Lista de visitantes"
+          className="mobile-only:flex hidden"
+          items={visitorCards(result?.data ?? [], rowHandlers)}
         />
       </Section>
+      <FloatingButton
+        icon={<Icon name="person_add" />}
+        label="Adicionar visitante"
+        onClick={openAdd}
+      />
+      <Drawer
+        onClose={() => setFiltersOpen(false)}
+        open={filtersOpen}
+        title="Filtros"
+      >
+        <Select
+          label="GC"
+          onChange={value => update({ group: value ? value : null })}
+          options={[
+            { value: '', label: 'Todos' },
+            ...groups.map(group => ({
+              value: group.id,
+              label: group.nome,
+              description: group.rede ?? undefined
+            }))
+          ]}
+          size="medium"
+          value={url.group ?? ''}
+        />
+        <Select
+          label="Data"
+          onChange={value =>
+            update({
+              firstVisit:
+                DATE_OPTIONS.find(option => option.range === value)?.range ??
+                null
+            })
+          }
+          options={DATE_OPTIONS.map(option => ({
+            value: option.range ?? '',
+            label: option.label
+          }))}
+          size="medium"
+          value={url.firstVisit ?? ''}
+        />
+      </Drawer>
       <VisitorDrawer
+        list={
+          result
+            ? {
+                ids: result.data.map(visitor => visitor.idPessoa),
+                page: url.page,
+                pageSize,
+                total: result.total
+              }
+            : undefined
+        }
         mode={drawerMode}
         onClose={() => update({ detail: null })}
+        onNotFound={notFound}
+        onOpenVisitor={id => openDetail(id, 'view')}
+        onSaved={() => setVersion(v => v + 1)}
+        onStep={step}
         visitorId={url.detail}
       />
+      {url.modal === ADD_VISITOR_MODAL && (
+        <AddVisitorModal
+          onClose={() => update({ modal: null })}
+          onCreated={created}
+          onOpenVisitor={id => {
+            setDrawerMode('view')
+            update({ modal: null, detail: id })
+          }}
+        />
+      )}
     </PageBody>
   )
 }

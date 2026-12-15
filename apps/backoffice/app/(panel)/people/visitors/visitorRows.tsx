@@ -1,6 +1,7 @@
 import { Icon } from '@church/ui/atoms/Icon'
 import { Tag } from '@church/ui/atoms/Tag'
 import type { ColumnDefinition, TableRowData } from '@church/ui/organisms/Table'
+import type { TableCardListItem } from '@church/ui/organisms/TableCardList'
 import { formatIsoDate, formatMobilePhone } from '~/lib/format'
 import type { VisitorItem } from '~/types/visitors'
 
@@ -70,5 +71,40 @@ export function visitorRows(
         ]
       }
     }
+  }))
+}
+
+/** invariant: criterion 53 — the mobile list shows the same visitors, in
+ * the same order, as table cards that open and edit alike. */
+export function visitorCards(
+  visitors: ReadonlyArray<VisitorItem>,
+  { onView, onEdit }: RowHandlers
+): TableCardListItem[] {
+  return visitors.map(visitor => ({
+    id: visitor.idPessoa,
+    title: visitor.nome,
+    subtitle: visitor.possivelDuplicata ? 'Possível duplicata' : undefined,
+    avatar: { alt: visitor.nome, src: '' },
+    pairs: [
+      { label: 'Telefone', value: formatMobilePhone(visitor.telefone) },
+      {
+        label: 'Primeira visita',
+        value: formatIsoDate(visitor.primeiraVisita)
+      },
+      { label: 'GC', value: visitor.grupoCrescimento?.nome ?? 'Sem GC' }
+    ],
+    menuItems: [
+      {
+        iconName: 'visibility',
+        label: 'Ver detalhes',
+        onSelect: () => onView(visitor.idPessoa)
+      },
+      {
+        iconName: 'edit',
+        label: 'Editar',
+        onSelect: () => onEdit(visitor.idPessoa)
+      }
+    ],
+    onClick: () => onView(visitor.idPessoa)
   }))
 }
