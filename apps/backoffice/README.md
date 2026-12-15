@@ -2,17 +2,33 @@
 
 Create `apps/backoffice/.env.local` (never committed) with:
 
-| Variable         | Purpose                                                                                        |
-| ---------------- | ---------------------------------------------------------------------------------------------- |
-| `API_URL`        | ibfc-server base URL, read only on the server (defaults to `http://localhost:3000`)            |
-| `SESSION_SECRET` | seals the `church_session` cookie; at least 32 characters, e.g. from `openssl rand -base64 32` |
+| Variable         | Purpose                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------- |
+| `API_URL`        | ibfc-server base URL, read only on the server outside development (defaults to `http://localhost:3000`) |
+| `SESSION_SECRET` | seals the `church_session` cookie; at least 32 characters, e.g. from `openssl rand -base64 32`          |
 
 Set the same two variables in the Vercel project for deployed environments.
 
-Then run the development server:
+### Environments
+
+The BFF picks the backend from `NODE_ENV` (`lib/server/environment.ts`); services, route
+handlers and actions never see it.
+
+| Command                 | `NODE_ENV`    | Backend called                                        |
+| ----------------------- | ------------- | ----------------------------------------------------- |
+| `next dev`              | `development` | json-server mock at `http://localhost:3333` (`mock/`) |
+| `next start`, build, CI | `production`  | `API_URL` (the real ibfc-server)                      |
+
+The mock answers, with synthetic data kept in memory, the ibfc-server endpoints the
+backoffice consumes (`mock/handlers.ts`). Any non-empty e-mail and password sign in as
+"Admin Exemplo". A restart brings the seed back; `http://localhost:3333/_db` exposes the
+in-memory data through json-server's REST routes.
+
+Then run the development server (it starts the mock too):
 
 ```bash
-yarn dev
+npm run dev             # from the repository root: Next, Storybook and the mock
+npm run mock -w web     # the mock alone
 ```
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.

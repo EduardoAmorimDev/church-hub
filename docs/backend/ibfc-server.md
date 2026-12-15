@@ -1042,7 +1042,7 @@ Estes itens são comportamento atual do backend, confirmado no código. Os que e
 
 As regras de `docs/constitution.md` e do `AGENTS.md` continuam valendo. Para o backend em particular:
 
-- **URL base por variável de ambiente** (ex.: `API_URL` no backoffice, lida só no servidor pelo BFF; `EXPO_PUBLIC_API_URL` no native). Nunca fixe o host no código.
+- **URL base por variável de ambiente** (ex.: `API_URL` no backoffice, lida só no servidor pelo BFF; `EXPO_PUBLIC_API_URL` no native). Nunca fixe o host no código. Exceção: com `NODE_ENV=development` (`next dev`), o BFF do backoffice ignora `API_URL` e chama o mock json-server em `http://localhost:3333` (`apps/backoffice/mock/`, task `.tasks/dev-mock-environment.md`), que responde os endpoints que o backoffice consome neste mesmo contrato.
 - **Tokens nunca vão para log, fixture ou commit.** No native, guarde o refresh token em armazenamento seguro do sistema (Keychain/Keystore), e não em `AsyncStorage`.
 - **Desembrulhe o envelope num único lugar** (o cliente HTTP), tratando:
   - `204` como "não existe" e `{}` como sucesso sem dados;
