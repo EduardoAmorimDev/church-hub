@@ -247,3 +247,47 @@ Proof: `test -x .githooks/pre-push && grep -q 'npm run verify' .githooks/pre-pus
   - o push no fim está autorizado;
   - o dono das regras de negócio é Eduardo Amorim;
   - os commits vão na `main`.
+
+- **Fronteira (lote A):** fechados C1–C5, C7–C12, C21–C27, C32–C34, C36–C43 e C45–C48, com
+  as provas rodadas na raiz. C6 e C44 ficam com o Verifier; C35 depende do push. Último commit
+  do lote antes deste handoff: `5ea43b7`.
+  - C2: a prova impressa aqui perdeu os espaços em volta do "e" (artefato do markdown). O
+    `AGENTS.md` segue o texto do critério 2, com espaços; a prova com espaços passa e a literal
+    falha. O planner precisa corrigir a prova.
+  - C47: `npx turbo run typecheck lint test --force` falhou duas vezes nesta máquina com 5–9
+    testes por `Exceeded timeout`, sempre em specs pesadas de tela (Select, Table, DateField,
+    PeoplePage, MemberFormDialog, Visitors\*), um conjunto diferente a cada rodada, com load
+    average ~75 em 20 núcleos: as suítes de `@church/ui` e `web` rodam juntas. Com
+    `--concurrency=1` passa tudo (4228 + 630 testes). O lote não muda código exercitado por
+    essas specs. O hook `pre-push` roda o mesmo `npm run verify` em paralelo, então o push
+    pode ser barrado localmente pelo mesmo motivo. Decisão do dono: limitar a concorrência ou
+    os workers do jest. Não foi tomada aqui.
+  - `packages/ui/src/figma-links.spec.ts` lia as docs do DS em `packages/docs/`; o caminho foi
+    corrigido em `20882a0`. Entre `825cb96` e `ced2e6d` essa spec fica vermelha.
+- **Decidido durante o lote A:**
+  - `docs/index.md` tem as seções "Princípios", "Domínio", "Backend", "Figma" e "Apps e
+    pacotes". O lote B troca a linha "Ainda não há doc de domínio." por uma tabela
+    `| Fluxo | Doc |`, uma linha por arquivo de `docs/domain/`. Também acrescenta
+    `docs/backend/contracts.md` à tabela "Backend": o C4 exige cada `docs/backend/*.md`.
+  - Em `docs/index.md`:
+    - não escrever nenhuma palavra com arroba além do import da constituição: o C3 pega até
+      `@church/ui` em code span;
+    - não escrever caminho com placeholder terminado em `.md` em code span: o C4 roda `test -f`
+      em cada um. Use `docs/domain/`, não um nome de fluxo genérico.
+  - `AGENTS.md`: a seção `## Regras de negócio` entra logo depois de `## Docs protocol` e
+    antes de `## tlc-implement`. O passo 3 de `apps/backoffice/docs/screen-workflow.md` cita
+    essa seção por esse nome. O corpo do `AGENTS.md`, da constituição e da convenção continua
+    em inglês, e as frases exigidas em pt-BR entram literais. Os mapas novos, o
+    `screen-workflow.md` e a skill estão em pt-BR.
+  - Nos docs de domínio, "Arquivos" usa caminhos relativos à raiz
+    (`apps/backoffice/app/(panel)/...`). O mapa do backoffice já aponta para `docs/domain/` e
+    `docs/backend/` da raiz.
+  - A constituição IX já cita `docs/domain/` e `docs/backend/`; o lote B não precisa mudá-la.
+  - `docs/backend/ibfc-server.md` teve só 3 caminhos corrigidos (`apps/app`,
+    `apps/backoffice`, `docs/principles/constitution.md`).
+- **Abandonado:** nada. Ficou fora, por estar fora do monorepo ou do escopo:
+  - a `commit-organizer` lê `docs/patterns/commit-convention.md` ou
+    `docs/commit-convention.md`, não `docs/principles/`, e a lista padrão dela sempre inclui a
+    `main`. Sem mudar a skill (C13 removido), ela continua tratando a `main` como protegida;
+  - o comentário em `packages/ui/jest.config.mjs` ainda cita `apps/native`. É código, não doc
+    viva, e ficou como está.
