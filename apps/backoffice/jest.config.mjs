@@ -31,6 +31,7 @@ const serverSpecs = [
   '<rootDir>/app/api/**/*.spec.ts',
   '<rootDir>/app/actions/**/*.spec.ts',
   '<rootDir>/lib/server/**/*.spec.ts',
+  '<rootDir>/mock/**/*.spec.ts',
   '<rootDir>/proxy.spec.ts'
 ]
 
