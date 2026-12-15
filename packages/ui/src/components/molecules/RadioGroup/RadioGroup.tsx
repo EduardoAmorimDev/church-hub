@@ -72,8 +72,7 @@ export type RadioGroupProps = Omit<
   legendHidden?: boolean
   helperText?: ReactNode
   error?: ReactNode
-  /** invariant: the group is required unless `optional`, as in TextField:
-   * `true` drops the "*" and `aria-required` and shows "Opcional". */
+  /** invariant: required unless `optional`, which drops `aria-required` and shows "Opcional". */
   optional?: boolean
   /** why: Figma `mol_core_radio_group` (14175:210) uses Radio Size=Medium,
    * 44px rows; a lone `Radio` keeps its own `small` default. */
