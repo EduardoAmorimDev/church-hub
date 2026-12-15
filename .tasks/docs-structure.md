@@ -104,9 +104,10 @@ Hoje as instruções do repositório se contradizem e apontam para arquivos que 
 10. A constituição e a convenção dizem: "Commit direto na `main`, sem branch nem PR, até segunda
     ordem do dono (2026-12-15). Push só quando o dono pede. Force-push e remoção da `main` e da
     `master` são proibidos."
-11. A convenção tem a seção `## Protected branches`. Lida pelas regras de branch protegida de
-    `commit-organizer`, ela permite commit na `main` e mantém a `master` protegida. A seção
-    `## Hotfix branches` deixa de mandar abrir `feat/…` ou `hotfix/…`.
+11. (Reescrito pelo dono, 2026-12-15.) A convenção tem a seção `## Protected branches`, que
+    permite commit direto na `main` e mantém a `master` protegida. A seção `## Hotfix branches`
+    deixa de mandar abrir `feat/…` ou `hotfix/…`. A skill global `commit-organizer` continua
+    tratando a `main` como protegida, porque não lê `docs/principles/`; isso não é exigido aqui.
 12. As docs vivas descrevem o repo real:
     - `apps/backoffice` (workspace `web`) e `apps/app` (workspace `native`);
     - os testes de `apps/backoffice`;

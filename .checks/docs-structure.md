@@ -61,14 +61,22 @@ rodado na raiz, e passa quando sai com 0.
 Proof: `test "$(cat CLAUDE.md)" = "@AGENTS.md"`
 
 **C2**: `AGENTS.md` tem a linha `@docs/index.md` e a frase de fallback.
-Proof: `grep -qx '@docs/index.md' AGENTS.md && grep -q 'Antes de editar, leia \`docs/index.md\` e \`docs/principles/constitution.md\`' AGENTS.md` (as crases da frase vão escapadas)
+Proof:
+
+```sh
+grep -qx '@docs/index.md' AGENTS.md && grep -qF 'Antes de editar, leia `docs/index.md` e `docs/principles/constitution.md`' AGENTS.md
+```
 
 **C3**: `docs/index.md` tem exatamente um `@`, e é `@principles/constitution.md`. Os outros
 caminhos ficam em code span.
 Proof: `test "$(grep -o '@[A-Za-z0-9_./-]*' docs/index.md | sort -u)" = "@principles/constitution.md"`
 
 **C4**: `docs/index.md` lista os caminhos pedidos, e cada caminho em code span existe.
-Proof: `for p in docs/principles/commit-convention.md docs/figma/links.md apps/backoffice/docs/index.md apps/app/docs/index.md packages/ui/docs/index.md $(ls docs/domain/*.md docs/backend/*.md); do grep -q "\`$p\`" docs/index.md || { echo MISSING $p; exit 1; }; done; for p in $(grep -o '\`[^\`]*\.md\`' docs/index.md | tr -d '\`'); do test -f "$p" || { echo BROKEN $p; exit 1; }; done`
+Proof:
+
+```sh
+for p in docs/principles/commit-convention.md docs/figma/links.md apps/backoffice/docs/index.md apps/app/docs/index.md packages/ui/docs/index.md $(ls docs/domain/*.md docs/backend/*.md); do grep -qF "\`$p\`" docs/index.md || { echo MISSING $p; exit 1; }; done; n=0; for p in $(grep -oE '`[^`]+\.md`' docs/index.md | tr -d '`'); do n=$((n+1)); test -f "$p" || { echo BROKEN $p; exit 1; }; done; test $n -gt 0
+```
 
 **C5**: Os princípios foram movidos, e os arquivos antigos não existem mais.
 Proof: `test -f docs/principles/constitution.md && test -f docs/principles/commit-convention.md && test ! -e docs/constitution.md && test ! -e docs/commit-convention.md`
@@ -97,10 +105,17 @@ Proof: `! grep -rn '~/Documents/AGENTS.md\|~/Documents/docs/constitution.md\|~/D
 **C10**: A constituição e a convenção trazem a frase do fluxo na `main`.
 Proof: `grep -q 'Commit direto na `main`, sem branch nem PR, até segunda ordem do dono (2026-12-15)' docs/principles/constitution.md && grep -q 'Commit direto na `main`, sem branch nem PR, até segunda ordem do dono (2026-12-15)' docs/principles/commit-convention.md`
 
-**C11**: A convenção tem `## Protected branches`, que permite commit na `main` e protege a
-`master`. `## Hotfix branches` não manda mais abrir `feat/…`.
-Proof: `grep -q '^## Protected branches' docs/principles/commit-convention.md && ! grep -n 'Regular work uses `feat/' docs/principles/commit-convention.md`Proof: o Verifier lê a seção contra a regra de branch protegida de`~/.agents/skills/commit-organizer/SKILL.md`(linhas 119 em diante; só leitura) e confirma que
-ela permite a`main`.
+**C11** (reescrito pelo dono, 2026-12-15): A convenção tem `## Protected branches`, que permite
+commit direto na `main` e mantém a `master` protegida. `## Hotfix branches` não manda mais abrir
+`feat/…`. A skill global `commit-organizer` não lê `docs/principles/` e continua tratando a `main`
+como protegida; isso fica registrado e não é exigido, porque nada muda fora do monorepo.
+Proof:
+
+```sh
+grep -q '^## Protected branches' docs/principles/commit-convention.md && sed -n '/^## Protected branches/,/^## /p' docs/principles/commit-convention.md | grep -q 'main' && sed -n '/^## Protected branches/,/^## /p' docs/principles/commit-convention.md | grep -q 'master' && ! grep -n 'Regular work uses `feat/' docs/principles/commit-convention.md
+```
+
+O Verifier cita as linhas da seção que liberam a `main` e protegem a `master`.
 
 **C12**: Nenhuma doc viva cita `apps/web/` ou `apps/native/` como caminho, e as docs dizem
 `apps/backoffice` (`web`), `apps/app` (`native`), os testes do backoffice e o mock no
