@@ -237,12 +237,13 @@ saves real time; at most 3 concurrent unless the specification authorizes more.
 
 **Fundament.** A comment block has at most five lines including markers, is in English, and
 opens with `why:`, `hazard:` or `invariant:`. Never narrate what the code does; quoted literals
-(UI labels, keys) stay verbatim. What does not fit goes to the spec or the commit body.
+(UI labels, keys) stay verbatim. What does not fit goes to the spec or the pull request body.
 
-**Here.** The five lines count the `/**`, `*/`, `//` and `#` markers. Literal content such as a
-Portuguese UI label stays verbatim. Binds comments added or modified from version 1.0.0 onward
-(the long blocks in `packages/ui/src/components/molecules/Field/Field.tsx` are conforming until
-edited).
+**Here.** While work goes directly on `main` there is no pull request, so what does not fit goes
+to the spec or the commit body. The five lines count the `/**`, `*/`, `//` and `#` markers.
+Literal content such as a Portuguese UI label stays verbatim. Binds comments added or modified
+from version 1.0.0 onward (the long blocks in
+`packages/ui/src/components/molecules/Field/Field.tsx` are conforming until edited).
 
 ### XIV. No debug output in delivered code
 
