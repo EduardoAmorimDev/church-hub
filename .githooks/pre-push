@@ -1,0 +1,5 @@
+#!/bin/sh
+# why: the same gate as CI (.github/workflows/verify.yml), so a red verify
+# never leaves the machine; set -e makes its exit code abort the push.
+set -e
+npm run verify

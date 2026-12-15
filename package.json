@@ -6,6 +6,7 @@
     "build": "turbo run build",
     "clean": "turbo run clean && rm -rf node_modules",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\" --ignore-path .gitignore",
+    "prepare": "git config core.hooksPath .githooks",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
@@ -19,7 +20,7 @@
   },
   "packageManager": "npm@10.9.2",
   "engines": {
-    "node": ">=18"
+    "node": ">=20.9.0"
   },
   "workspaces": [
     "apps/*",
