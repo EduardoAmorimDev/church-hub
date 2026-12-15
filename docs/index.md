@@ -25,11 +25,12 @@ Ainda não há doc de domínio.
 
 ## Backend
 
-| Doc                                         | Conteúdo                                                                   |
-| ------------------------------------------- | -------------------------------------------------------------------------- |
-| `docs/backend/ibfc-server.md`               | a fonte de verdade do `ibfc-server`: rotas, auth, envelope, status, riscos |
-| `docs/backend/ibfc-server-painel-inicio.md` | proposta de contrato do Início do painel e da cobrança (não implementada)  |
-| `docs/backend/ibfc-server-visitantes.md`    | proposta de contrato de Visitantes do painel (não implementada)            |
+| Doc                                         | Conteúdo                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `docs/backend/contracts.md`                 | índice das rotas: estado, contrato, tela e mock; o que o backend precisa implementar |
+| `docs/backend/ibfc-server.md`               | a fonte de verdade do `ibfc-server`: rotas, auth, envelope, status, riscos           |
+| `docs/backend/ibfc-server-painel-inicio.md` | proposta de contrato do Início do painel e da cobrança (não implementada)            |
+| `docs/backend/ibfc-server-visitantes.md`    | proposta de contrato de Visitantes do painel (não implementada)                      |
 
 ## Figma
 

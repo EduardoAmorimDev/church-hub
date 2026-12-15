@@ -1,0 +1,97 @@
+# Contratos do backend: índice das rotas
+
+Uma linha por rota que o backoffice usa, que o mock responde ou que uma proposta de contrato
+pede ao `ibfc-server`. O contrato de cada rota fica no arquivo e na seção da coluna "Contrato";
+este índice não repete corpo nem status. A fonte de verdade do que existe é
+`docs/backend/ibfc-server.md`, que lista também as rotas do app do líder, fora daqui.
+
+- **Estado:** `implementado no ibfc-server` quando a rota está documentada em
+  `docs/backend/ibfc-server.md`; `proposto` quando só existe numa proposta
+  (`ibfc-server-visitantes.md` ou `ibfc-server-painel-inicio.md`).
+- Uma rota que existe e que uma proposta muda tem duas linhas: a de hoje e a mudança proposta.
+- **No mock:** `sim` quando a rota está em `MOCKED_ROUTES` (`apps/backoffice/mock/handlers.ts`).
+  O mock responde o formato da proposta quando a rota tem uma (Visitantes).
+
+| Rota                                                       | Estado                      | Contrato                                                                                                           | Tela que consome                                            | No mock |
+| ---------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ------- |
+| `POST /auth/login`                                         | implementado no ibfc-server | [`ibfc-server.md` §8](ibfc-server.md#8-auth-e-pessoas)                                                             | Login                                                       | sim     |
+| `POST /auth/refresh`                                       | implementado no ibfc-server | [`ibfc-server.md` §8](ibfc-server.md#8-auth-e-pessoas)                                                             | todas: renovação da sessão no BFF                           | sim     |
+| `POST /auth/logout`                                        | implementado no ibfc-server | [`ibfc-server.md` §8](ibfc-server.md#8-auth-e-pessoas)                                                             | todas: "Sair" no menu do perfil                             | sim     |
+| `GET /perfil`                                              | implementado no ibfc-server | [`ibfc-server.md` §8](ibfc-server.md#8-auth-e-pessoas)                                                             | shell (nome e papel) e banner do Início                     | sim     |
+| `GET /perfil` com `papeis`                                 | proposto                    | [`ibfc-server-painel-inicio.md` §8](ibfc-server-painel-inicio.md#8-perfil-e-carteira-do-mentor)                    | shell e Início: papel sem decodificar o JWT                 | não     |
+| `GET /admin/membros`                                       | implementado no ibfc-server | [`ibfc-server.md` §7](ibfc-server.md#7-endpoints-do-painel-adminsecretaria)                                        | Membros: lista e totais                                     | sim     |
+| `GET /admin/membros/exportar`                              | implementado no ibfc-server | [`ibfc-server.md` §7](ibfc-server.md#7-endpoints-do-painel-adminsecretaria)                                        | nenhuma: o BFF existe, a tela não tem o botão               | sim     |
+| `POST /admin/membros/:id/inativar`                         | implementado no ibfc-server | [`ibfc-server.md` §7](ibfc-server.md#7-endpoints-do-painel-adminsecretaria)                                        | Membros: Inativar                                           | sim     |
+| `GET /core/pessoas/:id`                                    | implementado no ibfc-server | [`ibfc-server.md` §8](ibfc-server.md#8-auth-e-pessoas)                                                             | Membros: Editar                                             | sim     |
+| `POST /core/pessoas`                                       | implementado no ibfc-server | [`ibfc-server.md` §8](ibfc-server.md#8-auth-e-pessoas)                                                             | Membros: Adicionar                                          | sim     |
+| `PATCH /core/pessoas/:id`                                  | implementado no ibfc-server | [`ibfc-server.md` §8](ibfc-server.md#8-auth-e-pessoas)                                                             | Membros: Editar                                             | sim     |
+| `GET /admin/conformidade`                                  | implementado no ibfc-server | [`ibfc-server.md` §7](ibfc-server.md#7-endpoints-do-painel-adminsecretaria)                                        | Início: card de atrasados (uma chamada por semana)          | sim     |
+| `GET /admin/inicio/atrasados`                              | proposto                    | [`ibfc-server-painel-inicio.md` §3](ibfc-server-painel-inicio.md#3-atrasados-do-início)                            | Início: card de atrasados, no lugar da conformidade semanal | não     |
+| `GET /admin/cobrancas/template`                            | implementado no ibfc-server | [`ibfc-server.md` §7](ibfc-server.md#7-endpoints-do-painel-adminsecretaria)                                        | nenhuma: o modal usa o texto do Figma                       | não     |
+| `GET /admin/cobrancas/template` com as variáveis novas     | proposto                    | [`ibfc-server-painel-inicio.md` §4](ibfc-server-painel-inicio.md#4-cobranças)                                      | Cobrança: texto padrão do modal                             | não     |
+| `POST /admin/cobrancas`                                    | implementado no ibfc-server | [`ibfc-server.md` §7](ibfc-server.md#7-endpoints-do-painel-adminsecretaria)                                        | Cobrança: modal de um GC e em lote (um POST por GC)         | sim     |
+| `POST /admin/cobrancas` por GC (`idGrupoCrescimento`)      | proposto                    | [`ibfc-server-painel-inicio.md` §4](ibfc-server-painel-inicio.md#4-cobranças)                                      | Cobrança: modal de um GC e em lote                          | não     |
+| `POST /admin/cobrancas/em-massa`                           | implementado no ibfc-server | [`ibfc-server.md` §7](ibfc-server.md#7-endpoints-do-painel-adminsecretaria)                                        | nenhuma: cobra também GCs no prazo                          | não     |
+| `POST /admin/cobrancas/em-massa` só com GCs atrasados      | proposto                    | [`ibfc-server-painel-inicio.md` §4](ibfc-server-painel-inicio.md#4-cobranças)                                      | Cobrança: modal em lote                                     | não     |
+| `GET /admin/inicio/aniversariantes`                        | proposto                    | [`ibfc-server-painel-inicio.md` §5](ibfc-server-painel-inicio.md#5-aniversariantes)                                | Início: card Aniversariantes (ainda não renderizado)        | não     |
+| `POST /admin/inicio/aniversariantes/:idPessoa/parabenizar` | proposto                    | [`ibfc-server-painel-inicio.md` §5](ibfc-server-painel-inicio.md#5-aniversariantes)                                | Início: card Aniversariantes (ainda não renderizado)        | não     |
+| `GET /admin/inicio/panorama`                               | proposto                    | [`ibfc-server-painel-inicio.md` §6](ibfc-server-painel-inicio.md#6-panorama)                                       | Início: Panorama (componente pronto, não renderizado)       | não     |
+| `GET /admin/inicio/panorama/:chave`                        | proposto                    | [`ibfc-server-painel-inicio.md` §6](ibfc-server-painel-inicio.md#6-panorama)                                       | Início: lista de cada indicador do Panorama                 | não     |
+| `GET /admin/inicio/solicitacoes/resumo`                    | proposto                    | [`ibfc-server-painel-inicio.md` §7](ibfc-server-painel-inicio.md#7-solicitações-resumo-do-card)                    | Início: card Solicitações (ainda não renderizado)           | não     |
+| `GET /admin/mentoria/carteira`                             | proposto                    | [`ibfc-server-painel-inicio.md` §8](ibfc-server-painel-inicio.md#8-perfil-e-carteira-do-mentor)                    | Início: visão do mentor (ainda não renderizada)             | não     |
+| `GET /admin/visitantes` como fila de revisão               | implementado no ibfc-server | [`ibfc-server.md` §7](ibfc-server.md#7-endpoints-do-painel-adminsecretaria)                                        | nenhuma: a proposta de Visitantes substitui a fila          | não     |
+| `GET /admin/visitantes` como lista completa                | proposto                    | [`ibfc-server-visitantes.md` §2](ibfc-server-visitantes.md#2-get-adminvisitantes)                                  | Visitantes: lista, busca e filtros                          | sim     |
+| `GET /admin/visitantes/:idPessoa`                          | proposto                    | [`ibfc-server-visitantes.md` §3](ibfc-server-visitantes.md#3-get-adminvisitantesidpessoa)                          | Visitantes: detalhe                                         | sim     |
+| `GET /admin/visitantes/duplicatas`                         | proposto                    | [`ibfc-server-visitantes.md` §4](ibfc-server-visitantes.md#4-get-adminvisitantesduplicatas)                        | Visitantes: aviso de duplicata no cadastro                  | sim     |
+| `POST /admin/visitantes`                                   | proposto                    | [`ibfc-server-visitantes.md` §5](ibfc-server-visitantes.md#5-post-adminvisitantes-e-patch-adminvisitantesidpessoa) | Visitantes: cadastro                                        | sim     |
+| `PATCH /admin/visitantes/:idPessoa`                        | proposto                    | [`ibfc-server-visitantes.md` §5](ibfc-server-visitantes.md#5-post-adminvisitantes-e-patch-adminvisitantesidpessoa) | Visitantes: edição                                          | sim     |
+| `GET /admin/grupos-crescimento`                            | proposto                    | [`ibfc-server-visitantes.md` §6](ibfc-server-visitantes.md#6-get-admingrupos-crescimento)                          | Visitantes: filtro GC e campo GC                            | sim     |
+
+## O que o backend precisa implementar
+
+Só as linhas `proposto` da tabela, agrupadas pela tela que as espera. Cada item aponta para a
+seção do contrato, que tem corpo, status e mensagens.
+
+### Visitantes
+
+Contrato: `docs/backend/ibfc-server-visitantes.md`. O backoffice já roda a tela inteira sobre o
+mock, que responde este formato.
+
+- `GET /admin/visitantes` como lista completa, no lugar da fila de revisão:
+  [§2](ibfc-server-visitantes.md#2-get-adminvisitantes).
+- `GET /admin/visitantes/:idPessoa`: [§3](ibfc-server-visitantes.md#3-get-adminvisitantesidpessoa).
+- `GET /admin/visitantes/duplicatas`:
+  [§4](ibfc-server-visitantes.md#4-get-adminvisitantesduplicatas).
+- `POST /admin/visitantes` e `PATCH /admin/visitantes/:idPessoa`:
+  [§5](ibfc-server-visitantes.md#5-post-adminvisitantes-e-patch-adminvisitantesidpessoa). O 409
+  `PossivelDuplicataException` leva a mensagem
+  "Já existe um cadastro com este telefone ou e-mail." Essa mensagem é **proposta do front**: o §5
+  não fixa o texto do 409, e é ela que o mock responde (`apps/backoffice/mock/handlers.ts`).
+- `GET /admin/grupos-crescimento`: [§6](ibfc-server-visitantes.md#6-get-admingrupos-crescimento).
+
+### Início
+
+Contrato: `docs/backend/ibfc-server-painel-inicio.md`. A regra de atraso nova
+([§2](ibfc-server-painel-inicio.md#2-regra-de-atraso)) vem antes de tudo, e a ordem de entrega
+sugerida está no [§11](ibfc-server-painel-inicio.md#11-ordem-sugerida-de-entrega).
+
+- `GET /admin/inicio/atrasados`: [§3](ibfc-server-painel-inicio.md#3-atrasados-do-início).
+- `GET /admin/inicio/aniversariantes` e
+  `POST /admin/inicio/aniversariantes/:idPessoa/parabenizar`:
+  [§5](ibfc-server-painel-inicio.md#5-aniversariantes).
+- `GET /admin/inicio/panorama` e `GET /admin/inicio/panorama/:chave`:
+  [§6](ibfc-server-painel-inicio.md#6-panorama).
+- `GET /admin/inicio/solicitacoes/resumo`:
+  [§7](ibfc-server-painel-inicio.md#7-solicitações-resumo-do-card).
+- `GET /perfil` com `papeis` e `GET /admin/mentoria/carteira`:
+  [§8](ibfc-server-painel-inicio.md#8-perfil-e-carteira-do-mentor).
+
+### Cobrança de relatório
+
+Contrato: `docs/backend/ibfc-server-painel-inicio.md`
+[§4](ibfc-server-painel-inicio.md#4-cobranças). As três rotas já existem; a proposta muda o
+comportamento delas.
+
+- `GET /admin/cobrancas/template` com as variáveis novas.
+- `POST /admin/cobrancas` por GC (`idGrupoCrescimento`), avisando todos os líderes do GC.
+- `POST /admin/cobrancas/em-massa` só com GCs atrasados, com o resultado por GC.
