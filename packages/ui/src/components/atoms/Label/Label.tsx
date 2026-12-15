@@ -4,33 +4,23 @@ import { Tooltip } from '../Tooltip'
 import { TYPOGRAPHY_VARIANTS } from '../Typography/data'
 import { tv } from '@church/ui/lib/tailwind-variants'
 
-// invariant: Figma `_atom_core_label`: Body p3 (small) or p1 (medium and
-// large) at weight 400. The state only colours the label text; the asterisk
-// stays text-danger and "Opcional" text-secondary unless disabled.
+// invariant: Figma `_atom_core_label`, Body p3 (small) or p1 (medium and
+// large) at weight 400; the state colours only the label text, and
+// "Opcional" stays text-secondary unless disabled.
 const label = tv({
   slots: {
     row: 'flex items-center gap-1',
     text: '',
-    required: 'text-danger',
     optional: 'ml-auto'
   },
   variants: {
     size: {
-      small: {
-        text: TYPOGRAPHY_VARIANTS.p3,
-        required: TYPOGRAPHY_VARIANTS.p3,
-        optional: TYPOGRAPHY_VARIANTS.p3
-      },
+      small: { text: TYPOGRAPHY_VARIANTS.p3, optional: TYPOGRAPHY_VARIANTS.p3 },
       medium: {
         text: TYPOGRAPHY_VARIANTS.p1,
-        required: TYPOGRAPHY_VARIANTS.p1,
         optional: TYPOGRAPHY_VARIANTS.p1
       },
-      large: {
-        text: TYPOGRAPHY_VARIANTS.p1,
-        required: TYPOGRAPHY_VARIANTS.p1,
-        optional: TYPOGRAPHY_VARIANTS.p1
-      }
+      large: { text: TYPOGRAPHY_VARIANTS.p1, optional: TYPOGRAPHY_VARIANTS.p1 }
     },
     state: {
       default: { text: 'text-primary', optional: 'text-secondary' },
@@ -54,7 +44,8 @@ export type LabelSize = 'small' | 'medium' | 'large'
 export type LabelState = 'default' | 'error' | 'success' | 'disabled'
 
 export type LabelProps = ComponentProps<'label'> & {
-  // invariant: omitted = bare label; false = required "*"; true = "Opcional".
+  // invariant: omitted or false = bare label (a required field shows no
+  // mark; its input carries `aria-required`); true = "Opcional".
   optional?: boolean
   size?: LabelSize
   state?: LabelState
@@ -71,7 +62,6 @@ export const Label = ({
   ...props
 }: LabelProps) => {
   const slots = label({ size, state })
-  const isRequired = optional === false
   const isOptional = optional === true
   const tooltipIcon = TOOLTIP_ICON[size]
   const text = (
@@ -80,20 +70,15 @@ export const Label = ({
     </label>
   )
 
-  if (!isRequired && !isOptional && !tooltip) {
+  // why: Figma rule (15/11/2026): a required label is the bare text, with no
+  // asterisk, across the whole DS (`.checks/visitors.md`, Landing).
+  if (!isOptional && !tooltip) {
     return text
   }
 
-  // invariant: the asterisk is a sibling of the label, hidden from assistive
-  // tech; the input's `aria-required` carries the requirement instead.
   return (
     <div className={slots.row()}>
       {text}
-      {isRequired && (
-        <span aria-hidden="true" className={slots.required()}>
-          {'*'}
-        </span>
-      )}
       {isOptional && <span className={slots.optional()}>Opcional</span>}
       {tooltip && (
         <Tooltip content={tooltip}>

@@ -42,7 +42,7 @@ export type DateFieldProps<TFieldValues extends FieldValues = FieldValues> =
     loading?: boolean
     helperText?: ReactNode
     state?: 'default' | 'error' | 'success'
-    // invariant: false (default) = required "*"; true = "Opcional".
+    // invariant: false (default) = required, bare label + aria-required; true = "Opcional".
     optional?: boolean
     size?: 'small' | 'medium' | 'large'
     control?: Control<TFieldValues>

@@ -39,7 +39,7 @@ export type TextFieldProps<TFieldValues extends FieldValues = FieldValues> =
     // at its own height and radius, with nothing focusable.
     loading?: boolean
     name?: string
-    // invariant: false (default) = required "*"; true = "Opcional".
+    // invariant: false (default) = required, bare label + aria-required; true = "Opcional".
     optional?: boolean
     rules?: RegisterOptions<TFieldValues>
     slotProps?: {

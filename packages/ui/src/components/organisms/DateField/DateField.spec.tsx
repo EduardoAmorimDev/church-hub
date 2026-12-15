@@ -172,7 +172,8 @@ describe('DateField', () => {
     expect(input).toHaveAttribute('placeholder', 'dd/mm/aaaa')
     expect(input).toHaveAttribute('maxlength', '10')
     expect(input).toHaveAttribute('aria-required', 'true')
-    expect(screen.getByText('*')).toHaveAttribute('aria-hidden', 'true')
+    // why: a required label carries no "*" (visitors Landing, C31).
+    expect(screen.queryByText('*')).not.toBeInTheDocument()
     expect(input.parentElement).toHaveClass('h-12', 'border-emphasis')
     expect(input.parentElement).toContainElement(button)
     expect(button).toHaveAttribute('aria-haspopup', 'dialog')

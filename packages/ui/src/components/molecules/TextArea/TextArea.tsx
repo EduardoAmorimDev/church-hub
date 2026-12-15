@@ -107,7 +107,7 @@ export type TextAreaProps<TFieldValues extends FieldValues = FieldValues> =
       // pulses at radius 16, with nothing focusable.
       loading?: boolean
       name?: string
-      // invariant: false (default) = required "*"; true = "Opcional".
+      // invariant: false (default) = required, bare label + aria-required; true = "Opcional".
       optional?: boolean
       rules?: RegisterOptions<TFieldValues>
       slotProps?: {

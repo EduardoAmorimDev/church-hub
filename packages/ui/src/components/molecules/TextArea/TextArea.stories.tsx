@@ -58,7 +58,7 @@ const meta: Meta<TextAreaProps> = {
     optional: {
       control: 'boolean',
       description:
-        'Whether the field is optional. Defaults to false (required), rendering a red asterisk next to the label; when true, renders an "(Opcional)" note instead',
+        'Whether the field is optional. Defaults to false (required): the label stays bare, with no asterisk, and the input is aria-required; when true, renders an "Opcional" note instead',
       table: {
         type: { summary: 'boolean' },
         defaultValue: { summary: 'false' }

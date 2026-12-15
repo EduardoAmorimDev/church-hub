@@ -251,12 +251,12 @@ describe('Select', () => {
     const { unmount } = renderSelect({ helperText: 'Só GCs da sua rede.' })
     const trigger = triggerOf()
     const label = screen.getByText('GC')
-    const asterisk = screen.getByText('*')
     const helper = screen.getByText('Só GCs da sua rede.').closest('p')
 
     expect(label.tagName).toBe('LABEL')
-    expect(asterisk).toHaveAttribute('aria-hidden', 'true')
-    expect(asterisk).toHaveClass('text-danger')
+    // why: a required label carries no "*" (visitors Landing, C31).
+    expect(screen.queryByText('*')).not.toBeInTheDocument()
+    expect(trigger).toHaveAttribute('aria-required', 'true')
     expect(boxOf()).toHaveClass(
       'border',
       'border-emphasis',

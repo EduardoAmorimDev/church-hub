@@ -36,17 +36,29 @@ describe('Label', () => {
     expect(screen.getByText('Nome fictício')).not.toHaveClass('text-size-75')
   })
 
-  it('M015 the required asterisk is text-danger, in the label style, 4px from it', () => {
-    render(
-      <Label optional={false} size="small">
+  it('C31 optional={false} renders the bare label, with no "*"', () => {
+    const { container } = render(
+      <Label htmlFor="campo" optional={false} size="small">
         Nome fictício
       </Label>
     )
-    const asterisk = screen.getByText('*')
 
-    expect(asterisk).toHaveClass('text-danger', 'text-size-25')
-    expect(asterisk).toHaveAttribute('aria-hidden', 'true')
+    expect(container).not.toHaveTextContent('*')
+    expect(screen.queryByText('*')).not.toBeInTheDocument()
+    expect(container.firstElementChild?.tagName).toBe('LABEL')
+    expect(container.firstElementChild).toHaveTextContent(/^Nome fictício$/)
+    expect(container.firstElementChild).toHaveAttribute('for', 'campo')
+  })
+
+  it('C31 a required label with a tooltip keeps the row without "*"', () => {
+    const { container } = render(
+      <Label optional={false} tooltip="Ajuda fictícia">
+        Nome fictício
+      </Label>
+    )
+
     expect(rowOf('Nome fictício')).toHaveClass('flex', 'gap-1')
+    expect(container).not.toHaveTextContent('*')
   })
 
   it.each([
@@ -127,7 +139,7 @@ describe('Label', () => {
     )
 
     expect(screen.getByText('Nome fictício')).toHaveClass(colour)
-    expect(screen.getByText('*')).toHaveClass('text-danger')
+    expect(screen.queryByText('*')).not.toBeInTheDocument()
   })
 
   it('M010 disabled dims "Opcional" and the help icon', () => {

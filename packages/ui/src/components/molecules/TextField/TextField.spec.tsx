@@ -61,7 +61,7 @@ describe('TextField', () => {
     expect(input).not.toHaveAttribute('aria-invalid')
   })
 
-  it('M010 disabled: label and "Opcional" text-disabled, the asterisk stays text-danger', () => {
+  it('M010 disabled: label and "Opcional" text-disabled, with no asterisk', () => {
     render(
       <>
         <TextField disabled label="Nome" />
@@ -72,7 +72,7 @@ describe('TextField', () => {
     expect(screen.getByText('Nome')).toHaveClass('text-disabled')
     expect(screen.getByText('Apelido')).toHaveClass('text-disabled')
     expect(screen.getByText('Opcional')).toHaveClass('text-disabled')
-    expect(screen.getByText('*')).toHaveClass('text-danger')
+    expect(screen.queryByText('*')).not.toBeInTheDocument()
     expect(boxOf(screen.getByRole('textbox', { name: 'Nome' }))).toHaveClass(
       'bg-subtle',
       'border-transparent'
@@ -90,15 +90,22 @@ describe('TextField', () => {
     expect(container.firstElementChild).toHaveClass('flex', 'flex-col', gap)
   })
 
-  it('required marker: by default a hidden text-danger asterisk sits beside the label and the input is aria-required', () => {
-    render(<TextField label="Nome" />)
-    const label = screen.getByText('Nome')
-    const asterisk = screen.getByText('*')
+  it('C31 required by default: the label has no "*" and the input stays aria-required="true"', () => {
+    const { container } = render(<TextField label="Nome" />)
 
-    expect(label).not.toContainElement(asterisk)
-    expect(asterisk.parentElement).toBe(label.parentElement)
-    expect(asterisk).toHaveAttribute('aria-hidden', 'true')
-    expect(asterisk).toHaveClass('text-danger')
+    expect(screen.getByText('Nome')).toHaveTextContent(/^Nome$/)
+    expect(screen.queryByText('*')).not.toBeInTheDocument()
+    expect(container).not.toHaveTextContent('*')
+    expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveAttribute(
+      'aria-required',
+      'true'
+    )
+  })
+
+  it('C31 optional={false} explicitly: no "*", aria-required="true"', () => {
+    const { container } = render(<TextField label="Nome" optional={false} />)
+
+    expect(container).not.toHaveTextContent('*')
     expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveAttribute(
       'aria-required',
       'true'
@@ -158,7 +165,7 @@ describe('TextField', () => {
     }
   )
 
-  it('M019 error paints the label and help text-danger, but not the asterisk nor "Opcional"', () => {
+  it('M019 error paints the label and help text-danger, but not "Opcional"', () => {
     render(
       <>
         <TextField helperText="Campo inválido" label="Nome" state="error" />
@@ -167,7 +174,7 @@ describe('TextField', () => {
     )
 
     expect(screen.getByText('Nome')).toHaveClass('text-danger')
-    expect(screen.getByText('*')).toHaveClass('text-danger')
+    expect(screen.queryByText('*')).not.toBeInTheDocument()
     expect(screen.getByText('Opcional')).toHaveClass('text-secondary')
     expect(screen.getByText('Opcional')).not.toHaveClass('text-danger')
     expect(helperOf('Campo inválido')).toHaveClass('text-danger')
