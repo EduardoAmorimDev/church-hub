@@ -13,6 +13,11 @@ jest.mock('./PeoplePage', () => ({
   PeoplePage: () => <p>Lista de membros</p>
 }))
 
+// why: full replacement — the visitors tab has its own spec; here only the route's composition matters.
+jest.mock('./visitors/VisitorsPage', () => ({
+  VisitorsPage: () => <p>Aba de visitantes</p>
+}))
+
 import { verifySession } from '~/lib/server/session'
 
 const mockVerifySession = jest.mocked(verifySession)
@@ -92,7 +97,6 @@ describe('people page — C2/C4: tabs navigate between the tabs', () => {
   })
 
   it.each([
-    ['visitors', 'Visitantes'],
     ['groups', 'Grupos de Crescimento'],
     ['ministries', 'Ministérios']
   ])(
@@ -126,6 +130,20 @@ describe('people page — C2/C4: tabs navigate between the tabs', () => {
     await renderRoute(props)
 
     expect(screen.getByText('Lista de membros')).toBeInTheDocument()
+  })
+})
+
+describe('people page — visitors criterion 1', () => {
+  it('C1 ?tab=visitors renders the visitors tab, not "Em construção"', async () => {
+    await renderRoute(withTab('visitors'))
+
+    expect(screen.getByText('Aba de visitantes')).toBeInTheDocument()
+    expect(screen.queryByText('Em construção')).not.toBeInTheDocument()
+    expect(screen.queryByText('Lista de membros')).not.toBeInTheDocument()
+    expect(tabsOf().getByRole('link', { name: 'Visitantes' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    )
   })
 })
 

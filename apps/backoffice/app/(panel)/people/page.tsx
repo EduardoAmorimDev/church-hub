@@ -5,6 +5,7 @@ import { verifySession } from '~/lib/server/session'
 import { currentPeopleTab, buildPeopleTabs } from '~/lib/navigation'
 import { UnderConstruction } from '../UnderConstruction'
 import { PeoplePage } from './PeoplePage'
+import { VisitorsPage } from './visitors/VisitorsPage'
 
 type Props = { searchParams: Promise<{ tab?: string | string[] }> }
 
@@ -20,6 +21,8 @@ export default async function Page({ searchParams }: Props) {
       />
       {currentPeopleTab(tab) === 'members' ? (
         <PeoplePage />
+      ) : currentPeopleTab(tab) === 'visitors' ? (
+        <VisitorsPage />
       ) : (
         <PageBody>
           <UnderConstruction />
