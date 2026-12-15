@@ -143,7 +143,7 @@ Hoje as instruções do repositório se contradizem e apontam para arquivos que 
 18. Cada `RN-NN` dos três docs cita a fonte no formato `Fonte: .tasks/<task>.md critério <n>`
     (ou `Decided`). Nenhuma regra fica sem fonte.
 19. Cada "Perguntas em aberto" lista as linhas `open` do Unresolved das tasks de origem, com a
-    resposta provisória em uso. Em `visitors.md`, isso inclui as 11 perguntas abertas de
+    resposta provisória em uso. Em `visitors.md`, isso inclui as 12 perguntas abertas de
     `.tasks/visitors.md`.
 20. Os três docs usam só dados fictícios (`Exemplo NN`, `@example.test`). Nenhum nome, telefone
     ou e-mail real aparece.

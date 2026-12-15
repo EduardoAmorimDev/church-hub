@@ -126,10 +126,10 @@ Proof: `for f in members growth_group_reports visitors; do d=docs/domain/$f.md; 
 **C18**: Toda linha `RN-NN` cita a fonte.
 Proof: `! grep -h '^- \*\*RN-[0-9]' docs/domain/*.md | grep -v 'Fonte: \.tasks/'`
 
-**C19**: As "Perguntas em aberto" de `visitors.md` têm as 11 linhas `open` de
+**C19**: As "Perguntas em aberto" de `visitors.md` têm as 12 linhas `open` de
 `.tasks/visitors.md` (2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, sem a 7), e os outros dois docs
 têm as `open` das tasks de origem.
-Proof: `test $(sed -n '/^## Perguntas em aberto/,/^## Arquivos/p' docs/domain/visitors.md | grep -c '^- ') -ge 11`. O
+Proof: `test $(sed -n '/^## Perguntas em aberto/,/^## Arquivos/p' docs/domain/visitors.md | grep -c '^- ') -ge 12`. O
 Verifier confere cada uma contra o Unresolved da task.
 
 **C20**: Os docs têm só dados fictícios.
