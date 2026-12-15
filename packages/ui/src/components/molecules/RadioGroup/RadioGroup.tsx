@@ -21,7 +21,6 @@ const radioGroup = tv({
   slots: {
     root: 'm-0 flex min-w-0 flex-col gap-2 border-0 p-0',
     legend: 'mb-1 p-0 text-size-75 font-medium text-primary',
-    required: 'text-danger',
     optional: 'ml-2 text-size-50 font-normal text-secondary',
     helper: '-mt-1',
     options: 'flex'
@@ -160,11 +159,6 @@ export const RadioGroup = ({
       {hasLegend && (
         <legend className={slots.legend()} id={legendId}>
           {legend}
-          {!optional && (
-            <span aria-hidden="true" className={slots.required()}>
-              {' *'}
-            </span>
-          )}
           {optional && <span className={slots.optional()}>Opcional</span>}
         </legend>
       )}

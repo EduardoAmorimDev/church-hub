@@ -194,18 +194,27 @@ describe('RadioGroup', () => {
   it('required by default (C34)', () => {
     const { rerender } = render(<Visitors />)
     const legend = groupOf().querySelector('legend')
-    const asterisk = legend?.lastElementChild
 
     expect(groupOf()).toHaveAttribute('aria-required', 'true')
-    expect(asterisk?.textContent).toBe(' *')
-    expect(asterisk).toHaveAttribute('aria-hidden', 'true')
-    expect(legend).toHaveTextContent(/\*$/)
+    expect(legend).not.toHaveTextContent('*')
+    expect(legend?.children).toHaveLength(0)
     expect(screen.queryByText('Opcional')).not.toBeInTheDocument()
 
     rerender(<Visitors optional />)
     expect(groupOf()).not.toHaveAttribute('aria-required')
     expect(groupOf().querySelector('legend')).not.toHaveTextContent('*')
     expect(screen.getByText('Opcional')).toBeInTheDocument()
+  })
+
+  it('C31 a required legend renders no "*" and the group stays aria-required', () => {
+    render(<Visitors />)
+    const group = screen.getByRole('radiogroup', { name: 'Tipo de visitante' })
+    const legend = group.querySelector('legend')
+
+    expect(legend).toHaveTextContent(/^Tipo de visitante$/)
+    expect(legend).not.toHaveTextContent('*')
+    expect(screen.queryByText('*')).not.toBeInTheDocument()
+    expect(group).toHaveAttribute('aria-required', 'true')
   })
 
   it('horizontal (C35)', () => {
