@@ -209,6 +209,33 @@ describe('Toast', () => {
     ).toBe('8000ms')
   })
 
+  it('C37 autoClose replaces the default duration, with or without an action', async () => {
+    render(<ToastContainer />)
+
+    act(() => {
+      toast.success({
+        id: 'curto',
+        title: 'Duração fictícia',
+        autoClose: 4000
+      })
+      toast.info({
+        id: 'curto-acao',
+        title: 'Duração com ação fictícia',
+        autoClose: 4000,
+        action: { label: 'Desfazer', onClick: () => undefined }
+      })
+    })
+
+    expect(
+      progressOf(await toastElementOf('Duração fictícia')).style
+        .animationDuration
+    ).toBe('4000ms')
+    expect(
+      progressOf(await toastElementOf('Duração com ação fictícia')).style
+        .animationDuration
+    ).toBe('4000ms')
+  })
+
   it('M089 the container shows at most 2 toasts and queues the rest', async () => {
     render(<ToastContainer />)
 

@@ -100,3 +100,14 @@ export const WithoutAction: StoryFn<ToastProps> = args => (
     Add Toast
   </Button>
 )
+
+export const CustomDuration: StoryFn<ToastProps> = args => (
+  <Button
+    size="small"
+    onClick={() =>
+      toast.success({ ...args, action: undefined, autoClose: 4000 })
+    }
+  >
+    Add Toast (4 s)
+  </Button>
+)

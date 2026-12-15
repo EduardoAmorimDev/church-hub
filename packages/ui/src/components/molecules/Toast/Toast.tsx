@@ -108,13 +108,19 @@ export const Toast = ({
   )
 }
 
-type ToastParams = Omit<ToastProps, 'toastProps' | 'variant'>
+export type ToastParams = Omit<ToastProps, 'toastProps' | 'variant'> & {
+  /** invariant: milliseconds; replaces the 5 s / 8 s default when given
+   * (`.checks/visitors.md`, Landing). */
+  autoClose?: number
+}
 
 const optionsOf = (
-  { action, id }: ToastParams,
+  { action, autoClose, id }: ToastParams,
   role: 'alert' | 'status'
 ): ToastOptions => ({
-  autoClose: action ? TOAST_AUTO_CLOSE.withAction : TOAST_AUTO_CLOSE.plain,
+  autoClose:
+    autoClose ??
+    (action ? TOAST_AUTO_CLOSE.withAction : TOAST_AUTO_CLOSE.plain),
   role,
   toastId: id
 })
@@ -122,25 +128,25 @@ const optionsOf = (
 // invariant: only an error interrupts the screen reader (`alert`); the other
 // variants are announced politely (`status`).
 export const toast = {
-  info: ({ id, ...props }: ToastParams) =>
+  info: ({ id, autoClose, ...props }: ToastParams) =>
     toastify.info(
       <Toast variant="info" {...props} />,
-      optionsOf({ id, ...props }, 'status')
+      optionsOf({ id, autoClose, ...props }, 'status')
     ),
-  success: ({ id, ...props }: ToastParams) =>
+  success: ({ id, autoClose, ...props }: ToastParams) =>
     toastify.success(
       <Toast variant="success" {...props} />,
-      optionsOf({ id, ...props }, 'status')
+      optionsOf({ id, autoClose, ...props }, 'status')
     ),
-  warning: ({ id, ...props }: ToastParams) =>
+  warning: ({ id, autoClose, ...props }: ToastParams) =>
     toastify.warn(
       <Toast variant="warning" {...props} />,
-      optionsOf({ id, ...props }, 'status')
+      optionsOf({ id, autoClose, ...props }, 'status')
     ),
-  error: ({ id, ...props }: ToastParams) =>
+  error: ({ id, autoClose, ...props }: ToastParams) =>
     toastify.error(
       <Toast variant="error" {...props} />,
-      optionsOf({ id, ...props }, 'alert')
+      optionsOf({ id, autoClose, ...props }, 'alert')
     ),
 
   dismiss: (toastId?: string) => toastify.dismiss(toastId),
