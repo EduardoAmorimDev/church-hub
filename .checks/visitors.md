@@ -64,12 +64,12 @@ Reusa:
   (`navigation`), `Modal` `medium` (560), `Alert`, `Dialog`, `TextField`, `DateField`, `Select`,
   `EmptyState`, `Badge`/`Tag`, `TableCardList`, `FloatingButton` e `toast`.
 
-| One-way door                                        | Literal shape                                                                                                                                                                                                                  | Alternative rejected                                                                                                                        |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rótulo obrigatório sem asterisco no DS inteiro      | `Label` com `optional={false}` renderiza só o texto, sem o `<span>*</span>`; o `aria-required` do input continua; `optional` continua mostrando "Opcional"                                                                     | prop nova só para Visitantes: duas convenções de obrigatório no mesmo DS (task, Decided)                                                    |
-| `Table` ganha a linha clicável                      | prop `onRowClick?: (id: string) => void`; com ela, cada `<tr>` de dados tem `tabIndex={0}`, abre no clique e no Enter, e um clique que nasce num controle da célula (botão, menu) não dispara                                  | um botão "Ver" na célula avatar: só parte da linha seria clicável, e o critério 13 pede "qualquer ponto da linha"                           |
-| Estado de tela na URL (primeira tela do backoffice) | `lib/visitorsUrl.ts` lê e escreve `search`, `group`, `first-visit` (`7d`, `30d` ou `90d`), `page`, `detail` e `modal=add-visitor` com `useSearchParams` e `router.replace(…, { scroll: false })`; um valor inválido é ignorado | o estado React de Membros: não abre por link, e o "Comece por aqui" pede a URL                                                              |
-| Rotas BFF de visitantes                             | `/api/visitors?search&group&firstVisitFrom&page&limit` → `{ data, total, page }`, `/api/visitors/:id`, `/api/visitors/duplicates?phone                                                                                         | email&ignoreId`, `/api/groups`; o BFF traduz para os nomes do contrato (`busca`, `idGc`, `primeiraVisitaDe`, `telefone`, `ignorarIdPessoa`) | repassar a query do browser crua (como `/api/members`): os nomes em português do backend vazariam para o cliente, contra a regra de nomes em inglês |
+| One-way door                                        | Literal shape                                                                                                                                                                                                                  | Alternative rejected                                                                                                                                  |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Rótulo obrigatório sem asterisco no DS inteiro      | `Label` com `optional={false}` renderiza só o texto, sem o `<span>*</span>`; o `aria-required` do input continua; `optional` continua mostrando "Opcional"                                                                     | prop nova só para Visitantes: duas convenções de obrigatório no mesmo DS (task, Decided)                                                              |
+| `Table` ganha a linha clicável                      | prop `onRowClick?: (id: string) => void`; com ela, cada `<tr>` de dados tem `tabIndex={0}`, abre no clique e no Enter, e um clique que nasce num controle da célula (botão, menu) não dispara                                  | um botão "Ver" na célula avatar: só parte da linha seria clicável, e o critério 13 pede "qualquer ponto da linha"                                     |
+| Estado de tela na URL (primeira tela do backoffice) | `lib/visitorsUrl.ts` lê e escreve `search`, `group`, `first-visit` (`7d`, `30d` ou `90d`), `page`, `detail` e `modal=add-visitor` com `useSearchParams` e `router.replace(…, { scroll: false })`; um valor inválido é ignorado | o estado React de Membros: não abre por link, e o "Comece por aqui" pede a URL                                                                        |
+| Rotas BFF de visitantes                             | `/api/visitors?search&group&firstVisitFrom&page&limit` → `{ data, total, page }`, `/api/visitors/:id`, `/api/visitors/duplicates?phone                                                                                         | email&ignoreId`, `/api/groups`; o BFF traduz para os nomes do contrato (`busca`, `idGc`, `primeiraVisitaDe`, `telefone`, `ignorarIdPessoa`)           | repassar a query do browser crua (como `/api/members`): os nomes em português do backend vazariam para o cliente, contra a regra de nomes em inglês |
 | `Section` nomeia o carregando (lote 1, C15)         | prop `loadingLabel?: string` (padrão `'Carregando'`), repassada ao `label` do `Spinner` do estado `loading`; o `aria-busy="true"` continua                                                                                     | um `<span role="status">` à parte, fora da `Section`: dois status para a mesma espera, e o `Spinner` da `Section` continuaria dizendo só "Carregando" |
 
 - Nada mais é difícil de reverter. O mock é em memória, e os componentes da tela ficam locais
@@ -519,3 +519,48 @@ O Unresolved 7 (asterisco no DS inteiro) é a linha 1 de Landing, provada em C31
 
 - **Decidido pelo dono antes do build:** só existe o ambiente de dev (Unresolved 1). Tudo vai
   na `main`, e push só com ordem explícita. Ao fim, o dono pede a lista de contratos do backend.
+
+- **Fronteira (lote 1):** fechadas C1–C18, C54–C60, C62, C64 e C66 (provas verdes; `npm run verify`
+  verde), último commit de código `279958e`. Ressalva C55: "telefone `119800000NN`" e "um com o
+  mesmo telefone de um membro" (`119000000NN`, fixado pelo C22 do mock) não valem para o mesmo
+  número; o `vis-12` tem o telefone do `pessoa-12` e a prova exige o padrão em todos os outros 59.
+  Colisão de nomes: em `mock/handlers.spec.ts`, `-t "C5 "` e `-t "C8 "` também rodam os C5/C8 do
+  `dev-mock-environment` (login, logout), que continuam verdes.
+- **Decidido durante o lote 1:**
+  - URL: `lib/visitorsUrl.ts` exporta `useVisitorsUrl()` → `{ state, update(patch) }` (`state` =
+    `search`, `group`, `firstVisit` (`'7d'|'30d'|'90d'|null`), `page`, `detail`, `modal`
+    (`'add-visitor'|null`)), `readVisitorsUrl`, `visitorsQuery`, `firstVisitFrom(range, now)` e
+    `ADD_VISITOR_MODAL`. `update` volta à página 1 quando muda `search`, `group` ou `firstVisit`,
+    e preserva `tab`. Para abrir/fechar: `update({ detail: id })`, `update({ detail: null })`,
+    `update({ modal: ADD_VISITOR_MODAL })`, `update({ modal: null })`.
+  - Testes de tela: `test/navigation.ts` (`fakeNavigation`, `setUrl`, `currentSearch`,
+    `currentHref`, `replaceSpy`) entra por `jest.mock('next/navigation', …requireActual(…)
+.fakeNavigation)`; o `fetch` global é espiado e o `apiFetch` real roda (veja
+    `VisitorsPage.spec.tsx`).
+  - Drawer: `app/(panel)/people/visitors/VisitorDrawer.tsx` é só a casca:
+    `{ visitorId: string | null, mode: 'view' | 'edit', onClose }`, `open` = `visitorId !== null`,
+    título "Detalhes do visitante"/"Editar visitante". A intenção de edição do ⋮ "Editar" fica em
+    estado React (`drawerMode` no `VisitorsPage`), não na URL (C58 limita as chaves). O lote 2
+    troca o corpo, a navegação ‹ › e o `onEdit` interno.
+  - Modal: "Adicionar visitante", "Cadastrar pessoa" e o vazio de C60 só põem
+    `modal=add-visitor`; nenhum modal é renderizado ainda.
+  - Linhas: `visitors/visitorRows.tsx` (`VISITOR_COLUMNS`, `visitorRows(items, { onView, onEdit })`);
+    a tabela usa `onRowClick` do DS. Recarregar a lista: `setVersion(v => v + 1)` no
+    `VisitorsPage` (C37/C49 podem reusar).
+  - Serviços: `services/visitors.ts` (`visitorsService.list`, `toastErrors: false`, mas chama
+    `notifyForbidden()` de `lib/http.ts` num 403) e `services/groups.ts` (`groupsService.list`).
+    Ainda não há `get`, `create`, `update` nem `duplicates` no cliente; as rotas BFF já existem.
+  - BFF: as respostas mantêm os nomes do contrato (`idPessoa`, `nome`, `grupoCrescimento`…);
+    só a query é traduzida. `lib/server/visitorRoute.ts` tem `backendQuery`, `readVisitorInput`
+    (escolhe os 7 campos do §5, sem validar) e `relayData` (204 → 204, erro relayado).
+    Mensagem do 409 do mock: "Já existe um cadastro com este telefone ou e-mail.".
+  - Formatos: `formatMobilePhone` (`(51) 98930-9158`) e `formatIsoDate` (`13/12/2026`) em
+    `lib/format.ts`; `churchToday`/`daysBefore` em `lib/churchDate.ts` (o mock também usa).
+  - Mock: `SEED_REFERENCE_DAY = '2026-12-15'`; vis-03 = GC Exemplo 1 em 2026-12-13; vis-06 tem
+    `possivelDuplicataDe` vis-05; vis-12 tem o telefone (e a duplicata `membro`) do pessoa-12;
+    sem GC em vis-10, 20…; `novo` é gravado no seed; `POST` cria `vis-<uuid>`.
+  - DS: `Section` ganhou `loadingLabel` (linha nova em Landing); `Table` ganhou `onRowClick`.
+- **Abandonado:** ler os cabeçalhos da tabela por `role="columnheader"`: o `th` do DS carrega o
+  papel de arrastar da coluna, então a prova lê `thead th`. Testar o debounce com o relógio falso
+  em `advanceTimers: true`: o tempo real somava milissegundos e furava os 300 ms; o C62 usa relógio
+  manual.
