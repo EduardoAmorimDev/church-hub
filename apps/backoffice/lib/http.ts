@@ -18,6 +18,11 @@ function notify(message: string): void {
   toast.error({ id: message, title: message })
 }
 
+/** The permission toast, for a caller that shows its other failures inline. */
+export function notifyForbidden(): void {
+  notify(FORBIDDEN)
+}
+
 function messageFor(status: number, body: ApiError): string {
   if (status === 403) return FORBIDDEN
   if (status >= 500) return GENERIC_ERROR

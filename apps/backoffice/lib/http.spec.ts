@@ -225,3 +225,16 @@ describe('apiFetch — C21: toastErrors false', () => {
     expect(navigate).toHaveBeenCalledWith('/login?session=expired')
   })
 })
+
+describe('notifyForbidden', () => {
+  it('toasts the permission message once per burst', async () => {
+    const { http, toast } = await load()
+
+    http.notifyForbidden()
+
+    expect(toast.error).toHaveBeenCalledWith({
+      id: 'Sem permissão para realizar esta ação.',
+      title: 'Sem permissão para realizar esta ação.'
+    })
+  })
+})
