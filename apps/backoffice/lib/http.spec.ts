@@ -238,3 +238,33 @@ describe('notifyForbidden', () => {
     })
   })
 })
+
+describe('HttpError', () => {
+  it('a failure rejects with its status and parsed body, still read as "HTTP <status>"', async () => {
+    const { http } = await load()
+    const body = {
+      error: 'PossivelDuplicataException',
+      message: 'Já existe um cadastro com este telefone ou e-mail.',
+      duplicata: { idPessoa: 'vis-03' }
+    }
+    respondWith(jsonResponse(body, 409))
+
+    const failure = await http
+      .apiFetch('/api/visitors', { method: 'POST' }, { toastErrors: false })
+      .catch((error: unknown) => error)
+
+    expect(failure).toBeInstanceOf(http.HttpError)
+    expect(failure).toMatchObject({ status: 409, body, message: 'HTTP 409' })
+  })
+
+  it('an unreadable body becomes {}', async () => {
+    const { http } = await load()
+    respondWith(new Response('Internal Server Error', { status: 500 }))
+
+    const failure = await http
+      .apiFetch('/api/visitors', {}, { toastErrors: false })
+      .catch((error: unknown) => error)
+
+    expect(failure).toMatchObject({ status: 500, body: {} })
+  })
+})

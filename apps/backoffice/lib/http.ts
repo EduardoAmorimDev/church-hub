@@ -5,6 +5,23 @@ import { navigate } from '~/lib/navigate'
 
 type ApiError = { error?: string; message?: string; statusCode?: number }
 
+/**
+ * invariant: every non-2xx answer rejects with this; the message stays
+ * `HTTP <status>`, and `body` is the parsed answer (`{}` when unreadable),
+ * so a caller can read a structured failure such as a 409 `duplicata`.
+ */
+export class HttpError extends Error {
+  readonly status: number
+  readonly body: unknown
+
+  constructor(status: number, body: unknown) {
+    super(`HTTP ${status}`)
+    this.name = 'HttpError'
+    this.status = status
+    this.body = body
+  }
+}
+
 const GENERIC_ERROR = 'Algo deu errado. Tente novamente em instantes.'
 const FORBIDDEN = 'Sem permissão para realizar esta ação.'
 
@@ -22,6 +39,9 @@ function notify(message: string): void {
 export function notifyForbidden(): void {
   notify(FORBIDDEN)
 }
+
+const apiErrorOf = (body: unknown): ApiError =>
+  typeof body === 'object' && body !== null ? body : {}
 
 function messageFor(status: number, body: ApiError): string {
   if (status === 403) return FORBIDDEN
@@ -66,9 +86,9 @@ async function send(
   if (res.status === 401) return expireSession()
 
   if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as ApiError
-    if (toastErrors) notify(messageFor(res.status, body))
-    throw new Error(`HTTP ${res.status}`)
+    const body: unknown = await res.json().catch(() => ({}))
+    if (toastErrors) notify(messageFor(res.status, apiErrorOf(body)))
+    throw new HttpError(res.status, body)
   }
 
   return res
