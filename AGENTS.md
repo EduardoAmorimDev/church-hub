@@ -1,41 +1,47 @@
 # AGENTS.md
 
-**Extends `~/Documents/AGENTS.md`** (reading protocol). Personal project: no organization
-layer applies (VIACERTA's `~/Documents/viacerta/AGENTS.md` does not). This file adds only what
-is specific to church-hub.
+Church Hub monorepo: a church-management product with one shared design system. Personal
+project: no organization layer applies.
 
-Church Hub monorepo: a church-management product with one shared design system.
-Today: `packages/ui` (`@church/ui`, the design system: components, theme and
-Storybook 10), `apps/web` (Next.js 16 App Router, consumes `@church/ui`; it
-will become the backoffice and is a placeholder while the design system is
-built) and `apps/native` (Expo 55 + expo-router + nativewind). Planned: a member
-app and a landing page (inside `apps/web` or in its own app, not decided yet),
-all consuming `@church/ui`.
-npm workspaces + Turborepo, React 19, TypeScript, Tailwind v4 + tailwind-variants,
-Jest 30 + Testing Library.
+@docs/index.md
 
-**Read `docs/constitution.md` before editing code**, after the general one at
-`~/Documents/docs/constitution.md`. It binds each general principle to this
-repository and wins over this file on any conflict.
+Antes de editar, leia `docs/index.md` e `docs/principles/constitution.md`. For tools that do not
+expand `@` imports, that sentence is the whole loading chain; when the change is inside an app,
+also read that app's `AGENTS.md` (when it has one) and `docs/index.md`.
+
+`docs/principles/constitution.md` governs every change made to this repository by an AI agent,
+not only work started from a spec: read it before any code edit, refactor or fix, even for small
+ad-hoc requests. It is the normative version of this file and wins over it on any conflict. If
+the constitution and a more specific instruction conflict, flag the conflict instead of silently
+picking one.
+
+Today: `packages/ui` (`@church/ui`, the design system: components, theme and Storybook 10),
+`apps/backoffice` (workspace `web`: Next.js 16 App Router, a BFF over the `ibfc-server` backend
+with a json-server mock for development) and `apps/app` (workspace `native`: Expo 55 +
+expo-router + nativewind). Planned: a member app and a landing page (inside `apps/backoffice` or
+in its own app, not decided yet), all consuming `@church/ui`. npm workspaces + Turborepo,
+React 19, TypeScript, Tailwind v4 + tailwind-variants, Jest 30 + Testing Library.
 
 ## Commands
 
 ```bash
-npm install                             # npm only — never yarn/pnpm (package-lock.json)
-npm run dev                             # turbo: web dev server + Storybook
+npm install                             # npm only — never yarn/pnpm; also wires the pre-push hook
+npm run dev                             # turbo: backoffice (Next), Storybook and the json-server mock
 npm run verify                          # turbo run typecheck lint test — the full gate
 npm run typecheck                       # tsc --noEmit in every workspace
 npm run lint                            # eslint in every workspace
-npm run test                            # jest (only packages/ui has tests today)
+npm run test                            # jest in packages/ui and apps/backoffice
 npm test -w @church/ui -- <path>        # one spec, e.g. src/components/atoms/Cell/Cell.spec.tsx
+npm test -w web -- <path>               # one backoffice spec, e.g. lib/http.spec.ts
 npm run storybook -w @church/ui         # Storybook alone on :6006
 npm run chromatic -w @church/ui         # needs CHROMATIC_PROJECT_TOKEN in the environment
 npm run format                          # prettier --write (npx prettier --check <files> to check)
 npm install <pkg>@<version> -w <workspace>   # add a dependency where it is used
 ```
 
-No git hook runs anything: nothing stops a push to `main` or a push with a type
-error. `npm run verify` is owed before calling work done or opening a PR.
+`npm run verify` is owed before calling work done. The versioned `pre-push` hook
+(`.githooks/pre-push`) runs it and aborts a red push, and `.github/workflows/verify.yml` runs it
+on every push to `main` and on pull requests.
 
 Lint fails on errors. Besides Prettier and the recommended rules, `@repo/eslint-config`
 rejects `console.log` and its siblings (`console.warn` / `console.error` are
@@ -45,16 +51,18 @@ allowed; `packages/tokens/src/scripts` is exempt), arbitrary Tailwind values
 ## Layout
 
 ```
-packages/ui/     @church/ui — the design system
-                 src/components/{atoms,molecules,organisms}  src/components/utils/
-                 src/lib/ (tailwind-variants, tailwind-merge)  src/models/{enums,types}
-                 src/styles.css (maps @church/tokens into @theme)  .storybook/
-apps/web/        the backoffice — app/ (routes; styles.css imports tailwindcss + @church/ui/styles.css)
-apps/native/     app/ (expo-router)
+packages/ui/       @church/ui — the design system; docs/ (color system, Figma → code map)
+                   src/components/{atoms,molecules,organisms}  src/components/utils/
+                   src/lib/ (tailwind-variants, tailwind-merge)  src/models/{enums,types}
+                   src/styles.css (maps @church/tokens into @theme)  .storybook/
+apps/backoffice/   the backoffice (workspace web) — app/ (routes, app/api/ = the BFF),
+                   lib/ lib/server/ services/ mock/ (json-server mock) test/ docs/
+apps/app/          the native app (workspace native) — app/ (expo-router)
 packages/tokens/            @church/tokens — colors, typography, generated CSS
 packages/eslint-config/     @repo/eslint-config (base, next-js, expo)
 packages/typescript-config/ @repo/typescript-config (base, nextjs, react-library, react-native-library)
-packages/docs/              design-system documentation (markdown)
+docs/              map (index.md), principles/, domain/, backend/, figma/
+.tasks/ .checks/   plans (/tlc-plan) and checklists + verifications (/tlc-implement)
 ```
 
 A component is a PascalCase folder with `Component.tsx`, a barrel `index.ts`,
@@ -71,9 +79,34 @@ code goes to a package under `packages/` and is consumed through its `exports`. 
 new workspace extends `@repo/typescript-config` and `@repo/eslint-config` and
 exposes `lint` / `typecheck` (and `test` if it has specs) so turbo picks it up.
 
+## Docs protocol
+
+1. There is one map per level: `docs/index.md` (the whole repo) and `docs/index.md` inside
+   `apps/backoffice`, `apps/app` and `packages/ui` (paths relative to that folder).
+2. Before changing a file, or a file inside a folder, covered by a mapped doc, read that doc.
+3. When done, check whether the change altered a rule or invariant a doc describes; if it did,
+   update the doc in the same commit. A new flow or module with non-obvious rules gets its doc
+   and its line in the nearest map.
+4. When a doc contradicts the code, do not fix either silently: point out the divergence and ask
+   the owner which one is right.
+
+## tlc-implement
+
+profile: ui
+handoff: on
+
+## Workflow
+
+Commit direto na `main`, sem branch nem PR, até segunda ordem do dono (2026-12-15). Push só
+quando o dono pede. Force-push e remoção da `main` e da `master` são proibidos.
+
+Commits follow `docs/principles/commit-convention.md` (Gitmoji + Conventional Commits, monorepo
+scopes); read it before committing. Tracker: GitHub issues only (`Closes #N` / `Refs #N`), no
+Jira.
+
 ## Rules lint does not catch — here
 
-The general rules apply in full; these are their concrete form in church-hub:
+The constitution's principles apply in full; these are their concrete form in church-hub:
 
 - Type mocks as the real interface (or `Partial<T>` / `jest.mocked`), never as
   `never`/`unknown`; no `as unknown as T`, `as never` or `!` to silence an error.
@@ -87,7 +120,8 @@ The general rules apply in full; these are their concrete form in church-hub:
 
 ## Testing
 
-Jest 30 with `@swc/jest`, jsdom, setup at `packages/ui/jest.setup.ts`.
+Jest 30 with `@swc/jest`; `packages/ui` runs jsdom (setup `packages/ui/jest.setup.ts`),
+`apps/backoffice` runs a jsdom and a node project (`apps/backoffice/jest.config.mjs`).
 
 - Every component created or modified ships a passing colocated spec, and a
   design-system component also ships its story.
@@ -105,19 +139,9 @@ fixture, log, or paste into a prompt: real member data, names, documents,
 addresses, contacts, family relations, donations/tithes, attendance, pastoral
 notes, credentials, tokens. Secrets come from environment variables.
 
-## More
+## Tooling
 
-- `docs/constitution.md` — this repository's binding of each principle, rule R1,
-  testing requirements, branches, commit grouping and PR conventions.
-- `~/Documents/docs/commit-convention.md` — the shared commit, branch and PR
-  convention; `docs/commit-convention.md` here refines it (monorepo scopes) and
-  wins on conflict.
-- Protected branches: `main` (single trunk; every PR targets it) and `master`.
-  Tracker: GitHub issues only (`Closes #N` / `Refs #N`), no Jira.
-- `docs/backend/ibfc-server.md` — the source of truth for the first backend
-  service (`ibfc-server`): endpoints, auth, envelope, status codes, known risks.
-  It wins over the backend's Swagger examples.
-- `packages/docs/` — design-system documentation (color system, and
-  `figma-components.md`: which `@church/ui` component or token stands in for
-  each Lamb Figma component, text style and variable).
-- Skills are global (`~/.agents/skills`); see `~/Documents/AGENTS.md`.
+The Claude Code configuration (settings, hooks) and the shared skills are global
+(`~/.claude/`, `~/.agents/skills`). The one repository-local exception is the temporary skill
+`.claude/skills/create-screen/` (`/create-screen`, a backoffice screen from a Figma link);
+deleting that folder discards it.

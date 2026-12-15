@@ -1,0 +1,46 @@
+# Mapa de documentação: church-hub
+
+Este mapa carrega com o `AGENTS.md` em toda sessão, e com ele só a constituição:
+
+@principles/constitution.md
+
+Todo o resto é lido sob demanda. Os caminhos abaixo são relativos à raiz e ficam em code span,
+nunca com arroba: um caminho com arroba neste arquivo vira import e passa a carregar em toda
+sessão. Antes de alterar um arquivo ou pasta coberto por uma doc, leia a doc. Cada app tem o
+próprio mapa, com caminhos relativos à app.
+
+## Princípios
+
+| Doc                                    | Quando ler                                                       |
+| -------------------------------------- | ---------------------------------------------------------------- |
+| `docs/principles/constitution.md`      | sempre; já carregada acima                                       |
+| `docs/principles/commit-convention.md` | antes de commitar: formato, escopos, branches protegidas, hotfix |
+
+## Domínio
+
+Regras de negócio por fluxo, em `docs/domain/` (nome do arquivo em inglês, `snake_case`; texto
+em pt-BR). Cada doc tem dono e status de validação; o protocolo está no `AGENTS.md`.
+
+Ainda não há doc de domínio.
+
+## Backend
+
+| Doc                                         | Conteúdo                                                                   |
+| ------------------------------------------- | -------------------------------------------------------------------------- |
+| `docs/backend/ibfc-server.md`               | a fonte de verdade do `ibfc-server`: rotas, auth, envelope, status, riscos |
+| `docs/backend/ibfc-server-painel-inicio.md` | proposta de contrato do Início do painel e da cobrança (não implementada)  |
+| `docs/backend/ibfc-server-visitantes.md`    | proposta de contrato de Visitantes do painel (não implementada)            |
+
+## Figma
+
+| Doc                   | Conteúdo                                                 |
+| --------------------- | -------------------------------------------------------- |
+| `docs/figma/links.md` | arquivo Lamb Design System: páginas, componentes e nodes |
+
+## Apps e pacotes
+
+| Mapa                            | Escopo                                                     |
+| ------------------------------- | ---------------------------------------------------------- |
+| `apps/backoffice/docs/index.md` | backoffice (Next.js, workspace `web`) e o processo de tela |
+| `apps/app/docs/index.md`        | app nativo (Expo, workspace `native`)                      |
+| `packages/ui/docs/index.md`     | design system: sistema de cores e mapa Figma → código      |
