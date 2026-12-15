@@ -1,176 +1,132 @@
 # Visitantes: verificação
 
-**Veredito**: FAIL (64 de 65 checagens provadas; C30 não fecha no valor literal)
+**Veredito**: PASS (65 de 65 checagens provadas)
 **Profile**: `light`
-**Diff range**: `c67b28c..011d3f7`
-**Round**: 1, completa
+**Diff range**: `c67b28c..da4a8e1` (correção da rodada 2: `9e80f46..da4a8e1`)
+**Round**: 2 - scoped
 **Verifier**: sub-agente independente (autor ≠ verificador), somente leitura
 
 ## Passos que não rodaram (profile `light`)
 
-- Passo 1 (checklist contra as fontes binding, Figma 736:20): não roda com `light`. Nenhum nó do
-  Figma foi aberto. As checagens de interface foram medidas só contra a checklist.
+- Passo 1 (checklist contra as fontes binding, Figma 736:20): não roda com `light`, nem para as
+  checagens renegociadas (C30, C31, C55, C66 e a linha external-dependency do Swept). Nenhum nó do
+  Figma foi aberto. As renegociadas foram comparadas só com `.tasks/visitors.md`, que é o registro
+  de decisão e foi emendado no mesmo commit `9e80f46`: critério 30 ("só a ajuda do DS 'Use dia,
+  mês e ano.'"), critério 55 (59 com `119800000NN` e um com o telefone de um membro), Unresolved 7
+  `answered` (inclui o `RadioGroup`) e Unresolved 4 (14 dias). Não há contradição.
 - Junção de `Coverage`, veredito das linhas de `Test policy` e injeção de falhas: não rodam com
   `light`. A checklist também não tem essas seções.
-- O contrato `docs/backend/ibfc-server-visitantes.md` §2–§6 (binding para a API) foi lido por
-  inteiro e comparado com C54, C57 e C59. Não há contradição. O contrato não fixa o texto da
-  `message` do 409, então `expect.any(String)` basta.
+- Contrato `docs/backend/ibfc-server-visitantes.md`: `carried from 011d3f7`. A correção não muda
+  formato de contrato. O 502 novo é do BFF e o contrato não o fixa.
 
 ## Numeração
 
-A checklist define **65** checagens: C1–C62 e C64–C66. **C63 não existe** (`grep -c C63` dá 0 na
-checklist e na task). O "66" é a maior numeração, não a contagem.
+65 checagens: C1–C62 e C64–C66. C63 não existe. A checklist agora diz isso
+(`.checks/visitors.md`, seção "Unresolved 7 e 8").
 
-## Provas rodadas no HEAD `011d3f7`
+## Provas rodadas no HEAD `da4a8e1` (verified at da4a8e1)
 
 - `web`: uma invocação com os 9 arquivos de prova e `-t "C(1|…|66) "`, saída `--json`, exit 0.
-  Resultado: 189 passaram, 0 falharam e 20 pularam.
-- `@church/ui`: uma invocação com `Table.spec.tsx`, `Label.spec.tsx` e `TextField.spec.tsx` e
-  `-t "C(13|31) "`, exit 0. Resultado: 11 passaram, 0 falharam.
-- Cada teste nomeado na checklist aparece individualmente como `passed` no JSON. Nenhum filtro
-  ficou vazio.
-- Homônimos: `-t "C5 "` e `-t "C8 "` em `mock/handlers.spec.ts` também rodam os C5/C8 do
-  dev-mock-environment (login em `:84`, logout em `:145`), e `contract.spec.ts` roda os seus
-  C10/C12/C16/C19/C20/C24. Para esta checklist contam só os de visitantes: `handlers.spec.ts:774`,
-  `:791`, `:809` e `:832`.
-- Diff: todos os arquivos de prova são novos ou foram alterados em `c67b28c..HEAD`, inclusive
-  `page.spec.tsx` (+20) e `handlers.spec.ts` (+420). Nenhuma prova depende só de um teste antigo.
+  Resultado: 190 passaram, 0 falharam e 20 pularam. São 189 da rodada 1 mais o C16 novo de
+  `route.spec.ts`.
+- `@church/ui`: uma invocação com `Table.spec.tsx`, `Label.spec.tsx`, `TextField.spec.tsx` e
+  `RadioGroup.spec.tsx` e `-t "C(13|31) "`, exit 0. Resultado: 12 passaram, 0 falharam. O C31 novo
+  do `RadioGroup` está entre eles.
+- Cada par (arquivo, checagem) das linhas `Proof:` aparece no JSON com pelo menos um teste
+  `passed` cujo nome começa com `C<n> `. Nenhum filtro ficou vazio.
+- Homônimos que não contam: em `mock/handlers.spec.ts`, o filtro também roda os C5–C23 do
+  dev-mock-environment (por exemplo, o C5 de login e o C8 de logout). Em `mock/contract.spec.ts`
+  roda os C10/C12/C16/C19/C20/C24 de outras tasks. Em `people/page.spec.tsx` roda os C2/C4/C7 das
+  abas. Para esta checklist contam só os de visitantes: C5 em `H:773` e `H:790`, C8 em `H:808` e
+  `H:831`, e C1 em `page.spec.tsx` ("?tab=visitors renders the visitors tab").
 
-## Checagens
+## Checagens re-julgadas nesta rodada (verified at da4a8e1)
 
-Caminhos: `VP` = `app/(panel)/people/visitors/VisitorsPage.spec.tsx`, `VD` = `…/VisitorDrawer.spec.tsx`,
-`AM` = `…/AddVisitorModal.spec.tsx`, `H` = `mock/handlers.spec.ts`, `CT` = `mock/contract.spec.ts`,
-`R` = `app/api/visitors/route.spec.ts` (todos em `apps/backoffice`).
+Caminhos: `VP` = `app/(panel)/people/visitors/VisitorsPage.spec.tsx`, `AM` = `…/AddVisitorModal.spec.tsx`,
+`H` = `mock/handlers.spec.ts`, `CT` = `mock/contract.spec.ts`, `R` = `app/api/visitors/route.spec.ts`
+(todos em `apps/backoffice`), `RG` = `packages/ui/src/components/molecules/RadioGroup/RadioGroup.spec.tsx`.
 
-| Check | Evidência (arquivo:linha: asserção)                                                                                                                                                                                                                     | Resultado                  |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| C1    | `VP:211-215` `thead th` `.toEqual(['Visitante','Telefone','Primeira visita','GC','Ações'])`; `VP:219` `get('limit')).toBe('10')`; `page.spec.tsx:141` `queryByText('Em construção')).not…`                                                              | PASS                       |
-| C2    | `VP:237-243` `cellsOf(...)).toEqual(['V0Visitante Exemplo 01','(51) 98930-9158','13/12/2026','GC Exemplo 1Rede Exemplo',…])`                                                                                                                            | PASS                       |
-| C3    | `VP:252-258` "Sem GC" `.toHaveClass('border','border-default','bg-surface','text-secondary')`, `cellsOf(...)[3]).toBe('Sem GC')`                                                                                                                        | PASS                       |
-| C4    | `VP:266-269` `.toBe('V0Visitante Exemplo 01Possível duplicata')` / `.toBe('V0Visitante Exemplo 02')`                                                                                                                                                    | PASS                       |
-| C5    | `H:783` ids `.toEqual(expected…)` (data desc, nome asc), `H:785-788`; `VP:288-292` a ordem recebida é mantida                                                                                                                                           | PASS                       |
-| C6    | `VP:303-305` `'Linhas:'`, `'1–10 de 60 itens'`, `'Ir para página:'`                                                                                                                                                                                     | PASS                       |
-| C7    | `VP:317-321` "GC:"/"Todos", "Data:"/"Qualquer data", `person_add`; `VP:322-325` `compareDocumentPosition` em ordem                                                                                                                                      | PASS                       |
-| C8    | `VP:335` `get('search')).toBe('Exemplo 07')`, `VP:337` `toContain('search=Exemplo+07')`; `H:814-828` sem acento, sem caixa e por dígitos                                                                                                                | PASS                       |
-| C9    | `VP:349-350` `group` = `'gc-2'` na requisição e na URL; `VP:356-357` "Todos" tira o parâmetro                                                                                                                                                           | PASS                       |
-| C10   | `VP:369` `firstVisitFrom` `.toBe('2026-11-15')`, `VP:371` `first-visit` `'30d'`, `VP:376-378` removido; `VP:388` fuso SP `'2026-11-14'`                                                                                                                 | PASS                       |
-| C11   | `VP:401` `page` `'3'`; `VP:412-415` os quatro valores; `VP:417-422` controles; `visitorsUrl.spec.ts:21-27`, `:59-61`                                                                                                                                    | PASS                       |
-| C12   | `VP:435-436` e `VP:451-452` `page` `.toBe('1')` e `currentSearch().has('page')).toBe(false)`                                                                                                                                                            | PASS                       |
-| C13   | `VP:460-462` (clique) e `VP:472-474` (Enter) abrem `detail`; `Table.spec.tsx:1345` `[['r1'],['r2']]`, `:1365`, `:1385`, `:1403` (controle da célula não dispara)                                                                                        | PASS                       |
-| C14   | `VP:487-491` `['Ver detalhes','Editar']`; `VP:496-499` dialog "Detalhes do visitante"; `VP:513-516` dialog "Editar visitante"                                                                                                                           | PASS                       |
-| C15   | `VP:611` `aria-busy` `'true'`; `VP:613` status "Carregando visitantes…"; `VP:615-620` a barra continua                                                                                                                                                  | PASS                       |
-| C16   | `VP:628-634` título e descrição; `VP:642-643` uma requisição de lista a mais e grupos continua em 1; `VP:644-645` sem toast                                                                                                                             | PASS                       |
-| C17   | `VP:653-661` título, `search_off`, sem tabela nem paginador; `VP:673` `modal` `'add-visitor'`; `VP:678` `search` removido                                                                                                                               | PASS                       |
-| C18   | `VP:687-693` título, descrição e `filter_alt_off`; `VP:699-700` `group` e `first-visit` removidos                                                                                                                                                       | PASS                       |
-| C19   | `VP:818` `detail` `'vis-02'`; `VP:831-836` montagem com `vis-07` abre o drawer com uma só requisição de detalhe                                                                                                                                         | PASS                       |
-| C20   | `VD:183` `getByText('17 de 60')`; `VD:187-196` ‹ › título posição Editar Fechar, em ordem                                                                                                                                                               | PASS                       |
-| C21   | `VP:851-853` "11 de 60", `page` `'2'`, `detail` `'vis-11'`; `VP:874-879` ‹ desabilitado em "1 de 60"; `VP:889-894` › desabilitado em "60 de 60"                                                                                                         | PASS                       |
-| C22   | `VD:220-222` nome, "V0" e "Novo"; `VD:229` sem "Novo"; `VD:235`, `VD:241-247` bairro/cidade; `VD:254-255` `href` e `target`; `VD:260-262` some com `null`                                                                                               | PASS                       |
-| C23   | `VD:269-272` `'13/12/2026'`, `'4'`, `'Registro pelo App'`, `'GC Exemplo 1'`; `VD:281-283` `'Sem registro'`, `'Sem GC'`                                                                                                                                  | PASS                       |
-| C24   | `VD:290` contador `'3'`; `VD:293-294` `['Data','Onde','Registrado por']`; `VD:298` `['GC Exemplo 1','Culto','Registrada pelo App']`; `VD:308`, `VD:313` recolhe e expande                                                                               | PASS                       |
-| C25   | `VD:321-326` "0" e "Sem observações.", "0" e "Nenhum arquivo anexado."                                                                                                                                                                                  | PASS                       |
-| C26   | `VP:916-921` "Atenção: Possível duplicata de Visitante Exemplo 05" (o prefixo é o do `Alert` do DS); `VP:924-928` `bg-attention-subtle`, `max-w-180`; `VP:929-931` irmão anterior = identidade; `VP:937` `detail` `'vis-05'`; `VP:943-945` mesmo drawer | PASS                       |
-| C27   | `VP:956`, `VP:960` Esc: `detail` sai e a linha tem o foco; `VP:971`, `VP:975` com "Fechar"                                                                                                                                                              | PASS                       |
-| C28   | `VP:983-992` `detail` sai, sem dialog, `toast.error` "Visitante não encontrado."                                                                                                                                                                        | PASS                       |
-| C29   | `VP:1014-1015` `modal` e `toHaveClass('max-w-140')`; `VP:1028-1029` "Cadastrar pessoa"; `VP:1036` montagem                                                                                                                                              | PASS                       |
-| C30   | `AM:160-167` rótulos em ordem; `AM:171` "Opcional"; `AM:173-176` placeholders; `AM:182` "Sem GC"; `AM:186-187` rodapé. **Ajuda:** `AM:177-179` `toHaveAccessibleDescription(expect.stringContaining('Formato dd/mm/aaaa.'))`                            | **FAIL** (ver Lacuna 1)    |
-| C31   | `AM:199-205` nenhum "\*" no modal e `aria-required` `'true'`; `Label.spec.tsx:46-47`; `TextField.spec.tsx:97-100`, `:108-110`                                                                                                                           | PASS                       |
-| C32   | `AM:213` `toHaveValue('14/12/2026')` com o relógio em `2026-12-15T02:30:00Z`                                                                                                                                                                            | PASS                       |
-| C33   | `AM:226-230` `['Sem GC','GC Exemplo 1Rede Exemplo','GC Exemplo 2']`; `AM:231-233` rede em `text-secondary`                                                                                                                                              | PASS                       |
-| C34   | `AM:241` o botão não tem `disabled`; `AM:244-248` três mensagens; `AM:249` foco em Nome; `AM:250` `posts()).toHaveLength(0)`; `visitorSchema.spec.ts:32-36`                                                                                             | PASS                       |
-| C35   | `AM:263-266` mensagem e nenhum POST; `visitorSchema.spec.ts:46-48`                                                                                                                                                                                      | PASS                       |
-| C36   | `AM:278` "Cadastrando…"; `AM:280` desabilitado; `AM:282` um só POST depois do segundo clique                                                                                                                                                            | PASS                       |
-| C37   | `VP:1056` `modal` removido; `VP:1058-1061` `toHaveBeenCalledWith({ title: 'Visitante cadastrado.', autoClose: 4000 })`; `VP:1062` a lista é pedida de novo; `CT:374`, `CT:379` total 60 → 61                                                            | PASS                       |
-| C38   | `AM:306-309` texto e `bg-danger-subtle`; `AM:311-315` antes do form; `AM:316-317` valores mantidos; `AM:319-320` sem toast                                                                                                                              | PASS                       |
-| C39   | `VP:1073-1078` (`closed`) aplicado em `VP:1084` (Cancelar), `VP:1090` (Fechar) e `VP:1095` (Esc)                                                                                                                                                        | PASS                       |
-| C40   | `AM:333-335` `phone` `'11980000003'`; `AM:336-338` texto literal; `AM:339` `bg-attention-subtle`, `max-w-112`; `AM:344` as duas ações; `AM:374-376` membro/e-mail; `AM:387-389` sem GC                                                                  | PASS                       |
-| C41   | `AM:395` habilitado antes; `AM:401` `toBeDisabled()` com o alerta                                                                                                                                                                                       | PASS                       |
-| C42   | `AM:415-418` `aceitarDuplicata: true`; `CT:396-402` listado com `possivelDuplicata: true`                                                                                                                                                               | PASS                       |
-| C43   | `VP:1113-1114` `modal` removido e `detail` `'vis-03'`                                                                                                                                                                                                   | PASS                       |
-| C44   | `AM:430-432` mesmo texto de C40; `AM:437-438` sem toast e sem alerta de erro                                                                                                                                                                            | PASS                       |
-| C45   | `AM:452-454` o alerta sai; `AM:464-466` não volta sem correspondência; `AM:471` volta na próxima saída com correspondência                                                                                                                              | PASS                       |
-| C46   | `VD:375` um só dialog; `VD:376-382` sem ‹ › e sem posição; `VD:384-407` grupos Contato/Visita com os valores atuais                                                                                                                                     | PASS                       |
-| C47   | `VD:418-421` rótulos sem "\*"; `VD:429-434` mensagens do C34 e nenhum PATCH; `VD:448-451` mensagem do C35 e nenhum PATCH                                                                                                                                | PASS                       |
-| C48   | `VD:463` Cancelar antes de Salvar; `VD:468-471` desabilitado e um só PATCH                                                                                                                                                                              | PASS                       |
-| C49   | `VP:1152-1156` nome novo na leitura; `VP:1157` `toHaveBeenCalledWith({ title: 'Alterações salvas.' })`; `VP:1158` a lista é pedida de novo                                                                                                              | PASS                       |
-| C50   | `VD:516-520` toast do `apiFetch`; `VD:522-527` continua em edição com o valor digitado                                                                                                                                                                  | PASS                       |
-| C51   | `VD:540-545` sem diálogo; `VD:559-577` "Continuar editando" mantém; `VD:586-593` "Descartar" restaura sem PATCH                                                                                                                                         | PASS                       |
-| C52   | `VP:1170-1174` 5 colunas sem `hidden`; `VP:1171` sem `priority: 2`; `VP:1176`, `VP:1182-1186` classes de breakpoint; `VP:1190-1195` "Adicionar" por último; `VP:1198` `max-w-140`                                                                       | PASS                       |
-| C53   | `VP:1224` `hidden mobile-only:flex`; `VP:1228` `.mobile-only:hidden`; `VP:1234` iconOnly; `VP:1240-1243` FAB; `VP:1251` `mobile-only:inset-0`; `VP:1259` `mobile-only:h-full`                                                                           | PASS                       |
-| C54   | `H:475-480` 200 e `pagination-*`; `H:496`, `H:514-516` 200 e 204; `H:524-572` duplicatas 200, 204 e 400; `H:581` 201; `H:611`, `H:616-621` 200 e 204; `H:640-645` as 5 mensagens 400; `H:663-668` 409; `H:693-705` grupos; `H:716-719` 401 por rota     | PASS                       |
-| C55   | `H:729` 60; `H:732` nome `Visitante Exemplo NN`; `H:733-736` padrão de e-mail e telefone; `H:738-744` sem GC, `possivelDuplicataDe` e exatamente 1 com telefone de membro                                                                               | PASS com lacuna (Lacuna 3) |
-| C56   | `CT:232-235` 200, `total` 60, `page` 1, 10 itens                                                                                                                                                                                                        | PASS                       |
-| C57   | `R:81-87` tradução para `busca`, `idGc` e `primeiraVisitaDe`; `R:88-90` Bearer do `sessionFetch`; `R:104`, `R:129` 403 → 403; `VP:729-735` toast "Sem permissão para realizar esta ação."                                                               | PASS                       |
-| C58   | `R:245` `not.toMatch(/console\./)` nas 5 fontes; `VP:772` chaves permitidas; `VP:774-777` nenhum dado pessoal fora de `search`                                                                                                                          | PASS (Lacuna 6)            |
-| C59   | `CT:246-255` lista; `CT:266-275` detalhe; `CT:292-298` 200 e 204; `CT:309-325` 201 e 409; `CT:340-345` PATCH; `CT:354-360` grupos                                                                                                                       | PASS                       |
-| C60   | `VP:708-716` "Nenhum visitante cadastrado." e `modal` `'add-visitor'`                                                                                                                                                                                   | PASS                       |
-| C61   | `VD:334-336` status "Carregando visitante…" no corpo; `VD:347-350` erro sem toast; `VD:358-359` só o detalhe é pedido de novo                                                                                                                           | PASS                       |
-| C62   | `VP:566-567` nenhuma requisição em 299 ms; `VP:573-577` só `['abc']`; `VP:600-601` a mais recente vence                                                                                                                                                 | PASS                       |
-| C64   | `VP:528-533` as quatro opções de data; `VP:540-541` `['Todos','GC Exemplo 1','GC Exemplo 2']`, sem "Sem GC"                                                                                                                                             | PASS                       |
-| C65   | `AM:491-498` só `['Cadastrar mesmo assim']`, sem "Abrir cadastro"                                                                                                                                                                                       | PASS                       |
-| C66   | `H:756-760` `novo` = `origem === 'app' && primeiraVisita >= from`; `H:761-771` casos positivos e negativos                                                                                                                                              | PASS com lacuna (Lacuna 4) |
+| Check   | Evidência (arquivo:linha: asserção)                                                                                                                                                                                                                                                                                                                                                                                                                       | Resultado |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| C16     | Tela (sem mudança, 500): `VP:628-645`, como na rodada 1. BFF (prova nova): `R:171` `expect({ body, status: res.status }).toEqual({ body, status: 502 })` e `R:172-174` `.resolves.toEqual({ message: GENERIC_ERROR_MESSAGE })` para 6 corpos (`R:156-163`): a fila de revisão crua, `{ data: [fila] }`, um item com `primeiraVisita: null`, `data: null`, `data` objeto e `null`. Código: `route.ts:37-42` e `:50-55`                                           | PASS      |
+| C30     | `AM:160-167` rótulos em ordem; `AM:171` "Opcional" em `[false,false,true,true,false,true]`; `AM:173-176` placeholders; `AM:177-179` `toHaveAccessibleDescription('Use dia, mês e ano.')` (string, então a comparação é exata); `AM:180-182` "Sem GC"; `AM:186-187` rodapé. Código: `VisitorFields.tsx:107-111` sem `helperText`, então `DateField.tsx:202` devolve só `FORMAT_HINT` (`data/index.ts:4` = `'Use dia, mês e ano.'`)                                  | PASS      |
+| C31     | `AM:200` `not.toContain('*')` por rótulo; `AM:202` `modal()).not.toHaveTextContent('*')`; `AM:204` `aria-required` `'true'`. `RG:214` `legend` `toHaveTextContent(/^Tipo de visitante$/)`; `RG:215-216` sem "\*" na legend nem na tela; `RG:217` `aria-required` `'true'`. `Label.spec.tsx` e `TextField.spec.tsx` `carried from 011d3f7`. Código: `RadioGroup.tsx:159-163` sem o `<span>`                                                                     | PASS      |
+| C55     | `H:722` `toHaveLength(60)`; `H:724-726` `vis-12`.telefone `.toBe(memberPhone)` de `pessoa-12`; `H:728` `others` `toHaveLength(59)`; `H:731` `.toBe(\`119800000${n}\`)`; `H:735-736` `vis-NN` e `Visitante Exemplo NN` em ordem; `H:739-740` há e-mail e todo e-mail casa `/@example\.test$/`; `H:741-743` sem GC e `possivelDuplicataDe`                                                                                                                  | PASS      |
+| C58     | `R:280` `not.toMatch(/console\./)` (era `:245`). `VP:749-763` `expectCleanUrl`: `[...keys].filter(k => !allowed.includes(k))).toEqual([])` e `value: expect.not.stringMatching(/Visitante Exemplo\|1198000\|@example\.test/)` fora de `search`. A função roda depois da busca (`VP:772`), dos filtros (`VP:777`), com o drawer aberto (`VP:782-785`, `detail` `'vis-01'`, `group` `'gc-1'`, `first-visit` `'7d'`), depois de fechar (`VP:791-792`) e com o modal (`VP:798-799`) | PASS      |
+| C59     | `CT:246-345` `carried from 011d3f7` (lista, detalhe, duplicata, POST, PATCH). Grupos: `CT:355-364` `expect(data).toEqual([{ id: 'gc-1', … }, …, { id: 'gc-8', … }])`, com a lista inteira e em ordem                                                                                                                                                                                                                                                       | PASS      |
+| C66     | `H:749` `- 14 * 86_400_000` (o 14 é literal; `NEW_VISITOR_DAYS` saiu do import, `H:1`); `H:756-758` `novo` `.toBe(origem === 'app' && primeiraVisita >= from)`; `H:760-770` casos positivo, `painel` recente e `app` antigo. O seed tem o índice 28 (`app`, 14 dias) e o 29 (`app`, 15 dias) (`db.ts:173`, `:216`), então a fronteira é discriminada dos dois lados                                                                                       | PASS      |
 
-## Specs existentes alteradas
+### Spec existente alterada: `RadioGroup.spec.tsx`
 
-- **Asterisco no DS** (`Label`, `TextField`, `Select`, `DateField`): cada asserção removida
-  afirmava a presença, a cor ou o `aria-hidden` do `<span>*</span>`. Agora cada uma afirma que o
-  "\*" não existe. O resto continua: o `aria-required` (`TextField.spec.tsx:100`, `:110`, e
-  `Select.spec.tsx`, que ganhou a afirmação) e o `flex gap-1` da linha do `Label`
-  (`Label.spec.tsx`, C31 com tooltip). Nada foi enfraquecido além da mudança decidida.
-- **`VisitorsPage.spec.tsx` do lote 1** (`279958e..HEAD`): as linhas removidas só trocam
-  `screen.getByText` por `inTable()`/`findInTable` e reescrevem o roteador de `fetch`. A única
-  negativa removida, `queryByText('Visitante Exemplo 03')).not…`, volta como
-  `queryAllByText(...)).toHaveLength(0)` na tela inteira (`VP:601`), que é equivalente. Nenhuma
-  asserção saiu.
+`required by default (C34)` (`RG:194-207`) perdeu três asserções: o texto `' *'` do último filho,
+o `aria-hidden` dele e `legend` terminando em `*`. As três afirmavam a presença do asterisco, que
+o dono mandou remover. No lugar entraram `RG:199` `not.toHaveTextContent('*')` e `RG:200`
+`legend?.children).toHaveLength(0)`. O `aria-required` (`RG:198`, `RG:204`) e o "Opcional"
+(`RG:201`, `RG:206`) continuam. Nada foi enfraquecido além da mudança decidida.
 
-## Swept (as linhas que dizem "existente")
+As outras specs alteradas ficaram mais fortes: `AM:177-179` passou de `stringContaining` a valor
+exato; `CT:355-364` passou de `length` 8 + `data[0]` à lista inteira; `H:717-744` fixa o `vis-12`;
+`VP:739-800` lê a URL em cada passo. A asserção da rodada 1 que contava exatamente 1 telefone de
+membro (`filter(memberPhones.has)).toHaveLength(1)`) saiu. Ela é coberta por `H:724-731`, porque
+os 59 restantes têm `119800000NN` e os membros têm `119000000NN`.
 
-- **authorization**: o BFF não filtra papel. Confirmado: `app/api/visitors/route.ts` só chama
-  `sessionFetch` e `relayError`.
-- **external-dependency failure**: "Em prod, o backend sem o contrato cai em C16" **não se
-  sustenta** (Lacuna 5).
-- data lifecycle n/a: é política aprovada; não há o que conferir.
+## Swept
 
-## Lacunas, por gravidade
+- **external-dependency failure** (renegociada, verified at da4a8e1): a linha agora se sustenta.
+  `route.ts:22-33` exige `idPessoa`, `nome`, `telefone` e `primeiraVisita` como string em cada
+  item, e `route.ts:37-42` exige `data` array. Qualquer outro corpo, ou um JSON ilegível
+  (`route.ts:50` `.catch(() => null)`), responde 502 com `GENERIC_ERROR_MESSAGE` (`route.ts:51-55`).
+  A fila de revisão atual do `ibfc-server` (`docs/backend/ibfc-server.md:735-749`, array cru sem
+  `primeiraVisita`) está entre os corpos de `R:156-163`. Na tela, `services/visitors.ts:38-50` só
+  trata o 403 à parte, e qualquer outra rejeição vira o estado de erro do C16 (`VP:628-645`).
+- **authorization**: `carried from 011d3f7` e reconfirmado, porque `route.ts` foi tocado. O BFF
+  continua sem filtrar papel: só `sessionFetch`, `relayError` e o 502 novo.
+- data lifecycle n/a: política aprovada.
 
-1. **C30 (FAIL)**: a ajuda de Primeira visita não é o valor da checklist. A checklist e o
-   critério 30 fixam o helper "Formato dd/mm/aaaa.". O que aparece na tela é
-   "Formato dd/mm/aaaa. Use dia, mês e ano.", porque `DateField.tsx:202-206` acrescenta
-   `FORMAT_HINT` (`data/index.ts:4`) a qualquer `helperText`. A prova (`AM:177-179`) só afirma
-   `stringContaining`. Ela fica verde justamente porque a cópia diverge. Precisa de decisão do
-   dono: tirar o helper da task (fica só o do DS) ou mudar o `DateField`. Depois, ajustar a
-   checklist ou o código e afirmar a descrição exata.
-2. **Unresolved 7 e Landing linha 1 (escopo)**: `RadioGroup.tsx:163-167` ainda desenha " \*"
-   na `legend`. O Unresolved 7 e o título da porta de mão única dizem "no DS inteiro", mas a forma
-   literal da linha 1 cita só o `Label`, e nenhuma checagem cobre o `RadioGroup`. Hoje o
-   backoffice não usa `RadioGroup` (sem ocorrências em `apps/backoffice`). Precisa de decisão:
-   estender a remoção ao `RadioGroup` ou registrar a exceção na checklist.
-3. **C55 (precisão)**: o critério se contradiz ("todos `119800000NN`" e "um com o telefone de um
-   membro", que é `119000000NN`). A prova afirma a leitura do builder: em `H:735-736`, quem tem
-   telefone de membro fica fora do padrão, e `H:742-744` exige exatamente 1. Não fixa qual
-   visitante (`vis-12`/`pessoa-12`). E o e-mail `@example.test` só é checado quando não é `null`
-   (`H:733-734`), então "com e-mail `@example.test`" não vale para os 60. A checklist pede emenda.
-4. **C66 (asserção fraca)**: a janela de 14 dias vem de `NEW_VISITOR_DAYS`, importado de
-   `mock/db.ts:90` (`H:748-751`). O valor esperado não aparece na asserção: com a constante em 30
-   o teste continuaria verde.
-5. **Swept external-dependency**: o `GET /admin/visitantes` atual do `ibfc-server` responde 200
-   com a forma da fila de revisão (`docs/backend/ibfc-server.md:726-749`).
-   `app/api/visitors/route.ts:24` faz `as { data: VisitorItem[] }` sem validar, então um backend
-   sem o contrato daria uma lista mal formada, não o erro de C16. A gravidade é baixa, porque o
-   Unresolved 1 diz que só existe dev. Mesmo assim a linha do Swept afirma algo que o código não
-   garante.
-6. **C58 (amostragem)**: a URL é inspecionada uma vez, no fim (`VP:771-777`), depois que o
-   drawer fechou. Os estados intermediários, com `detail` e os filtros na URL, não são lidos a
-   cada passo.
-7. **C59 grupos (amostragem, baixa)**: pelo BFF, a prova afirma só `length` 8 e `data[0]`
-   (`CT:355-360`). A ordem por nome está provada só no mock (`H:696-700`).
-8. **Variantes por classe (baixa)**: "inline" (C26) e "stacked" (C40) são inferidos das classes
-   `max-w-180` e `max-w-112` do `Alert`. Não há um atributo de variante.
-9. **Numeração**: C63 não existe. A checklist tem 65 checagens, não 66.
+## Demais checagens (carried from 011d3f7)
 
-## Gate
+C1–C15, C17–C29, C32–C54, C56, C57, C60–C62, C64 e C65 mantêm o veredito PASS e a evidência da
+rodada 1 (`git show e274755:.checks/visitors.verified.md`). As provas rodaram de novo e passaram
+no HEAD `da4a8e1`. As citações dos arquivos que a correção tocou mudaram de linha, mas as
+asserções são as mesmas:
 
-`npm run verify` (`turbo run typecheck lint test`), exit 0, mas com 11 de 11 tarefas vindas do
-cache. Rodado de novo sem cache: `npx turbo run typecheck lint test --force`, exit 0, 11 de 11
-com sucesso e 0 do cache. `web` 629 testes passaram (55 suites); `@church/ui` 4227 passaram (92
-suites).
+- `VP`, a partir da linha 737: +22. Exemplos: C19 `VP:840`, C21 `VP:873`, C26 `VP:938-959`, C27
+  `VP:978`, `VP:993`, C28 `VP:1005`, C29 `VP:1036`, `VP:1050`, `VP:1058`, C37 `VP:1078-1084`, C39
+  `VP:1095-1117`, C43 `VP:1135`, C49 `VP:1174-1180`, C52 `VP:1192-1220` e C53 `VP:1246-1281`. As
+  linhas antes de 737 (C1–C18, C57, C60, C62 e C64) não mudam.
+- `H` C54: −4 (`H:471-715`). `H` C5 e C8: −1 (`H:773-831`).
+- `CT` C37 e C42: +4 (`CT:378`, `CT:383`, `CT:400-406`).
+- `R` C57: sem mudança (`R:81-129`).
+- `AM`: nenhuma linha mudou.
+
+## Lacunas restantes, por gravidade (nenhuma bloqueia)
+
+1. **C59 e C54, ordem dos grupos (baixa)**: os GCs do seed estão em ordem de id igual à ordem de
+   nome (`db.ts:129-132`). Por isso nem `CT:355-364` nem `H:691-695` (a resposta comparada com uma
+   cópia ordenada dela mesma) distinguem a ordenação de `handlers.ts:664` da ordem do seed:
+   tirar o `.sort` não deixaria nenhuma das duas vermelha. Ao contrário do que diz o brief, o
+   handler também não prova a ordenação. O comportamento observável continua garantido, porque
+   nenhuma rota cria ou renomeia GC e o seed é a única entrada. Fechar isso pede um GC fora de
+   ordem no seed ou no teste.
+2. **C58, "cadastrar" (baixa)**: a prova abre o modal (`VP:795-799`), mas não envia o `POST`. O
+   risco é contido: depois do 201, o código só faz `update({ modal: null })`
+   (`VisitorsPage.tsx:179-180`, C37 em `VP:1078`), e `update` só escreve as chaves do estado tipado
+   (`visitorsUrl.spec.ts`, C11 "writes the four values back").
+3. **C16, 502 na tela (baixa)**: a tela é provada com 500 (`VP:628-645`) e o BFF com 502 (`R:171`).
+   A ligação entre os dois é o código, não um teste: `services/visitors.ts:45-49` só separa o 403.
+4. **Comentário desatualizado (baixa)**: `RadioGroup.tsx:75-76` ainda diz que `optional`
+   "`true` drops the "*"". Não sobrou asterisco para tirar.
+5. **Variantes do `Alert` por classe (baixa)**: `carried from 011d3f7`. "inline" (C26) e "stacked"
+   (C40) são inferidos de `max-w-180` e `max-w-112`. O dono decidiu deixar assim.
+6. **Ruído no gate (informativo)**: specs de `web` emitem `console.error` "not wrapped in
+   act(...)" para `VisitorDrawer` e `VisitorFields` (30 ocorrências no log). Os testes passam. A
+   correção não tocou `VisitorDrawer.spec.tsx`.
+
+As lacunas 1 (C55), 4 (C66), 5 (Swept), 6 (C58), 7 (C59 por amostragem) e 9 (numeração) da rodada 1
+foram fechadas. A lacuna 2 (`RadioGroup`) também foi fechada, com a decisão do dono e o C31. A
+lacuna 1 da rodada 1 (C30) foi fechada com a emenda e a remoção do helper.
+
+## Gate (verified at da4a8e1)
+
+`npx turbo run typecheck lint test --force` na raiz: exit 0, 11 de 11 tarefas com sucesso, 0
+vindas do cache. `web`: 630 testes passaram (55 suites). `@church/ui`: 4228 passaram (92 suites).
