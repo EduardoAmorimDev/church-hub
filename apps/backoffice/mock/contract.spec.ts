@@ -6,6 +6,16 @@ import {
 } from '~/app/api/members/route'
 import { GET as getMember } from '~/app/api/members/[id]/route'
 import { POST as sendNudge } from '~/app/api/nudges/route'
+import { GET as listGroups } from '~/app/api/groups/route'
+import {
+  GET as listVisitors,
+  POST as createVisitor
+} from '~/app/api/visitors/route'
+import {
+  GET as getVisitor,
+  PATCH as updateVisitor
+} from '~/app/api/visitors/[id]/route'
+import { GET as findDuplicates } from '~/app/api/visitors/duplicates/route'
 import { GET as profile } from '~/app/api/profile/route'
 import { readBackendSession } from '~/lib/server/backend'
 import { SESSION_COOKIE } from '~/lib/server/session'
@@ -152,5 +162,201 @@ describe('the BFF reads every mock answer — criterion 24', () => {
 
     expect(res.status).toBe(201)
     expect((await res.json()).data.idCobranca).toBe('cobranca-1')
+  })
+})
+
+// why: Tuesday, 15 December 2026, 12:00 in São Paulo — the seed's reference day.
+const VISITORS_NOW = new Date('2026-12-15T15:00:00Z')
+
+const visitorInput = {
+  nome: 'Visitante Exemplo 99',
+  telefone: '11980000099',
+  email: null,
+  bairro: null,
+  primeiraVisita: '2026-12-14',
+  idGc: 'gc-1',
+  aceitarDuplicata: false
+}
+
+const groupShape = { id: expect.any(String), nome: expect.any(String) }
+
+const itemShape = {
+  idPessoa: expect.any(String),
+  nome: expect.any(String),
+  telefone: expect.stringMatching(/^\d{10,11}$/),
+  primeiraVisita: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+  possivelDuplicata: expect.any(Boolean)
+}
+
+const detailShape = {
+  idPessoa: expect.any(String),
+  nome: expect.any(String),
+  telefone: expect.stringMatching(/^\d{10,11}$/),
+  primeiraVisita: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+  totalVisitas: expect.any(Number),
+  origem: expect.stringMatching(/^(app|painel)$/),
+  novo: expect.any(Boolean),
+  historico: expect.any(Array)
+}
+
+const duplicateShape = {
+  idPessoa: expect.any(String),
+  nome: expect.any(String),
+  tipo: expect.stringMatching(/^(visitante|membro)$/),
+  campo: expect.stringMatching(/^(telefone|email)$/)
+}
+
+const visitorsRequest = (query = '') =>
+  new NextRequest(`http://localhost/api/visitors${query ? `?${query}` : ''}`)
+
+const visitorContext = (id: string) => ({ params: Promise.resolve({ id }) })
+
+const jsonRequest = (method: string, body: unknown) =>
+  new Request('http://localhost/api/visitors', {
+    method,
+    body: JSON.stringify(body)
+  })
+
+describe('visitors through the BFF over the mock — criteria 56 and 59', () => {
+  beforeEach(() => {
+    jest.setSystemTime(VISITORS_NOW)
+  })
+
+  it('C56 with the seed intact /api/visitors reads total 60 and 10 items', async () => {
+    routeFetchToMock()
+
+    for (const query of ['', 'page=1&limit=10']) {
+      const res = await listVisitors(visitorsRequest(query))
+      const body = await res.json()
+
+      expect(res.status).toBe(200)
+      expect(body.total).toBe(60)
+      expect(body.page).toBe(1)
+      expect(body.data).toHaveLength(10)
+    }
+  })
+
+  it('C59 the list reads as { data, total, page } of visitor items', async () => {
+    routeFetchToMock()
+
+    const body = await (
+      await listVisitors(visitorsRequest('search=Exemplo+03&limit=10'))
+    ).json()
+
+    expect(body).toEqual({
+      data: [
+        {
+          ...itemShape,
+          grupoCrescimento: { ...groupShape, rede: 'Rede Exemplo' }
+        }
+      ],
+      total: 1,
+      page: 1
+    })
+  })
+
+  it('C59 the detail reads as { data } in the §3 shape', async () => {
+    routeFetchToMock()
+
+    const res = await getVisitor(
+      new Request('http://localhost'),
+      visitorContext('vis-06')
+    )
+
+    expect(res.status).toBe(200)
+    expect((await res.json()).data).toMatchObject({
+      ...detailShape,
+      idPessoa: 'vis-06',
+      possivelDuplicataDe: {
+        idPessoa: 'vis-05',
+        nome: 'Visitante Exemplo 05',
+        tipo: 'visitante'
+      }
+    })
+  })
+
+  it('C59 a duplicate reads 200 with the §4 shape, and 204 without a match', async () => {
+    routeFetchToMock()
+
+    const found = await findDuplicates(
+      new NextRequest(
+        'http://localhost/api/visitors/duplicates?phone=11980000003'
+      )
+    )
+    const none = await findDuplicates(
+      new NextRequest(
+        'http://localhost/api/visitors/duplicates?phone=11999999999'
+      )
+    )
+
+    expect(found.status).toBe(200)
+    expect((await found.json()).data).toEqual({
+      ...duplicateShape,
+      nomeGrupoCrescimento: 'GC Exemplo 1',
+      primeiraVisita: '2026-12-13'
+    })
+    expect(none.status).toBe(204)
+  })
+
+  it('C59 POST reads 201 with the detail, and 409 with the duplicata', async () => {
+    routeFetchToMock()
+
+    const created = await createVisitor(jsonRequest('POST', visitorInput))
+    const conflict = await createVisitor(
+      jsonRequest('POST', { ...visitorInput, telefone: '11980000003' })
+    )
+
+    expect(created.status).toBe(201)
+    expect((await created.json()).data).toMatchObject({
+      ...detailShape,
+      nome: 'Visitante Exemplo 99',
+      origem: 'painel'
+    })
+    expect(conflict.status).toBe(409)
+    expect(await conflict.json()).toEqual({
+      error: 'PossivelDuplicataException',
+      message: expect.any(String),
+      duplicata: {
+        ...duplicateShape,
+        idPessoa: 'vis-03',
+        nomeGrupoCrescimento: 'GC Exemplo 1',
+        primeiraVisita: '2026-12-13'
+      }
+    })
+  })
+
+  it('C59 PATCH reads 200 with the merged detail', async () => {
+    routeFetchToMock()
+
+    const res = await updateVisitor(
+      jsonRequest('PATCH', {
+        ...visitorInput,
+        nome: 'Visitante Exemplo Editado',
+        telefone: '11980000004'
+      }),
+      visitorContext('vis-04')
+    )
+
+    expect(res.status).toBe(200)
+    expect((await res.json()).data).toMatchObject({
+      ...detailShape,
+      idPessoa: 'vis-04',
+      nome: 'Visitante Exemplo Editado'
+    })
+  })
+
+  it('C59 the groups read as { data } ordered by name', async () => {
+    routeFetchToMock()
+
+    const res = await listGroups()
+    const { data } = await res.json()
+
+    expect(res.status).toBe(200)
+    expect(data).toHaveLength(8)
+    expect(data[0]).toEqual({
+      id: 'gc-1',
+      nome: 'GC Exemplo 1',
+      rede: 'Rede Exemplo'
+    })
   })
 })
