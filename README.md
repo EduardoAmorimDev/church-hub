@@ -32,4 +32,4 @@ npm run dev
 
 ## Documentation
 
-- [Color System](./packages/docs/color-system.md)
+- [Color System](./packages/ui/docs/color-system.md)
