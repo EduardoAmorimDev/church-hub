@@ -7,8 +7,7 @@ import {
   saveSession,
   type Session
 } from '~/lib/server/session'
-
-export const BACKEND_URL = process.env.API_URL ?? 'http://localhost:3000'
+import { backendUrl } from '~/lib/server/environment'
 
 export const SESSION_EXPIRED_MESSAGE = 'Sua sessão expirou. Entre novamente.'
 export const GENERIC_ERROR_MESSAGE =
@@ -68,7 +67,7 @@ export function backendFetch(
   if (init.body !== undefined && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
-  return fetch(`${BACKEND_URL}${path}`, { ...init, headers })
+  return fetch(`${backendUrl()}${path}`, { ...init, headers })
 }
 
 export function sessionExpired(): NextResponse {
