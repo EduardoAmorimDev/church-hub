@@ -725,6 +725,10 @@ Retorna `200 { idPessoa: string }`. Pessoa inexistente: **204**.
 
 ### `GET /admin/visitantes` (admin, secretaria)
 
+> **Proposta de substituição:** o Painel não terá fila de revisão de visitantes (Figma
+> [PESSOAS] Visitantes, 736:20). `docs/backend/ibfc-server-visitantes.md` §2 propõe trocar esta
+> rota pela lista completa de visitantes. Nenhuma tela do backoffice consome a fila abaixo.
+
 Lista os visitantes cadastrados pelo app que estão em status de revisão, com as possíveis duplicatas (mesmo nome **ou** mesmo telefone em GCs diferentes).
 
 ```ts
