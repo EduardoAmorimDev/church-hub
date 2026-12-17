@@ -14,10 +14,10 @@ import { SKELETON_PULSE } from '@church/ui/utils'
 export const avatar = tv({
   slots: {
     root: [
-      'relative inline-flex shrink-0 items-center justify-center rounded-full',
+      'relative inline-flex shrink-0 items-center justify-center',
       'bg-subtle text-neutral-50 inset-ring inset-ring-border-default'
     ],
-    photo: 'size-full rounded-full object-cover',
+    photo: 'size-full object-cover',
     badge: [
       'absolute -right-0.5 -bottom-0.5 inline-flex items-center justify-center',
       'rounded-full bg-attention-subtle text-attention'
@@ -52,11 +52,17 @@ export const avatar = tv({
         badge: 'size-6'
       }
     },
+    // why: a person is a circle; a group (a GC) is a square, photo included.
+    shape: {
+      circle: { root: 'rounded-full', photo: 'rounded-full' },
+      square: { root: 'rounded-10', photo: 'rounded-10' }
+    },
     loading: {
       true: { root: [SKELETON_PULSE, 'bg-hover'] }
     }
   },
   defaultVariants: {
+    shape: 'circle',
     size: 'xSmall'
   }
 })
@@ -123,6 +129,7 @@ export const Avatar = ({
   placeholder,
   priority,
   quality,
+  shape,
   size,
   sizes,
   src,
@@ -130,7 +137,7 @@ export const Avatar = ({
   ...props
 }: AvatarProps) => {
   const [failedSrc, setFailedSrc] = useState<AvatarImageProps['src']>()
-  const slots = avatar({ loading, size })
+  const slots = avatar({ loading, shape, size })
   const badgeIcon = BADGE_ICON[size ?? 'xSmall']
   const showPhoto = Boolean(src) && failedSrc !== src
 

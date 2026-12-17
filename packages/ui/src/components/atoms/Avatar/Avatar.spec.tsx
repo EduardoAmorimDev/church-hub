@@ -87,6 +87,32 @@ describe('Avatar', () => {
     )
   })
 
+  it('CR11 shape="square" rounds neither the box nor the photo into a circle', () => {
+    const { rerender } = render(
+      <Avatar alt="GC Exemplo" shape="square" src="/fake/avatar.png" />
+    )
+    const box = screen.getByRole('img', { name: 'GC Exemplo' })
+
+    expect(box).toHaveClass('rounded-10')
+    expect(box).not.toHaveClass('rounded-full')
+    expect(box.querySelector('img')).toHaveClass('rounded-10')
+    expect(box.querySelector('img')).not.toHaveClass('rounded-full')
+
+    rerender(<Avatar alt="GC Exemplo" shape="square" src="" />)
+
+    expect(box).not.toHaveClass('rounded-full')
+    expect(box).toHaveTextContent('GE')
+  })
+
+  it('CR11 without a shape the box and the photo stay round', () => {
+    render(<Avatar alt="Pessoa Fictícia" src="/fake/avatar.png" />)
+    const box = screen.getByRole('img', { name: 'Pessoa Fictícia' })
+
+    expect(box).toHaveClass('rounded-full')
+    expect(box).not.toHaveClass('rounded-10')
+    expect(box.querySelector('img')).toHaveClass('rounded-full')
+  })
+
   it('M160 largePlus is the 64px Upload avatar with h3 initials', () => {
     render(<Avatar alt="Pessoa Fictícia" size="largePlus" src="" />)
     const avatar = screen.getByRole('img', { name: 'Pessoa Fictícia' })

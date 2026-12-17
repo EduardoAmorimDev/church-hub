@@ -29,6 +29,15 @@ export default {
       control: 'select',
       options: sizes
     },
+    shape: {
+      description: 'A circle for a person, a square for a group',
+      table: {
+        type: { summary: 'circle | square' },
+        defaultValue: { summary: 'circle' }
+      },
+      control: 'select',
+      options: ['circle', 'square']
+    },
     src: {
       description: 'The source URL of the avatar image',
       table: { type: { summary: 'string' } },
@@ -50,6 +59,10 @@ export const WithoutPhoto: StoryObj<AvatarProps> = {
 
 export const BrokenPhoto: StoryObj<AvatarProps> = {
   args: { src: '/avatar-que-nao-existe.png' }
+}
+
+export const Square: StoryObj<AvatarProps> = {
+  args: { alt: 'GC Exemplo', shape: 'square', size: 'medium', src: '' }
 }
 
 export const WithBadge: StoryObj<AvatarProps> = {
