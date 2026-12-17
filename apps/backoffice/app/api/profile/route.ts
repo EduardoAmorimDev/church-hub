@@ -1,28 +1,8 @@
 import { NextResponse } from 'next/server'
 import { relayError, sessionFetch } from '~/lib/server/backend'
+import { roleFromToken } from '~/lib/server/role'
 import { getSession, hasTokens } from '~/lib/server/session'
-import type { Role, Profile } from '~/types/profile'
-
-// invariant: the first role found in this order is the one shown.
-const PRECEDENCE: ReadonlyArray<Role> = ['admin', 'secretaria', 'lider']
-
-// hazard: the payload is decoded without checking the signature; it only
-// picks a label to show, and the backend still authorizes every call.
-function roleFromToken(accessToken: string): Role | null {
-  const payload = accessToken.split('.')[1]
-  if (!payload) return null
-  let claims: unknown
-  try {
-    claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
-  } catch {
-    return null
-  }
-  if (typeof claims !== 'object' || claims === null || !('roles' in claims))
-    return null
-  const { roles } = claims
-  if (!Array.isArray(roles)) return null
-  return PRECEDENCE.find(role => roles.includes(role)) ?? null
-}
+import type { Profile } from '~/types/profile'
 
 export async function GET() {
   const res = await sessionFetch('/perfil')

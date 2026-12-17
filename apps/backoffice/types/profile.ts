@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'secretaria' | 'lider'
+export type Role = 'admin' | 'secretaria' | 'mentor' | 'lider'
 
 export type Profile = {
   name: string

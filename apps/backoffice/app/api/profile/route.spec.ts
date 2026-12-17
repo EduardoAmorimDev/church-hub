@@ -73,6 +73,19 @@ describe('GET /api/profile — C11: { name, role } from /perfil and the token ro
     expect(callsTo('/perfil')).toHaveLength(1)
   })
 
+  it.each([
+    [['mentor'], 'mentor'],
+    [['mentor', 'admin'], 'admin'],
+    [['lider', 'mentor'], 'mentor']
+  ])('CR85 roles %j → role %s', async (roles, role) => {
+    await signedInWith(fakeToken({ sub: 'id-fake-001', roles }))
+    mockBackend({ '/perfil': [() => json(backendProfile)] })
+
+    const res = await GET()
+
+    await expect(res.json()).resolves.toEqual({ name: 'Fulano Teste', role })
+  })
+
   it('decodes the renewed token when sessionFetch refreshes first', async () => {
     await signedInWith(fakeToken({ roles: ['lider'] }), 0, 'refresh-renovar')
     mockBackend({

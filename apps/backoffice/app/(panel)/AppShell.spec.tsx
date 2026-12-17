@@ -174,6 +174,15 @@ describe('AppShell — C28: the signed-in user in the footer', () => {
     expect(within(profile).getByText('FT')).toBeInTheDocument()
   })
 
+  it('CR89 papel mentor → "Mentor"', async () => {
+    mockGet.mockResolvedValue(profileWith('mentor'))
+    render(<AppShell>{BODY}</AppShell>)
+
+    const profile = await screen.findByRole('button', { name: /Fulano Teste/ })
+
+    expect(within(profile).getByText('Mentor')).toBeInTheDocument()
+  })
+
   it('papel null → only the name', async () => {
     mockGet.mockResolvedValue(profileWith(null))
     render(<AppShell>{BODY}</AppShell>)

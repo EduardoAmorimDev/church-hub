@@ -14,6 +14,7 @@ import type { Role, Profile } from '~/types/profile'
 const ROLE_LABEL: Record<Role, string> = {
   admin: 'Administrador',
   secretaria: 'Secretaria',
+  mentor: 'Mentor',
   lider: 'Líder'
 }
 
