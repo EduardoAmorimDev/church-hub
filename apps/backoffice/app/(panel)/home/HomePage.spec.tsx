@@ -4,6 +4,12 @@ import { toast } from '@church/ui/molecules/Toast'
 import { HomePage } from './HomePage'
 import type { LateGroup, LateGroupsKpis } from '~/types/home'
 import type { Profile } from '~/types/profile'
+import type { RequestsSummary } from '~/types/requests'
+
+jest.mock('next/navigation', () => ({
+  ...jest.requireActual('next/navigation'),
+  ...jest.requireActual('~/test/navigation').fakeNavigation
+}))
 
 // why: full replacement — navigate wraps window.location; not available in jsdom test environment.
 jest.mock('~/lib/navigate', () => ({ navigate: jest.fn() }))
@@ -23,11 +29,21 @@ jest.mock('~/lib/nudgeStore', () => ({
 }))
 
 import { openNudge } from '~/lib/nudgeStore'
+import { resetRequestHolds } from '~/lib/requestsStore'
+import { currentHref, setUrl } from '~/test/navigation'
+import { fakeRequest, fakeSummary } from '~/test/requests'
+import {
+  deferred,
+  fakeRequestsApi,
+  json as jsonResponse,
+  type FakeRequestsApi
+} from '~/test/requestsApi'
 
 // why: 21:00 on Wednesday, 7 October 2026, in São Paulo.
 const NIGHT = new Date('2026-10-08T00:00:00Z')
 const PROFILE_URL = '/api/profile'
 const LATE_URL = '/api/home/late-groups'
+const SUMMARY_URL = '/api/requests/summary'
 
 const ADMIN: Profile = { name: 'Denis Fictício Teste', role: 'admin' }
 
@@ -93,16 +109,24 @@ const lateBody = (groups: LateGroup[], kpis: LateGroupsKpis = KPIS) =>
 
 function mockApi({
   profile = json(ADMIN),
-  late = [lateBody(GROUPS)]
-}: { profile?: Answer; late?: Answer[] } = {}) {
+  late = [lateBody(GROUPS)],
+  requests = fakeRequestsApi()
+}: {
+  profile?: Answer
+  late?: Answer[]
+  /** why: nothing pending by default, so there is no requests card. */
+  requests?: FakeRequestsApi
+} = {}) {
   const queue = [...late]
-  return jest.spyOn(global, 'fetch').mockImplementation(async input => {
+  return jest.spyOn(global, 'fetch').mockImplementation(async (input, init) => {
     const url = String(input)
     if (url === PROFILE_URL) return profile()
     if (url === LATE_URL) {
       const next = queue.length > 1 ? queue.shift() : queue[0]
       if (next) return next()
     }
+    const answer = requests.answer(input, init)
+    if (answer) return answer
     throw new Error(`unexpected call ${url}`)
   })
 }
@@ -143,9 +167,11 @@ beforeEach(() => {
   jest.useFakeTimers({ now: NIGHT })
   mockSentListeners.length = 0
   jest.mocked(openNudge).mockClear()
+  setUrl('/home')
 })
 
 afterEach(() => {
+  act(() => resetRequestHolds())
   jest.clearAllTimers()
   jest.useRealTimers()
   jest.restoreAllMocks()
@@ -454,5 +480,374 @@ describe('HomePage — S5: the drawer', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Fechar' }))
 
     expect(opener).toHaveFocus()
+  })
+})
+
+describe('HomePage — the requests card', () => {
+  const SECRETARIA: Profile = { name: 'Fulano de Teste', role: 'secretaria' }
+  const MENTOR: Profile = { name: 'Fulano de Teste', role: 'mentor' }
+  const NO_LATE = lateBody([], { gcsEntregues: 15, totalGcs: 15 })
+
+  const withSummary = (extra: Partial<RequestsSummary> = {}) => {
+    const api = fakeRequestsApi()
+    api.routes.summary = () => jsonResponse({ data: fakeSummary(extra) })
+    return api
+  }
+  const withPending = () =>
+    fakeRequestsApi({ pending: [1, 2, 3, 4].map(n => fakeRequest(n)) })
+
+  const requestsCell = () => {
+    const cell = document.querySelector('[data-card="requests"]')
+    if (!(cell instanceof HTMLElement)) throw new Error('no requests card')
+    return cell
+  }
+  const noRequestsCell = () =>
+    expect(document.querySelector('[data-card="requests"]')).toBeNull()
+
+  const advance = (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms)
+    })
+  async function load(options: Parameters<typeof mockApi>[0]) {
+    mockApi(options)
+    const view = setup()
+    await advance(0)
+    return view
+  }
+
+  it('CR1 admin sees the total, the context, the link and the action, next to the late card', async () => {
+    await load({ requests: withSummary() })
+    const card = within(requestsCell())
+
+    expect(
+      card.getByRole('heading', { name: 'Solicitações para aprovar' })
+    ).toBeInTheDocument()
+    expect(card.getByText('10')).toBeInTheDocument()
+    expect(
+      card.getByText(
+        '8 de perfil · 2 de GC · a mais antiga há 9 dias · 9 podem ser aprovadas em lote'
+      )
+    ).toBeInTheDocument()
+    expect(card.getByRole('button', { name: 'Ver as 10' })).toBeInTheDocument()
+    expect(card.getByRole('button', { name: 'Revisar' })).toBeInTheDocument()
+    expect(
+      within(heroCell()).getByRole('heading', {
+        name: 'GCs com relatório atrasado'
+      })
+    ).toBeInTheDocument()
+  })
+
+  it.each([
+    ['secretaria', SECRETARIA, 'Alterações de perfil para aprovar'],
+    ['mentor', MENTOR, 'Edições de GC para aprovar']
+  ])(
+    'CR2 %s has its own title and the short context',
+    async (_r, who, title) => {
+      await load({ profile: json(who), requests: withSummary() })
+      const card = within(requestsCell())
+
+      expect(card.getByRole('heading', { name: title })).toBeInTheDocument()
+      expect(
+        card.getByText(
+          'A mais antiga há 9 dias · 9 podem ser aprovadas em lote'
+        )
+      ).toBeInTheDocument()
+    }
+  )
+
+  it.each([
+    [7, false],
+    [8, true]
+  ])(
+    'CR3 with the oldest at %i days the context reads in attention: %s',
+    async (days, attention) => {
+      await load({
+        profile: json(MENTOR),
+        requests: withSummary({ maisAntigaHaDias: days })
+      })
+      const context = within(requestsCell()).getByText(
+        new RegExp(`^A mais antiga há ${days} dias`)
+      )
+
+      if (attention) expect(context).toHaveClass('text-attention')
+      else expect(context).not.toHaveClass('text-attention')
+    }
+  )
+
+  it('CR4 as support it shows 3 avatars and "+7"', async () => {
+    await load({ requests: withSummary() })
+    const card = within(requestsCell())
+
+    expect(requestsCell().querySelector('.h-task-card-hero')).toBeNull()
+    expect(card.getAllByText(/^[PG]\w$/)).toHaveLength(3)
+    expect(card.getByText('+7')).toBeInTheDocument()
+    expect(card.queryByText('Pessoa Exemplo 01 · Telefone')).toBeNull()
+  })
+
+  it('CR4 as hero it shows 3 chips and "+7"', async () => {
+    await load({ late: [NO_LATE], requests: withSummary() })
+    const card = within(requestsCell())
+
+    expect(
+      card.getAllByText(/^(Pessoa|GC) .* · /).map(chip => chip.textContent)
+    ).toEqual([
+      'Pessoa Exemplo 01 · Telefone',
+      'GC Exemplo 1 · Horário',
+      'Pessoa Exemplo 03 · Telefone'
+    ])
+    expect(card.getByText('+7')).toBeInTheDocument()
+  })
+
+  it.each(['4', 'Ver as 4', 'Revisar'])(
+    'CR5 "%s" opens the drawer, with ?drawer=requests',
+    async text => {
+      const { user } = await load({ requests: withPending() })
+      expect(screen.queryByRole('dialog')).toBeNull()
+
+      await act(async () => {
+        await user.click(within(requestsCell()).getByText(text))
+      })
+      await advance(0)
+
+      expect(currentHref()).toBe('/home?drawer=requests')
+      expect(
+        screen.getByRole('dialog', { name: 'Solicitações' })
+      ).toBeInTheDocument()
+    }
+  )
+
+  it.each([
+    ['secretaria', SECRETARIA],
+    ['mentor', MENTOR]
+  ])('CR6 %s sees the banner and only this card', async (_role, who) => {
+    await load({ profile: json(who), requests: withSummary() })
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Boa noite, Fulano' })
+    ).toBeInTheDocument()
+    expect(
+      [...document.querySelectorAll<HTMLElement>('[data-card]')].map(
+        cell => cell.dataset.card
+      )
+    ).toEqual(['requests'])
+    expect(screen.queryByText('Em construção')).toBeNull()
+    expect(callsTo(LATE_URL)).toBe(0)
+  })
+
+  it.each(['lider', null] as const)(
+    'CR6 role %s keeps "Em construção" and never asks for the summary',
+    async role => {
+      setUrl('/home?drawer=requests')
+      const requests = withSummary()
+      await load({ profile: json({ name: 'Fulano de Teste', role }), requests })
+      await advance(1000)
+
+      expect(screen.getByText('Em construção')).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(requests.calls).toHaveLength(0)
+    }
+  )
+
+  it('CR7 a 500 fails only this card, and the retry asks only for the summary', async () => {
+    const spies = toastSpies()
+    const requests = withSummary()
+    const works = requests.routes.summary
+    requests.routes.summary = () => jsonResponse({}, 500)
+    const { user } = await load({ requests })
+
+    const card = within(requestsCell())
+    expect(card.getByText('Não foi possível carregar')).toBeInTheDocument()
+    expect(
+      card.getByRole('heading', { name: 'Solicitações para aprovar' })
+    ).toBeInTheDocument()
+    expect(
+      within(heroCell()).getByRole('button', { name: 'Ver os 5' })
+    ).toBeInTheDocument()
+
+    requests.routes.summary = works
+    await act(async () => {
+      await user.click(card.getByRole('button', { name: 'Tentar novamente' }))
+    })
+    await advance(0)
+
+    expect(within(requestsCell()).getByText('Ver as 10')).toBeInTheDocument()
+    expect(callsTo(SUMMARY_URL)).toBe(2)
+    expect(callsTo(LATE_URL)).toBe(1)
+    expect(callsTo(PROFILE_URL)).toBe(1)
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('CR7 a 403 leaves no card and no toast', async () => {
+    const spies = toastSpies()
+    const requests = withSummary()
+    requests.routes.summary = () => jsonResponse({}, 403)
+    await load({ requests })
+
+    noRequestsCell()
+    expect(within(heroCell()).getByText('5')).toBeInTheDocument()
+    for (const spy of spies) expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('CR68 with nothing pending an admin with no late GC sees "Tudo em dia"', async () => {
+    await load({ late: [NO_LATE] })
+
+    noRequestsCell()
+    expect(
+      screen.getByRole('heading', { name: 'Tudo em dia' })
+    ).toBeInTheDocument()
+  })
+
+  it.each([
+    ['secretaria', SECRETARIA, 'Alterações de perfil'],
+    ['mentor', MENTOR, 'Edições de GC']
+  ])(
+    'CR68 with nothing pending %s sees "Em construção", and the URL still opens the drawer',
+    async (_role, who, title) => {
+      setUrl('/home?drawer=requests')
+      await load({ profile: json(who) })
+
+      noRequestsCell()
+      expect(screen.getByText('Em construção')).toBeInTheDocument()
+      expect(screen.queryByText('Tudo em dia')).toBeNull()
+      const drawer = screen.getByRole('dialog', { name: title })
+      expect(within(drawer).getByText('Pendentes · 0')).toBeInTheDocument()
+    }
+  )
+
+  it('a 403 on the late GCs keeps the requests card', async () => {
+    await load({ late: [json({}, 403)], requests: withSummary() })
+
+    expect(within(requestsCell()).getByText('10')).toBeInTheDocument()
+    expect(document.querySelector('[data-card="late"]')).toBeNull()
+    expect(screen.queryByText('Em construção')).toBeNull()
+  })
+
+  it('a reload of the late GCs does not unmount the open drawer', async () => {
+    setUrl('/home?drawer=requests')
+    await load({
+      late: [lateBody(GROUPS), pending],
+      requests: withPending()
+    })
+    const drawer = screen.getByRole('dialog', { name: 'Solicitações' })
+
+    act(() => mockSentListeners.forEach(listener => listener()))
+    await advance(0)
+
+    expect(callsTo(LATE_URL)).toBe(2)
+    expect(screen.getByRole('dialog', { name: 'Solicitações' })).toBe(drawer)
+    expect(within(drawer).getByText('Pendentes · 4')).toBeInTheDocument()
+  })
+
+  const approve = (n: number) =>
+    act(() =>
+      screen
+        .getByRole('button', {
+          name: `Aprovar telefone de Pessoa Exemplo 0${n}`
+        })
+        .click()
+    )
+  const approveFirst = () => approve(1)
+
+  it('CR23 approving a row lowers the card before any decision is sent, and Desfazer gives it back', async () => {
+    setUrl('/home?drawer=requests')
+    const requests = withPending()
+    await load({ requests })
+    expect(within(requestsCell()).getByText('Ver as 4')).toBeInTheDocument()
+
+    approveFirst()
+
+    const card = within(requestsCell())
+    expect(card.getByText('3')).toBeInTheDocument()
+    expect(card.getByText('Ver as 3')).toBeInTheDocument()
+    expect(
+      card.getByText(/^3 de perfil · 0 de GC .* 3 podem ser aprovadas em lote$/)
+    ).toBeInTheDocument()
+    expect(requests.posts()).toHaveLength(0)
+
+    act(() =>
+      screen
+        .getByRole('button', { name: 'Desfazer telefone de Pessoa Exemplo 01' })
+        .click()
+    )
+    expect(within(requestsCell()).getByText('Ver as 4')).toBeInTheDocument()
+  })
+
+  it('CR87 from the send to the end of the reload the card never goes back up', async () => {
+    setUrl('/home?drawer=requests')
+    const requests = withPending()
+    await load({ requests })
+    approveFirst()
+    const answer = requests.routes.summary
+    const reload = deferred()
+    requests.routes.summary = () => reload.promise.then(() => answer())
+
+    const links = new Set<string | null | undefined>()
+    const observer = new MutationObserver(() =>
+      links.add(
+        document.querySelector('[data-card="requests"]')
+          ? within(requestsCell()).queryByText(/^Ver as /)?.textContent
+          : 'no card'
+      )
+    )
+    observer.observe(document.body, {
+      characterData: true,
+      childList: true,
+      subtree: true
+    })
+    await advance(4000)
+    expect(requests.posts()).toHaveLength(1)
+    expect(callsTo(SUMMARY_URL)).toBe(2)
+    expect(within(requestsCell()).getByText('Ver as 3')).toBeInTheDocument()
+    reload.release(jsonResponse({}))
+    await advance(1000)
+    observer.disconnect()
+
+    expect([...links]).toEqual(['Ver as 3'])
+    expect(within(requestsCell()).getByText('Ver as 3')).toBeInTheDocument()
+  })
+
+  it('CR87 two decisions close together never raise the card', async () => {
+    setUrl('/home?drawer=requests')
+    const requests = withPending()
+    await load({ requests })
+    const answer = requests.routes.summary
+    requests.routes.summary = async () => {
+      const response = await answer()
+      await new Promise(resolve => setTimeout(resolve, 400))
+      return response
+    }
+    approve(1)
+    await advance(200)
+    approve(2)
+
+    const seen = new Set<string | null>()
+    for (let elapsed = 0; elapsed < 5000; elapsed += 50) {
+      await advance(50)
+      seen.add(within(requestsCell()).getByText(/^Ver as /).textContent)
+    }
+
+    expect([...seen]).toEqual(['Ver as 2'])
+    expect(requests.posts()).toHaveLength(2)
+  })
+
+  it('CR87 a summary that lands before the lists does not count the decision twice', async () => {
+    setUrl('/home?drawer=requests')
+    const requests = withPending()
+    await load({ requests })
+    approveFirst()
+    const answer = requests.routes.list
+    const lists = deferred()
+    requests.routes.list = async url => {
+      await lists.promise
+      return answer(url)
+    }
+
+    await advance(4000)
+    expect(callsTo(SUMMARY_URL)).toBe(2)
+    expect(within(requestsCell()).getByText('Ver as 3')).toBeInTheDocument()
+
+    lists.release(jsonResponse({}))
+    await advance(0)
+    expect(within(requestsCell()).getByText('Ver as 3')).toBeInTheDocument()
   })
 })

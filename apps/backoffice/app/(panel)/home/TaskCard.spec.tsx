@@ -93,6 +93,39 @@ describe('TaskCard — C14: a support card', () => {
   })
 })
 
+describe('TaskCard — `more`: only the first items are known', () => {
+  it.each(['hero', 'support'] as const)(
+    'CR4 on a %s card "+N" counts what the caller left out',
+    size => {
+      render(
+        <TaskCard
+          chips={CHIPS.slice(0, 3)}
+          count={10}
+          more={7}
+          people={PEOPLE.slice(0, 3)}
+          size={size}
+          title="Título fictício"
+        />
+      )
+
+      expect(screen.getByText('+7')).toBeInTheDocument()
+    }
+  )
+
+  it('CR4 with nothing left out there is no "+0"', () => {
+    render(
+      <TaskCard
+        more={0}
+        people={PEOPLE.slice(0, 2)}
+        size="support"
+        title="Título fictício"
+      />
+    )
+
+    expect(screen.queryByText(/^\+/)).toBeNull()
+  })
+})
+
 describe('TaskCard — C15: the tone picks the icon and its square', () => {
   it.each([
     ['danger', 'warning', 'bg-danger-subtle'],

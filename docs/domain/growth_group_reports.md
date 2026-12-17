@@ -85,16 +85,17 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - **1 (bloqueia go-live).** A regra do produto (atrasado no dia seguinte à reunião) não existe no
   backend. Em uso: a situação `atrasado` do backend (RN-03); a contagem difere do que o design
   promete. Decide: produto com o backend.
-- **2.** Perfil acumulado (administrador que também é mentor). Em uso: não se aplica, porque não
-  há papel mentor.
+- **2.** Perfil acumulado (administrador que também é mentor). Em uso: vale a visão de
+  Administrador; o papel mentor só existe no mock.
 - **3.** Quantas semanas fechadas olhar para trás (K)? Em uso: K = 4.
 - **4.** Regra do sufixo do GC atrasado. Em uso: dois ou mais relatórios devidos dão "N
   relatórios"; senão, 7 ou mais dias dão "há N semana(s)"; senão, "desde {dia da semana do
   primeiro dia de atraso}".
 - **5.** Faixas da saudação do banner. Em uso: 05:00–11:59 "Bom dia", 12:00–17:59 "Boa tarde",
   o resto "Boa noite".
-- **6.** O que `/home` mostra para secretaria, líder ou sem papel? Em uso: "Em construção", nunca
-  "Tudo em dia".
+- **6 (respondida em parte).** O que `/home` mostra para secretaria, líder ou sem papel? Em uso:
+  secretaria e mentor veem o card de solicitações (`docs/domain/change_requests.md`) e, sem nenhuma
+  pendente, "Em construção"; líder e sem papel veem "Em construção". Nenhum deles vê "Tudo em dia".
 - **7.** Contagem no header do drawer de atrasados. Em uso: aparece no desktop e no tablet.
 - **8.** GC atrasado cujo relatório nunca foi gerado. Em uso: sem "Cobrar", contado e fora do
   lote (RN-13).

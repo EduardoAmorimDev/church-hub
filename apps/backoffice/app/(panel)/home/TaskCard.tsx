@@ -27,6 +27,9 @@ export type TaskCardProps = {
   chips?: TaskCardChip[]
   /** why: a support card previews people as avatars (Figma 796:40816). */
   people?: AvatarGroupPerson[]
+  /** why: a caller that only has the first items passes how many are left;
+   * without it "+N" counts the rest of `chips` or `people`. */
+  more?: number
   /** invariant: with `onOpen`, the number opens the same list as this link. */
   linkLabel?: string
   onOpen?: () => void
@@ -155,6 +158,7 @@ export function TaskCard({
   context,
   count,
   linkLabel,
+  more,
   onAction,
   onOpen,
   onRetry,
@@ -209,7 +213,7 @@ export function TaskCard({
 
   const slots = taskCard({ size, state, tone })
   const shownChips = chips.slice(0, MAX_CHIPS)
-  const hiddenChips = chips.length - shownChips.length
+  const hiddenChips = more ?? chips.length - shownChips.length
   const number =
     count === undefined ? null : (
       <Typography variant={hero ? 'n1' : 'n2'}>{count}</Typography>
@@ -269,6 +273,9 @@ export function TaskCard({
       {!hero && people.length > 0 && (
         <div className={slots.preview()}>
           <AvatarGroup people={people} />
+          {more !== undefined && more > 0 && (
+            <span className={slots.more()}>+{more}</span>
+          )}
         </div>
       )}
       {(linkLabel || actionLabel) && (
