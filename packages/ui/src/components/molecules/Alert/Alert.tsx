@@ -74,7 +74,12 @@ const VARIANT_WORD: Record<AlertVariant, string> = {
   error: 'Erro'
 }
 
-export type AlertAction = { label: string; onClick: () => void }
+export type AlertAction = {
+  label: string
+  onClick: () => void
+  // invariant: starts with `label`, or voice control cannot match the visible text.
+  'aria-label'?: string
+}
 
 export type AlertProps = Omit<ComponentProps<'div'>, 'title' | 'role'> & {
   variant?: AlertVariant
@@ -130,6 +135,7 @@ export const Alert = ({
           <div className={slots.actions()}>
             {buttons.map((action, index) => (
               <button
+                aria-label={action['aria-label']}
                 className={feedbackButton({
                   variant: index === 0 ? 'primary' : 'secondary'
                 })}

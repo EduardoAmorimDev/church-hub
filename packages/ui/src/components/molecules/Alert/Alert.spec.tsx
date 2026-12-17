@@ -172,6 +172,31 @@ describe('Alert', () => {
     ).toHaveClass('flex-col', 'gap-3')
   })
 
+  it('an action can be named apart from its visible label', () => {
+    render(
+      <Alert
+        actions={[
+          {
+            'aria-label': 'Desfazer telefone de Pessoa Exemplo',
+            label: 'Desfazer',
+            onClick: noop
+          },
+          { label: 'Ver', onClick: noop }
+        ]}
+        title="Telefone aprovado"
+      />
+    )
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Desfazer telefone de Pessoa Exemplo'
+      })
+    ).toHaveTextContent(/^Desfazer$/)
+    expect(screen.getByRole('button', { name: 'Ver' })).not.toHaveAttribute(
+      'aria-label'
+    )
+  })
+
   it('M072 actions are 32px feedback buttons: Primary then Secondary, 8px apart, under the title', async () => {
     const user = userEvent.setup()
     const onPrimary = jest.fn()
