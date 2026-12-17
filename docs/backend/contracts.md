@@ -7,10 +7,10 @@ este índice não repete corpo nem status. A fonte de verdade do que existe é
 
 - **Estado:** `implementado no ibfc-server` quando a rota está documentada em
   `docs/backend/ibfc-server.md`; `proposto` quando só existe numa proposta
-  (`ibfc-server-visitantes.md` ou `ibfc-server-painel-inicio.md`).
+  (`ibfc-server-visitantes.md`, `ibfc-server-painel-inicio.md` ou `ibfc-server-solicitacoes.md`).
 - Uma rota que existe e que uma proposta muda tem duas linhas: a de hoje e a mudança proposta.
 - **No mock:** `sim` quando a rota está em `MOCKED_ROUTES` (`apps/backoffice/mock/handlers.ts`).
-  O mock responde o formato da proposta quando a rota tem uma (Visitantes).
+  O mock responde o formato da proposta quando a rota tem uma (Visitantes e Solicitações).
 
 | Rota                                                       | Estado                      | Contrato                                                                                                           | Tela que consome                                            | No mock |
 | ---------------------------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------- | ------- |
@@ -37,7 +37,7 @@ este índice não repete corpo nem status. A fonte de verdade do que existe é
 | `POST /admin/inicio/aniversariantes/:idPessoa/parabenizar` | proposto                    | [`ibfc-server-painel-inicio.md` §5](ibfc-server-painel-inicio.md#5-aniversariantes)                                | Início: card Aniversariantes (ainda não renderizado)        | não     |
 | `GET /admin/inicio/panorama`                               | proposto                    | [`ibfc-server-painel-inicio.md` §6](ibfc-server-painel-inicio.md#6-panorama)                                       | Início: Panorama (componente pronto, não renderizado)       | não     |
 | `GET /admin/inicio/panorama/:chave`                        | proposto                    | [`ibfc-server-painel-inicio.md` §6](ibfc-server-painel-inicio.md#6-panorama)                                       | Início: lista de cada indicador do Panorama                 | não     |
-| `GET /admin/inicio/solicitacoes/resumo`                    | proposto                    | [`ibfc-server-painel-inicio.md` §7](ibfc-server-painel-inicio.md#7-solicitações-resumo-do-card)                    | Início: card Solicitações (ainda não renderizado)           | não     |
+| `GET /admin/inicio/solicitacoes/resumo`                    | proposto                    | [`ibfc-server-painel-inicio.md` §7](ibfc-server-painel-inicio.md#7-solicitações-resumo-do-card)                    | Início: card Solicitações                                   | sim     |
 | `GET /admin/mentoria/carteira`                             | proposto                    | [`ibfc-server-painel-inicio.md` §8](ibfc-server-painel-inicio.md#8-perfil-e-carteira-do-mentor)                    | Início: visão do mentor (ainda não renderizada)             | não     |
 | `GET /admin/visitantes` como fila de revisão               | implementado no ibfc-server | [`ibfc-server.md` §7](ibfc-server.md#7-endpoints-do-painel-adminsecretaria)                                        | nenhuma: a proposta de Visitantes substitui a fila          | não     |
 | `GET /admin/visitantes` como lista completa                | proposto                    | [`ibfc-server-visitantes.md` §2](ibfc-server-visitantes.md#2-get-adminvisitantes)                                  | Visitantes: lista, busca e filtros                          | sim     |
@@ -46,6 +46,10 @@ este índice não repete corpo nem status. A fonte de verdade do que existe é
 | `POST /admin/visitantes`                                   | proposto                    | [`ibfc-server-visitantes.md` §5](ibfc-server-visitantes.md#5-post-adminvisitantes-e-patch-adminvisitantesidpessoa) | Visitantes: cadastro                                        | sim     |
 | `PATCH /admin/visitantes/:idPessoa`                        | proposto                    | [`ibfc-server-visitantes.md` §5](ibfc-server-visitantes.md#5-post-adminvisitantes-e-patch-adminvisitantesidpessoa) | Visitantes: edição                                          | sim     |
 | `GET /admin/grupos-crescimento`                            | proposto                    | [`ibfc-server-visitantes.md` §6](ibfc-server-visitantes.md#6-get-admingrupos-crescimento)                          | Visitantes: filtro GC e campo GC                            | sim     |
+| `GET /admin/solicitacoes`                                  | proposto                    | [`ibfc-server-solicitacoes.md` §3](ibfc-server-solicitacoes.md#3-get-adminsolicitacoes)                            | Solicitações: pendentes, histórico e busca                  | sim     |
+| `GET /admin/solicitacoes/:idSolicitacao`                   | proposto                    | [`ibfc-server-solicitacoes.md` §4](ibfc-server-solicitacoes.md#4-get-adminsolicitacoesidsolicitacao)               | Solicitações: detalhe                                       | sim     |
+| `POST /admin/solicitacoes/:idSolicitacao/decisao`          | proposto                    | [`ibfc-server-solicitacoes.md` §5](ibfc-server-solicitacoes.md#5-post-adminsolicitacoesidsolicitacaodecisao)       | Solicitações: aprovar, aprovar em parte e recusar           | sim     |
+| `POST /admin/solicitacoes/aprovar`                         | proposto                    | [`ibfc-server-solicitacoes.md` §6](ibfc-server-solicitacoes.md#6-post-adminsolicitacoesaprovar)                    | Solicitações: aprovar em lote                               | sim     |
 
 ## O que o backend precisa implementar
 
@@ -85,6 +89,22 @@ sugerida está no [§11](ibfc-server-painel-inicio.md#11-ordem-sugerida-de-entre
   [§7](ibfc-server-painel-inicio.md#7-solicitações-resumo-do-card).
 - `GET /perfil` com `papeis` e `GET /admin/mentoria/carteira`:
   [§8](ibfc-server-painel-inicio.md#8-perfil-e-carteira-do-mentor).
+
+### Solicitações
+
+Contrato: `docs/backend/ibfc-server-solicitacoes.md`. O mock e as rotas do BFF
+(`apps/backoffice/app/api/requests/`) já respondem este formato, e a tela, no drawer do Início
+(`apps/backoffice/app/(panel)/home/requests/`), funciona só sobre o mock. Depende do papel `mentor` e da carteira
+([§8](ibfc-server-painel-inicio.md#8-perfil-e-carteira-do-mentor) do contrato do Início) e de o App
+passar a criar a solicitação ([§7](ibfc-server-solicitacoes.md#7-o-que-muda-no-app)).
+
+- `GET /admin/solicitacoes`: [§3](ibfc-server-solicitacoes.md#3-get-adminsolicitacoes).
+- `GET /admin/solicitacoes/:idSolicitacao`:
+  [§4](ibfc-server-solicitacoes.md#4-get-adminsolicitacoesidsolicitacao).
+- `POST /admin/solicitacoes/:idSolicitacao/decisao`:
+  [§5](ibfc-server-solicitacoes.md#5-post-adminsolicitacoesidsolicitacaodecisao).
+- `POST /admin/solicitacoes/aprovar`:
+  [§6](ibfc-server-solicitacoes.md#6-post-adminsolicitacoesaprovar).
 
 ### Cobrança de relatório
 

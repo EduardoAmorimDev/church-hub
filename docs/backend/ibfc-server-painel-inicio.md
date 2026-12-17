@@ -458,8 +458,8 @@ Figma "Mentor sem carteira".
 
 O domínio "solicitação" ainda não existe: hoje `PATCH /perfil/contato` aplica a mudança direto.
 O fluxo completo (aprovar, recusar, lote e detalhe) está na página Figma **[INÍCIO]
-Solicitações** (803:1167) e precisa de um contrato próprio. Aqui fica só o que o card do Início
-lê.
+Solicitações** (803:1167) e tem contrato próprio, `ibfc-server-solicitacoes.md`. Aqui fica só o que
+o card do Início lê.
 
 ### `GET /admin/inicio/solicitacoes/resumo` (admin, mentor, secretaria)
 
@@ -558,7 +558,7 @@ existe.
    §4.
 3. **§6 Panorama.** Depende de P4.
 4. **§5 aniversariantes.** Depende de P7.
-5. **§7 solicitações.** Depende do contrato da página [INÍCIO] Solicitações.
+5. **§7 solicitações.** Depende do contrato `ibfc-server-solicitacoes.md`.
 
 A cada entrega, o front troca o que hoje é provisório. Em `.tasks/home.md`, sai a janela de K
 semanas sobre `/admin/conformidade`. Em `.tasks/report-nudge.md`, saem o POST por `idRelatorio`,
