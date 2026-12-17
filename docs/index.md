@@ -26,6 +26,7 @@ em pt-BR). Cada doc tem dono e status de validação; o protocolo está no `AGEN
 | Membros: lista, cadastro, edição e inativação               | `docs/domain/members.md`              |
 | Início: relatórios de GC atrasados, conformidade e cobrança | `docs/domain/growth_group_reports.md` |
 | Visitantes: lista, cadastro, edição e duplicata             | `docs/domain/visitors.md`             |
+| Solicitações: aprovar, recusar, lote e histórico            | `docs/domain/change_requests.md`      |
 
 ## Backend
 
@@ -35,6 +36,7 @@ em pt-BR). Cada doc tem dono e status de validação; o protocolo está no `AGEN
 | `docs/backend/ibfc-server.md`               | a fonte de verdade do `ibfc-server`: rotas, auth, envelope, status, riscos           |
 | `docs/backend/ibfc-server-painel-inicio.md` | proposta de contrato do Início do painel e da cobrança (não implementada)            |
 | `docs/backend/ibfc-server-visitantes.md`    | proposta de contrato de Visitantes do painel (não implementada)                      |
+| `docs/backend/ibfc-server-solicitacoes.md`  | proposta de contrato de Solicitações do painel (não implementada)                    |
 
 ## Figma
 
