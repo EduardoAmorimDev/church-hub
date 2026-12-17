@@ -1,14 +1,24 @@
 import { randomUUID } from 'node:crypto'
 import { churchToday } from '~/lib/churchDate'
 import { weekStarts } from '~/lib/lateGroups'
+import { ageInDays, fieldLabel } from '~/lib/requestText'
+import { roleFromToken } from '~/lib/server/role'
 import type { Gender, MemberItem } from '~/types/members'
+import type { Role } from '~/types/profile'
+import type {
+  BulkApproval,
+  ChangeRequest,
+  ChangeRequestDetail,
+  RequestChange,
+  RequestsSummary
+} from '~/types/requests'
 import type {
   VisitorDetail,
   VisitorDuplicate,
   VisitorGroup,
   VisitorItem
 } from '~/types/visitors'
-import type { MockDb, RawPerson, RawVisitor, Report } from './db'
+import type { MockDb, RawPerson, RawRequest, RawVisitor, Report } from './db'
 
 export type MockRequest = {
   method: string
@@ -64,16 +74,29 @@ const text = (value: unknown): string =>
 const base64url = (value: object) =>
   Buffer.from(JSON.stringify(value)).toString('base64url')
 
+// invariant: any other e-mail signs in as admin (criterion 63).
+const ROLE_BY_EMAIL: ReadonlyMap<string, Role> = new Map<string, Role>([
+  ['secretaria@example.test', 'secretaria'],
+  ['mentor@example.test', 'mentor']
+])
+
+/** invariant: the role travels in the refresh token, so two sessions on the
+ * same mock keep their own. */
+const roleOfRefresh = (token: string): Role =>
+  [...ROLE_BY_EMAIL.values()].find(role =>
+    token.startsWith(`mock-refresh-${role}-`)
+  ) ?? 'admin'
+
 // why: the BFF only decodes the payload for `roles` (app/api/profile); the
 // mock never verifies a signature, so a fixed one is enough.
-function issueSession(db: MockDb): MockResponse {
+function issueSession(db: MockDb, role: Role): MockResponse {
   const expiresAt = Date.now() + ACCESS_TTL_MS
   const accessToken = [
     base64url({ alg: 'none', typ: 'JWT' }),
     base64url({
       sub: db.perfil.id,
       idCredencial: 'credencial-admin',
-      roles: ['admin'],
+      roles: [role],
       exp: Math.floor(expiresAt / 1000),
       jti: randomUUID()
     }),
@@ -82,7 +105,7 @@ function issueSession(db: MockDb): MockResponse {
   return ok({
     accessToken,
     accessTokenExpiraEm: new Date(expiresAt).toISOString(),
-    refreshToken: `mock-refresh-${randomUUID()}`
+    refreshToken: `mock-refresh-${role}-${randomUUID()}`
   })
 }
 
@@ -95,7 +118,8 @@ function login(db: MockDb, req: MockRequest): MockResponse {
       'E-mail ou senha inválidos.'
     )
   }
-  return issueSession(db)
+  const email = body.email.trim().toLowerCase()
+  return issueSession(db, ROLE_BY_EMAIL.get(email) ?? 'admin')
 }
 
 function refresh(db: MockDb, req: MockRequest): MockResponse {
@@ -107,7 +131,7 @@ function refresh(db: MockDb, req: MockRequest): MockResponse {
       'Refresh token não informado'
     )
   }
-  return issueSession(db)
+  return issueSession(db, roleOfRefresh(body.refreshToken))
 }
 
 function memberItem(person: RawPerson): MemberItem {
@@ -665,6 +689,258 @@ function listGroups(db: MockDb): MockResponse {
   )
 }
 
+const MAX_PAGE_SIZE = 100
+const MAX_BULK = 100
+const MAX_REASON_LENGTH = 280
+const FORBIDDEN_MESSAGE = 'Acesso restrito para este perfil'
+
+const forbidden = (): MockResponse => ({
+  status: 403,
+  body: { message: FORBIDDEN_MESSAGE, statusCode: 403 }
+})
+
+// why: the specs sign in with an opaque bearer, which reads as admin.
+function roleOf(req: MockRequest): Role | null {
+  const token = (req.headers.authorization ?? '').replace(/^Bearer /, '')
+  return token.includes('.') ? roleFromToken(token) : 'admin'
+}
+
+type InScope = (request: RawRequest) => boolean
+
+/** invariant: contract §1 - admin reads both kinds, secretaria `perfil`, and
+ * mentor the GCs of the carteira; `null` is a role without access. */
+function requestScope(db: MockDb, role: Role | null): InScope | null {
+  if (role === 'admin') return () => true
+  if (role === 'secretaria') return ({ tipo }) => tipo === 'perfil'
+  if (role === 'mentor')
+    return ({ tipo, idAlvo }) =>
+      tipo === 'gc' && db.carteiraMentor.includes(idAlvo)
+  return null
+}
+
+const scoped =
+  (
+    handler: (
+      db: MockDb,
+      req: MockRequest,
+      params: Params,
+      inScope: InScope
+    ) => MockResponse
+  ): Handler =>
+  (db, req, params) => {
+    const inScope = requestScope(db, roleOf(req))
+    return inScope ? handler(db, req, params, inScope) : forbidden()
+  }
+
+const requestItem = ({
+  idSolicitacao,
+  tipo,
+  titulo,
+  solicitante,
+  enviadaEm,
+  alteracoes,
+  decisao
+}: RawRequest): ChangeRequest => ({
+  idSolicitacao,
+  tipo,
+  titulo,
+  solicitante,
+  enviadaEm,
+  alteracoes,
+  decisao
+})
+
+const requestDetail = (request: RawRequest): ChangeRequestDetail => ({
+  ...requestItem(request),
+  subtitulo: request.subtitulo,
+  origem: request.origem
+})
+
+const byOldest = (a: RawRequest, b: RawRequest) =>
+  Date.parse(a.enviadaEm) - Date.parse(b.enviadaEm)
+const byLatestDecision = (a: RawRequest, b: RawRequest) =>
+  Date.parse(b.decisao?.decididaEm ?? '') -
+  Date.parse(a.decisao?.decididaEm ?? '')
+
+// why: the card's contract (§7) calls the GC field just "Horário".
+const summaryField = (change: RequestChange | undefined) =>
+  !change ? '' : change.campo === 'diaHorario' ? 'Horário' : fieldLabel(change)
+
+const requestsSummary = scoped((db, _req, _params, inScope) => {
+  const pending = db.solicitacoes
+    .filter(request => !request.decisao && inScope(request))
+    .sort(byOldest)
+  const [oldest] = pending
+  const countOf = (tipo: RawRequest['tipo']) =>
+    pending.filter(request => request.tipo === tipo).length
+  return ok({
+    total: pending.length,
+    dePerfil: countOf('perfil'),
+    deGc: countOf('gc'),
+    maisAntigaHaDias: oldest ? ageInDays(oldest.enviadaEm, new Date()) : null,
+    aprovaveisEmLote: pending.filter(
+      ({ alteracoes }) => alteracoes.length === 1
+    ).length,
+    primeiras: pending
+      .slice(0, 3)
+      .map(({ idSolicitacao, tipo, titulo, alteracoes }) => ({
+        idSolicitacao,
+        tipo,
+        titulo,
+        campo: summaryField(alteracoes[0])
+      }))
+  } satisfies RequestsSummary)
+})
+
+const listRequests = scoped((db, req, _params, inScope) => {
+  const status = req.query.situacao ?? 'pendente'
+  if (status !== 'pendente' && status !== 'decidida')
+    return businessError(400, 'BusinessException', 'Situação inválida')
+  const decided = status === 'decidida'
+  const term = folded((req.query.busca ?? '').trim())
+  const requests = db.solicitacoes
+    .filter(
+      request =>
+        (request.decisao !== null) === decided &&
+        inScope(request) &&
+        folded(request.titulo).includes(term)
+    )
+    .sort(decided ? byLatestDecision : byOldest)
+  const page = positiveInt(req.query.page, 1)
+  const limit = Math.min(positiveInt(req.query.limit, 20), MAX_PAGE_SIZE)
+  return {
+    status: 200,
+    body: {
+      data: requests.slice((page - 1) * limit, page * limit).map(requestItem)
+    },
+    headers: {
+      'pagination-total': String(requests.length),
+      'pagination-page': String(page)
+    }
+  }
+})
+
+const findRequest = (db: MockDb, id: string | undefined) =>
+  db.solicitacoes.find(request => request.idSolicitacao === id)
+
+const getRequest = scoped((db, _req, params, inScope) => {
+  const request = findRequest(db, params.idSolicitacao)
+  if (!request) return noContent()
+  return inScope(request) ? ok(requestDetail(request)) : forbidden()
+})
+
+type Refusal = { status: number; error: string; message: string }
+
+function emailInUse(db: MockDb, { idAlvo, alteracoes }: RawRequest): boolean {
+  const change = alteracoes.find(({ campo }) => campo === 'email')
+  if (change?.campo !== 'email' || !change.novo) return false
+  const email = change.novo.toLowerCase()
+  return db.pessoas.some(
+    person => person._id !== idAlvo && person._email.toLowerCase() === email
+  )
+}
+
+/** invariant: contract §5 - `null` closes the request, a refusal keeps it.
+ * hazard: the approved values are not written to `pessoas` nor to the GCs,
+ * so Membros keeps showing the old ones. */
+function decide(
+  db: MockDb,
+  request: RawRequest,
+  approved: ReadonlySet<unknown>,
+  reason: string
+): Refusal | null {
+  const fields = request.alteracoes.map(({ campo }) => campo)
+  const refusal = (
+    message: string,
+    status = 400,
+    error = 'BusinessException'
+  ) => ({ status, error, message }) satisfies Refusal
+  const accepted = fields.filter(field => approved.has(field))
+  const complete = accepted.length === fields.length
+
+  if (accepted.length !== approved.size)
+    return refusal('Campo não faz parte da solicitação.')
+  if (!complete && reason === '') return refusal('Informe o motivo da recusa.')
+  if (!complete && reason.length > MAX_REASON_LENGTH)
+    return refusal('O motivo tem no máximo 280 caracteres.')
+  if (request.decisao)
+    return refusal(
+      'Esta solicitação já foi decidida.',
+      409,
+      'SolicitacaoJaDecididaException'
+    )
+  if (approved.has('email') && emailInUse(db, request))
+    return refusal('Este e-mail já está em uso', 409, 'EmailEmUsoException')
+
+  request.decisao = {
+    resultado: complete
+      ? 'aprovada'
+      : accepted.length > 0
+        ? 'parcial'
+        : 'recusada',
+    camposAprovados: accepted,
+    motivo: complete ? null : reason,
+    decididaPor: db.perfil.nome,
+    decididaEm: new Date().toISOString()
+  }
+  return null
+}
+
+const decideRequest = scoped((db, req, params, inScope) => {
+  const request = findRequest(db, params.idSolicitacao)
+  if (!request) return noContent()
+  if (!inScope(request)) return forbidden()
+  const body = isRecord(req.body) ? req.body : {}
+  // invariant: a body without the list is a 400, never a refusal of it all.
+  const approved = Array.isArray(body.camposAprovados)
+    ? body.camposAprovados
+    : [body.camposAprovados]
+  const refusal = decide(
+    db,
+    request,
+    new Set<unknown>(approved),
+    text(body.motivo).trim()
+  )
+  return refusal
+    ? businessError(refusal.status, refusal.error, refusal.message)
+    : ok(requestItem(request))
+})
+
+/** invariant: each request stands alone (contract §6): a failure is an item
+ * of `falhas` and never undoes the others. */
+const approveRequests = scoped((db, req, _params, inScope) => {
+  const ids = isRecord(req.body) ? req.body.idsSolicitacao : undefined
+  if (
+    !Array.isArray(ids) ||
+    ids.length < 1 ||
+    ids.length > MAX_BULK ||
+    !ids.every(filled)
+  )
+    return businessError(
+      400,
+      'BusinessException',
+      'Informe de 1 a 100 solicitações.'
+    )
+
+  const failureOf = (id: string): string | null => {
+    const request = findRequest(db, id)
+    if (!request) return 'Solicitação não encontrada.'
+    if (!inScope(request)) return FORBIDDEN_MESSAGE
+    if (request.alteracoes.length > 1)
+      return 'Pedidos de vários campos são revisados um a um.'
+    const fields = request.alteracoes.map(({ campo }) => campo)
+    return decide(db, request, new Set(fields), '')?.message ?? null
+  }
+
+  const result: BulkApproval = { aprovadas: [], falhas: [] }
+  for (const id of new Set(ids)) {
+    const mensagem = failureOf(id)
+    if (mensagem === null) result.aprovadas.push(id)
+    else result.falhas.push({ idSolicitacao: id, mensagem })
+  }
+  return ok(result)
+})
+
 const ROUTES: ReadonlyArray<Route> = [
   {
     method: 'POST',
@@ -775,6 +1051,36 @@ const ROUTES: ReadonlyArray<Route> = [
     pattern: '/admin/grupos-crescimento',
     authenticated: true,
     handler: listGroups
+  },
+  {
+    method: 'GET',
+    pattern: '/admin/inicio/solicitacoes/resumo',
+    authenticated: true,
+    handler: requestsSummary
+  },
+  {
+    method: 'GET',
+    pattern: '/admin/solicitacoes',
+    authenticated: true,
+    handler: listRequests
+  },
+  {
+    method: 'GET',
+    pattern: '/admin/solicitacoes/:idSolicitacao',
+    authenticated: true,
+    handler: getRequest
+  },
+  {
+    method: 'POST',
+    pattern: '/admin/solicitacoes/:idSolicitacao/decisao',
+    authenticated: true,
+    handler: decideRequest
+  },
+  {
+    method: 'POST',
+    pattern: '/admin/solicitacoes/aprovar',
+    authenticated: true,
+    handler: approveRequests
   }
 ]
 

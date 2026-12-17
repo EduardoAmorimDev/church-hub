@@ -17,6 +17,11 @@ import {
 } from '~/app/api/visitors/[id]/route'
 import { GET as findDuplicates } from '~/app/api/visitors/duplicates/route'
 import { GET as profile } from '~/app/api/profile/route'
+import { GET as listRequests } from '~/app/api/requests/route'
+import { GET as getRequest } from '~/app/api/requests/[id]/route'
+import { POST as decideRequest } from '~/app/api/requests/[id]/decision/route'
+import { POST as approveRequests } from '~/app/api/requests/approve/route'
+import { GET as requestsSummary } from '~/app/api/requests/summary/route'
 import { readBackendSession } from '~/lib/server/backend'
 import { SESSION_COOKIE } from '~/lib/server/session'
 import { createSeed } from '~/mock/db'
@@ -404,5 +409,114 @@ describe('visitors created through the BFF over the mock — criteria 37 and 42'
         possivelDuplicata: true
       })
     ])
+  })
+})
+
+describe('change requests through the BFF over the mock — criterion 67', () => {
+  const requestsOf = (query: string) =>
+    listRequests(new NextRequest(`http://localhost/api/requests?${query}`))
+  const postTo = (body: unknown) =>
+    new Request('http://localhost/api/requests', {
+      method: 'POST',
+      body: JSON.stringify(body)
+    })
+  const contextOf = (id: string) => ({ params: Promise.resolve({ id }) })
+  const detailOf = (id: string) =>
+    getRequest(new Request('http://localhost'), contextOf(id))
+
+  it('CR67 the summary reads as { data } of the §7 shape', async () => {
+    routeFetchToMock()
+
+    const res = await requestsSummary()
+
+    expect(res.status).toBe(200)
+    expect((await res.json()).data).toMatchObject({
+      total: 10,
+      dePerfil: 8,
+      deGc: 2,
+      maisAntigaHaDias: 9,
+      aprovaveisEmLote: 9,
+      primeiras: [{}, {}, {}]
+    })
+  })
+
+  it.each([
+    ['pending', 10],
+    ['decided', 17]
+  ])(
+    'CR67 the whole %s list reads as { data, total, page }',
+    async (status, total) => {
+      routeFetchToMock()
+
+      const res = await requestsOf(`status=${status}&limit=100`)
+      const body = await res.json()
+
+      expect(res.status).toBe(200)
+      expect(body.data).toHaveLength(total)
+      expect(body).toMatchObject({ total, page: 1 })
+      expect(
+        body.data.every(
+          (item: { decisao: unknown }) =>
+            (item.decisao !== null) === (status === 'decided')
+        )
+      ).toBe(true)
+    }
+  )
+
+  it('CR67 every request of the seed opens in the detail; an unknown one is 204', async () => {
+    const { db } = routeFetchToMock()
+
+    for (const { idSolicitacao } of db.solicitacoes) {
+      const res = await detailOf(idSolicitacao)
+      expect(res.status).toBe(200)
+      expect((await res.json()).data).toMatchObject({
+        idSolicitacao,
+        origem: 'app'
+      })
+    }
+    expect((await detailOf('nao-existe')).status).toBe(204)
+  })
+
+  it('CR67 a partial decision reads the decided request, and then the 409', async () => {
+    routeFetchToMock()
+    const body = {
+      camposAprovados: ['telefone', 'endereco'],
+      camposRecusados: ['dataNascimento'],
+      motivo: 'O dado informado não existe'
+    }
+
+    const first = await decideRequest(postTo(body), contextOf('sol-03'))
+    const second = await decideRequest(postTo(body), contextOf('sol-03'))
+
+    expect(first.status).toBe(200)
+    expect((await first.json()).data.decisao).toMatchObject({
+      resultado: 'parcial',
+      camposAprovados: ['telefone', 'endereco'],
+      motivo: 'O dado informado não existe'
+    })
+    expect(second.status).toBe(409)
+    expect(await second.json()).toEqual({
+      error: 'SolicitacaoJaDecididaException',
+      message: 'Esta solicitação já foi decidida.'
+    })
+  })
+
+  it('CR67 the bulk approval reads as { data: { aprovadas, falhas } }', async () => {
+    routeFetchToMock()
+
+    const res = await approveRequests(
+      postTo({ idsSolicitacao: ['sol-01', 'sol-03'] })
+    )
+
+    expect(res.status).toBe(200)
+    expect((await res.json()).data).toEqual({
+      aprovadas: ['sol-01'],
+      falhas: [
+        {
+          idSolicitacao: 'sol-03',
+          mensagem: 'Pedidos de vários campos são revisados um a um.'
+        }
+      ]
+    })
   })
 })

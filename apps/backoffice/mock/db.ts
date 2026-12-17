@@ -1,5 +1,12 @@
 import { daysBefore } from '~/lib/churchDate'
 import type { Gender, MemberStatus } from '~/types/members'
+import type {
+  ChangeRequestDetail,
+  RequestAddress,
+  RequestChange,
+  RequestDecision,
+  RequestField
+} from '~/types/requests'
 import type { PersonKind, Visit } from '~/types/visitors'
 
 /** The raw `Pessoa` entity `/core/pessoas` serialises (contract §8). */
@@ -71,6 +78,10 @@ export type RawVisitor = {
   historico: Visit[]
 }
 
+/** invariant: `idAlvo` is the person (`perfil`) or the GC (`gc`) the request
+ * changes; it scopes the mentor and never leaves the mock. */
+export type RawRequest = ChangeRequestDetail & { idAlvo: string }
+
 export type MockDb = {
   perfil: { id: string; nome: string; email: string; telefone: string }
   pessoas: RawPerson[]
@@ -78,6 +89,9 @@ export type MockDb = {
   relatorios: Report[]
   cobrancas: Nudge[]
   visitantes: RawVisitor[]
+  solicitacoes: RawRequest[]
+  /** invariant: the ids of the GCs a `mentor` session follows. */
+  carteiraMentor: string[]
 }
 
 export const SEED_PEOPLE = 30
@@ -245,8 +259,275 @@ function visitor(index: number): RawVisitor {
   }
 }
 
+const MINUTE_MS = 60_000
+const HOUR_MS = 60 * MINUTE_MS
+const DAY_MS = 24 * HOUR_MS
+
+type ProfileField = Exclude<RequestField, 'diaHorario'>
+
+function requestAddress(index: number): RequestAddress {
+  return {
+    rua: 'Rua Exemplo',
+    numero: String(index),
+    complemento: '',
+    bairro: DISTRICTS[index % DISTRICTS.length] ?? '',
+    cidade: 'Cidade Exemplo',
+    estado: 'SP',
+    pais: 'Brasil',
+    cep: '00000-000'
+  }
+}
+
+function profileChange(campo: ProfileField, index: number): RequestChange {
+  const n = pad(index)
+  const alteradoNoPainelEm = null
+  switch (campo) {
+    case 'telefone':
+      return {
+        campo,
+        atual: `119000000${n}`,
+        novo: `119700000${n}`,
+        alteradoNoPainelEm
+      }
+    case 'email':
+      return {
+        campo,
+        atual: `pessoa${n}@example.test`,
+        novo: `exemplo${n}@example.test`,
+        alteradoNoPainelEm
+      }
+    case 'profissao':
+      return {
+        campo,
+        atual: 'Professora',
+        novo: 'Arquiteta',
+        alteradoNoPainelEm
+      }
+    case 'dataNascimento':
+      return {
+        campo,
+        atual: `1990-01-${n}`,
+        novo: `1990-02-${n}`,
+        alteradoNoPainelEm
+      }
+    case 'endereco':
+      return {
+        campo,
+        atual: requestAddress(index),
+        novo: {
+          ...requestAddress(index),
+          numero: '1250',
+          complemento: 'casa 2'
+        },
+        alteradoNoPainelEm
+      }
+    case 'estadoCivil':
+      return {
+        campo,
+        atual: { estado: 'Solteira', conjuge: null },
+        novo: {
+          estado: 'Casada',
+          conjuge: { idPessoa: 'pessoa-30', nome: 'Pessoa Exemplo 30' }
+        },
+        alteradoNoPainelEm
+      }
+  }
+}
+
+const hourChange: RequestChange = {
+  campo: 'diaHorario',
+  atual: { diaSemana: 'sabado', hora: '17:00' },
+  novo: { diaSemana: 'sabado', hora: '18:00' },
+  alteradoNoPainelEm: null
+}
+
+const dayChange: RequestChange = {
+  campo: 'diaHorario',
+  atual: { diaSemana: 'terca', hora: '19:30' },
+  novo: { diaSemana: 'quinta', hora: '20:00' },
+  alteradoNoPainelEm: null
+}
+
+type RequestSeed = {
+  index: number
+  sentAt: string
+  changes: RequestChange[]
+  /** invariant: set on a GC request; a profile one is about `index`. */
+  groupIndex?: number
+  /** invariant: set when someone else asked for the person. */
+  askedBy?: number
+  decision?: RequestDecision
+}
+
+function changeRequest({
+  index,
+  sentAt,
+  changes,
+  groupIndex,
+  askedBy,
+  decision
+}: RequestSeed): RawRequest {
+  const n = pad(index)
+  const requester = `Pessoa Exemplo ${pad(askedBy ?? index)}`
+  const common = {
+    idSolicitacao: `sol-${n}`,
+    enviadaEm: sentAt,
+    alteracoes: changes,
+    decisao: decision ?? null,
+    origem: 'app'
+  } as const
+  if (groupIndex !== undefined)
+    return {
+      ...common,
+      tipo: 'gc',
+      idAlvo: `gc-${groupIndex}`,
+      titulo: `GC Exemplo ${groupIndex}`,
+      solicitante: { nome: requester, propriaPessoa: false },
+      subtitulo: null
+    }
+  return {
+    ...common,
+    tipo: 'perfil',
+    idAlvo: `pessoa-${n}`,
+    titulo: `Pessoa Exemplo ${n}`,
+    solicitante: { nome: requester, propriaPessoa: askedBy === undefined },
+    subtitulo:
+      index % 4 === 0 ? 'Membro' : `Membro · GC Exemplo ${(index % 8) + 1}`
+  }
+}
+
+// invariant: criterion 62 - 8 of `perfil` and 2 of `gc`; one with three
+// fields; only the oldest is past 7 days; one conflict, one empty current
+// value, one removal and one spouse.
+function pendingRequests(now: number): RawRequest[] {
+  const ago = (ms: number) => new Date(now - ms).toISOString()
+  const seeds: RequestSeed[] = [
+    {
+      index: 1,
+      sentAt: ago(9 * DAY_MS + HOUR_MS),
+      changes: [profileChange('telefone', 1)]
+    },
+    { index: 2, sentAt: ago(6 * DAY_MS), changes: [hourChange], groupIndex: 1 },
+    {
+      index: 3,
+      sentAt: ago(5 * DAY_MS),
+      changes: [
+        profileChange('telefone', 3),
+        profileChange('dataNascimento', 3),
+        profileChange('endereco', 3)
+      ]
+    },
+    {
+      index: 4,
+      sentAt: ago(4 * DAY_MS),
+      changes: [
+        {
+          ...profileChange('email', 4),
+          alteradoNoPainelEm: ago(2 * DAY_MS)
+        }
+      ]
+    },
+    {
+      index: 5,
+      sentAt: ago(3 * DAY_MS),
+      changes: [
+        {
+          campo: 'profissao',
+          atual: null,
+          novo: 'Professora',
+          alteradoNoPainelEm: null
+        }
+      ]
+    },
+    {
+      index: 6,
+      sentAt: ago(2 * DAY_MS),
+      changes: [profileChange('estadoCivil', 6)]
+    },
+    { index: 7, sentAt: ago(DAY_MS), changes: [dayChange], groupIndex: 2 },
+    {
+      index: 8,
+      sentAt: ago(20 * HOUR_MS),
+      changes: [profileChange('endereco', 8)]
+    },
+    {
+      index: 9,
+      sentAt: ago(5 * HOUR_MS),
+      changes: [
+        {
+          campo: 'profissao',
+          atual: 'Professora',
+          novo: null,
+          alteradoNoPainelEm: null
+        }
+      ]
+    },
+    {
+      index: 10,
+      sentAt: ago(2 * HOUR_MS),
+      changes: [profileChange('telefone', 10)],
+      askedBy: 20
+    }
+  ]
+  return seeds.map(changeRequest)
+}
+
+const DECIDED_FIELDS: ReadonlyArray<ProfileField> = [
+  'telefone',
+  'email',
+  'profissao',
+  'endereco',
+  'dataNascimento',
+  'estadoCivil'
+]
+
+/** invariant: gc-5 is outside `MENTOR_GROUPS` (criterion 62). */
+const DECIDED_GROUPS: Readonly<Record<number, number>> = {
+  13: 1,
+  17: 3,
+  21: 5,
+  25: 2
+}
+const MENTOR_GROUPS = ['gc-1', 'gc-2', 'gc-3']
+const SEED_REASON = 'O dado informado não existe'
+
+// invariant: sol-11 to sol-27, newest decision first; sol-12 is approved in
+// part and every fifth one is refused.
+function decidedRequest(index: number, now: number): RawRequest {
+  const position = index - 11
+  const decidedAt = now - 10 * MINUTE_MS - position * 18 * HOUR_MS
+  const groupIndex = DECIDED_GROUPS[index]
+  const field = DECIDED_FIELDS[position % DECIDED_FIELDS.length] ?? 'telefone'
+  const partial = index === 12
+  const changes =
+    groupIndex !== undefined
+      ? [hourChange]
+      : partial
+        ? [profileChange('telefone', index), profileChange('email', index)]
+        : [profileChange(field, index)]
+  const refused = index % 5 === 0
+  const approved = refused ? [] : partial ? changes.slice(0, 1) : changes
+  return changeRequest({
+    index,
+    groupIndex,
+    changes,
+    sentAt: new Date(decidedAt - 2 * DAY_MS).toISOString(),
+    decision: {
+      resultado: refused ? 'recusada' : partial ? 'parcial' : 'aprovada',
+      camposAprovados: approved.map(({ campo }) => campo),
+      motivo: refused || partial ? SEED_REASON : null,
+      decididaPor: 'Admin Exemplo',
+      decididaEm: new Date(decidedAt).toISOString()
+    }
+  })
+}
+
+export const SEED_DECIDED_REQUESTS = 17
+
 /** A fresh copy of the synthetic seed; the mock keeps it in memory only. */
 export function createSeed(): MockDb {
+  // why: whole minutes, so two seeds created in a row are equal.
+  const now = Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS
   const groups = range(SEED_GROUPS).map(i => group(i + 1))
   return {
     perfil: {
@@ -261,6 +542,11 @@ export function createSeed(): MockDb {
       range(SEED_WEEKS).map(weeksBack => report(id, weeksBack))
     ),
     cobrancas: [],
-    visitantes: range(SEED_VISITORS).map(i => visitor(i + 1))
+    visitantes: range(SEED_VISITORS).map(i => visitor(i + 1)),
+    solicitacoes: [
+      ...pendingRequests(now),
+      ...range(SEED_DECIDED_REQUESTS).map(i => decidedRequest(i + 11, now))
+    ],
+    carteiraMentor: [...MENTOR_GROUPS]
   }
 }

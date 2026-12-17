@@ -1,6 +1,17 @@
-import { createSeed, SEED_REFERENCE_DAY, type MockDb } from '~/mock/db'
+import {
+  createSeed,
+  SEED_REFERENCE_DAY,
+  type MockDb,
+  type RawRequest
+} from '~/mock/db'
 import { MOCKED_ROUTES, handle, type MockResponse } from '~/mock/handlers'
-import { BEARER, request } from '~/test/mockApi'
+import { BEARER, bearerWith, request } from '~/test/mockApi'
+import type {
+  BulkApproval,
+  ChangeRequest,
+  ChangeRequestDetail,
+  RequestsSummary
+} from '~/types/requests'
 
 // why: Wednesday, 7 October 2026, 12:00 in São Paulo; the week starts 2026-10-04.
 const NOW = new Date('2026-10-07T15:00:00Z')
@@ -47,7 +58,7 @@ const PERSON_INPUT = {
 }
 
 describe('mock routes', () => {
-  it('mocks exactly the 18 ibfc-server endpoints the backoffice consumes', () => {
+  it('mocks exactly the 23 ibfc-server endpoints the backoffice consumes', () => {
     expect(MOCKED_ROUTES).toEqual([
       'POST /auth/login',
       'POST /auth/refresh',
@@ -66,7 +77,12 @@ describe('mock routes', () => {
       'GET /admin/visitantes/:idPessoa',
       'POST /admin/visitantes',
       'PATCH /admin/visitantes/:idPessoa',
-      'GET /admin/grupos-crescimento'
+      'GET /admin/grupos-crescimento',
+      'GET /admin/inicio/solicitacoes/resumo',
+      'GET /admin/solicitacoes',
+      'GET /admin/solicitacoes/:idSolicitacao',
+      'POST /admin/solicitacoes/:idSolicitacao/decisao',
+      'POST /admin/solicitacoes/aprovar'
     ])
   })
 
@@ -835,5 +851,548 @@ describe('visitors — criteria 54, 55, 5, 8 and Unresolved 4', () => {
     const recent = allVisitors({ primeiraVisitaDe: '2026-12-08' })
     expect(recent.length).toBeGreaterThan(0)
     expect(recent.every(v => v.primeiraVisita >= '2026-12-08')).toBe(true)
+  })
+})
+
+const HOUR = 3_600_000
+const DAY = 24 * HOUR
+const REASON = 'O dado informado não existe'
+const GUARD_403 = {
+  status: 403,
+  body: { message: 'Acesso restrito para este perfil', statusCode: 403 }
+}
+
+const SUMMARY_PATH = '/admin/inicio/solicitacoes/resumo'
+const LIST_PATH = '/admin/solicitacoes'
+const BULK_PATH = '/admin/solicitacoes/aprovar'
+
+type Headers = Record<string, string>
+
+const refusalOf = (status: number, error: string, message: string) => ({
+  status,
+  body: { error, message }
+})
+
+const listOf = (
+  query: Record<string, string> = {},
+  headers: Headers = BEARER
+) =>
+  data<ChangeRequest[]>(
+    answer('GET', LIST_PATH, { headers, query: { limit: '100', ...query } })
+  )
+const summaryOf = (headers: Headers = BEARER) =>
+  data<RequestsSummary>(answer('GET', SUMMARY_PATH, { headers }))
+const decide = (id: string, body: unknown, headers: Headers = BEARER) =>
+  answer('POST', `${LIST_PATH}/${id}/decisao`, { headers, body })
+const approveAll = (ids: unknown, headers: Headers = BEARER) =>
+  answer('POST', BULK_PATH, { headers, body: { idsSolicitacao: ids } })
+const idsOf = (requests: ChangeRequest[]) =>
+  requests.map(item => item.idSolicitacao)
+
+describe('change requests — criterion 61', () => {
+  it('CR61 the five routes are in MOCKED_ROUTES', () => {
+    expect(MOCKED_ROUTES).toEqual(
+      expect.arrayContaining([
+        'GET /admin/inicio/solicitacoes/resumo',
+        'GET /admin/solicitacoes',
+        'GET /admin/solicitacoes/:idSolicitacao',
+        'POST /admin/solicitacoes/:idSolicitacao/decisao',
+        'POST /admin/solicitacoes/aprovar'
+      ])
+    )
+  })
+
+  it('CR61 the summary answers 200 with the §7 shape, the three oldest first', () => {
+    const res = answer('GET', SUMMARY_PATH, { headers: BEARER })
+
+    expect(res).toEqual({
+      status: 200,
+      body: {
+        data: {
+          total: 10,
+          dePerfil: 8,
+          deGc: 2,
+          maisAntigaHaDias: 9,
+          aprovaveisEmLote: 9,
+          primeiras: [
+            {
+              idSolicitacao: 'sol-01',
+              tipo: 'perfil',
+              titulo: 'Pessoa Exemplo 01',
+              campo: 'Telefone'
+            },
+            {
+              idSolicitacao: 'sol-02',
+              tipo: 'gc',
+              titulo: 'GC Exemplo 1',
+              campo: 'Horário'
+            },
+            {
+              idSolicitacao: 'sol-03',
+              tipo: 'perfil',
+              titulo: 'Pessoa Exemplo 03',
+              campo: 'Telefone'
+            }
+          ]
+        }
+      }
+    })
+  })
+
+  it('CR61 with nothing pending the summary has no oldest age', () => {
+    db.solicitacoes = db.solicitacoes.filter(item => item.decisao)
+
+    expect(summaryOf()).toMatchObject({
+      total: 0,
+      maisAntigaHaDias: null,
+      primeiras: []
+    })
+  })
+
+  it('CR61 the list answers the pending ones by default, oldest first', () => {
+    const res = answer('GET', LIST_PATH, { headers: BEARER })
+    const sentAt = data<ChangeRequest[]>(res).map(item =>
+      Date.parse(item.enviadaEm)
+    )
+
+    expect(res.status).toBe(200)
+    expect(res.headers).toEqual({
+      'pagination-total': '10',
+      'pagination-page': '1'
+    })
+    expect(sentAt).toHaveLength(10)
+    expect(sentAt).toEqual([...sentAt].sort((a, b) => a - b))
+    expect(Object.keys(data<ChangeRequest[]>(res)[0] ?? {}).sort()).toEqual([
+      'alteracoes',
+      'decisao',
+      'enviadaEm',
+      'idSolicitacao',
+      'solicitante',
+      'tipo',
+      'titulo'
+    ])
+  })
+
+  it('CR61 decidida lists the latest decision first, paged by 20 and by limit', () => {
+    const decided = listOf({ situacao: 'decidida' })
+    const decidedAt = decided.map(item =>
+      Date.parse(item.decisao?.decididaEm ?? '')
+    )
+    const second = answer('GET', LIST_PATH, {
+      headers: BEARER,
+      query: { situacao: 'decidida', page: '2', limit: '10' }
+    })
+
+    expect(decidedAt).toHaveLength(17)
+    expect(decidedAt).toEqual([...decidedAt].sort((a, b) => b - a))
+    expect(idsOf(data<ChangeRequest[]>(second))).toEqual(
+      idsOf(decided).slice(10)
+    )
+    expect(second.headers).toEqual({
+      'pagination-total': '17',
+      'pagination-page': '2'
+    })
+  })
+
+  it('CR61 the page size is 20 by default and 100 at most', () => {
+    const [first] = db.solicitacoes
+    if (!first) throw new Error('the seed has no requests')
+    db.solicitacoes = Array.from({ length: 120 }, (_, i) => ({
+      ...first,
+      idSolicitacao: `sol-x-${i}`
+    }))
+    const sizeOf = (query: Record<string, string>) =>
+      data<ChangeRequest[]>(
+        answer('GET', LIST_PATH, { headers: BEARER, query })
+      ).length
+
+    expect([sizeOf({}), sizeOf({ limit: '500' })]).toEqual([20, 100])
+  })
+
+  it('CR61 an unknown situacao answers 400 "Situação inválida"', () => {
+    expect(
+      answer('GET', LIST_PATH, { headers: BEARER, query: { situacao: 'x' } })
+    ).toEqual(refusalOf(400, 'BusinessException', 'Situação inválida'))
+  })
+
+  it('CR61 the detail adds subtitulo and origem; an unknown id is 204', () => {
+    const res = answer('GET', `${LIST_PATH}/sol-03`, { headers: BEARER })
+
+    expect(res.status).toBe(200)
+    expect(data<ChangeRequestDetail>(res)).toMatchObject({
+      idSolicitacao: 'sol-03',
+      titulo: 'Pessoa Exemplo 03',
+      subtitulo: expect.stringMatching(/^Membro/),
+      origem: 'app',
+      decisao: null
+    })
+    expect(data(res)).not.toHaveProperty('idAlvo')
+    expect(
+      answer('GET', `${LIST_PATH}/nao-existe`, { headers: BEARER })
+    ).toEqual({ status: 204 })
+  })
+
+  it.each([
+    [['telefone', 'dataNascimento', 'endereco'], null, 'aprovada', null],
+    [['telefone'], `  ${REASON} `, 'parcial', REASON],
+    [[], REASON, 'recusada', REASON]
+  ])(
+    'CR61 deciding with %j answers 200 and moves it to the history',
+    (camposAprovados, motivo, resultado, stored) => {
+      const res = decide('sol-03', { camposAprovados, motivo })
+
+      expect(res.status).toBe(200)
+      expect(data<ChangeRequest>(res)).toMatchObject({
+        idSolicitacao: 'sol-03',
+        decisao: {
+          resultado,
+          camposAprovados,
+          motivo: stored,
+          decididaPor: 'Admin Exemplo'
+        }
+      })
+      expect(idsOf(listOf())).not.toContain('sol-03')
+      expect(idsOf(listOf({ situacao: 'decidida' }))[0]).toBe('sol-03')
+      expect(summaryOf().total).toBe(9)
+    }
+  )
+
+  it.each([
+    [
+      { camposAprovados: ['telefone'], motivo: null },
+      'Informe o motivo da recusa.'
+    ],
+    [{ camposAprovados: [], motivo: '   ' }, 'Informe o motivo da recusa.'],
+    [
+      { camposAprovados: [], motivo: 'x'.repeat(281) },
+      'O motivo tem no máximo 280 caracteres.'
+    ],
+    [
+      { camposAprovados: ['email'], motivo: REASON },
+      'Campo não faz parte da solicitação.'
+    ],
+    [{ motivo: REASON }, 'Campo não faz parte da solicitação.']
+  ])('CR61 deciding with %j answers 400 "%s"', (body, message) => {
+    expect(decide('sol-03', body)).toEqual(
+      refusalOf(400, 'BusinessException', message)
+    )
+    expect(idsOf(listOf())).toContain('sol-03')
+  })
+
+  it('CR61 a reason of 280 characters is accepted', () => {
+    expect(
+      decide('sol-03', { camposAprovados: [], motivo: 'x'.repeat(280) }).status
+    ).toBe(200)
+  })
+
+  it('CR61 deciding an unknown id answers 204', () => {
+    expect(
+      decide('nao-existe', { camposAprovados: ['telefone'], motivo: null })
+    ).toEqual({ status: 204 })
+  })
+
+  it('CR61 the second decision answers 409 and keeps the first', () => {
+    decide('sol-01', { camposAprovados: ['telefone'], motivo: null })
+
+    expect(decide('sol-01', { camposAprovados: [], motivo: REASON })).toEqual(
+      refusalOf(
+        409,
+        'SolicitacaoJaDecididaException',
+        'Esta solicitação já foi decidida.'
+      )
+    )
+    const [latest] = listOf({ situacao: 'decidida' })
+    expect(latest?.decisao?.resultado).toBe('aprovada')
+  })
+
+  it('CR61 approving an e-mail in use answers 409 and stays pending', () => {
+    answer('POST', '/core/pessoas', {
+      body: { ...PERSON_INPUT, email: 'exemplo04@example.test' }
+    })
+
+    expect(
+      decide('sol-04', { camposAprovados: ['email'], motivo: null })
+    ).toEqual(
+      refusalOf(409, 'EmailEmUsoException', 'Este e-mail já está em uso')
+    )
+    expect(idsOf(listOf())).toContain('sol-04')
+  })
+
+  it('CR61 the bulk approval answers 200 with what failed in falhas', () => {
+    answer('POST', '/core/pessoas', {
+      body: { ...PERSON_INPUT, email: 'exemplo04@example.test' }
+    })
+
+    const res = approveAll([
+      'sol-01',
+      'sol-03',
+      'sol-04',
+      'sol-11',
+      'nao-existe',
+      'sol-05'
+    ])
+
+    expect(res.status).toBe(200)
+    expect(data<BulkApproval>(res)).toEqual({
+      aprovadas: ['sol-01', 'sol-05'],
+      falhas: [
+        {
+          idSolicitacao: 'sol-03',
+          mensagem: 'Pedidos de vários campos são revisados um a um.'
+        },
+        { idSolicitacao: 'sol-04', mensagem: 'Este e-mail já está em uso' },
+        {
+          idSolicitacao: 'sol-11',
+          mensagem: 'Esta solicitação já foi decidida.'
+        },
+        {
+          idSolicitacao: 'nao-existe',
+          mensagem: 'Solicitação não encontrada.'
+        }
+      ]
+    })
+    expect(summaryOf().total).toBe(8)
+  })
+
+  it.each([
+    ['none', []],
+    ['101', Array.from({ length: 101 }, (_, i) => `sol-${i}`)],
+    ['no list', undefined]
+  ])('CR61 the bulk approval with %s answers 400', (_case, ids) => {
+    expect(approveAll(ids)).toEqual(
+      refusalOf(400, 'BusinessException', 'Informe de 1 a 100 solicitações.')
+    )
+  })
+
+  it.each([
+    ['GET', SUMMARY_PATH],
+    ['GET', LIST_PATH],
+    ['GET', `${LIST_PATH}/sol-01`],
+    ['POST', `${LIST_PATH}/sol-01/decisao`],
+    ['POST', BULK_PATH]
+  ])('CR61 %s %s without a bearer answers the guard 401', (method, path) => {
+    expect(answer(method, path)).toEqual({
+      status: 401,
+      body: { message: 'Unauthorized', statusCode: 401 }
+    })
+  })
+})
+
+describe('the change requests of the seed — criterion 62', () => {
+  const split = (requests: RawRequest[]) => ({
+    pending: requests.filter(item => !item.decisao),
+    decided: requests.filter(item => item.decisao)
+  })
+  const ageOf = (item: RawRequest) =>
+    (Date.now() - Date.parse(item.enviadaEm)) / DAY
+
+  it('CR62 holds 10 pending with the required cases', () => {
+    const { pending } = split(createSeed().solicitacoes)
+    const changes = pending.flatMap(item => item.alteracoes)
+    const ages = pending.map(ageOf).map(Math.floor)
+
+    expect(pending.filter(item => item.tipo === 'perfil')).toHaveLength(8)
+    expect(pending.filter(item => item.tipo === 'gc')).toHaveLength(2)
+    expect(pending.map(item => item.alteracoes.length).sort()).toEqual([
+      1, 1, 1, 1, 1, 1, 1, 1, 1, 3
+    ])
+    expect(Math.max(...ages)).toBe(9)
+    expect(ages.filter(age => age > 7)).toHaveLength(1)
+    expect(changes.filter(item => item.alteradoNoPainelEm)).toHaveLength(1)
+    expect(changes.filter(item => item.atual === null)).toHaveLength(1)
+    expect(changes.filter(item => item.novo === null)).toHaveLength(1)
+    expect(
+      changes.filter(item => item.campo === 'estadoCivil' && item.novo?.conjuge)
+    ).toHaveLength(1)
+  })
+
+  it('CR62 the conflict happened after the request was sent', () => {
+    const conflict = createSeed().solicitacoes.find(item =>
+      item.alteracoes.some(change => change.alteradoNoPainelEm)
+    )
+    const changedAt = conflict?.alteracoes[0]?.alteradoNoPainelEm ?? ''
+
+    expect(Date.parse(changedAt)).toBeGreaterThan(
+      Date.parse(conflict?.enviadaEm ?? '')
+    )
+    expect(Date.parse(changedAt)).toBeLessThan(Date.now())
+  })
+
+  it('CR62 holds 17 decided, one of a GC outside the carteira', () => {
+    const seed = createSeed()
+    const { decided } = split(seed.solicitacoes)
+
+    expect(decided).toHaveLength(17)
+    expect(
+      decided.some(
+        item => item.tipo === 'gc' && !seed.carteiraMentor.includes(item.idAlvo)
+      )
+    ).toBe(true)
+    expect(new Set(decided.map(item => item.decisao?.resultado))).toEqual(
+      new Set(['aprovada', 'recusada', 'parcial'])
+    )
+    for (const { decisao, enviadaEm } of decided) {
+      const decidedAt = Date.parse(decisao?.decididaEm ?? '')
+      expect(decidedAt).toBeGreaterThan(Date.parse(enviadaEm))
+      expect(decidedAt).toBeLessThan(Date.now())
+    }
+  })
+
+  it('CR62 the dates follow the clock', () => {
+    jest.setSystemTime(NOW.getTime() + 40 * DAY)
+
+    expect(
+      Math.floor(
+        Math.max(...split(createSeed().solicitacoes).pending.map(ageOf))
+      )
+    ).toBe(9)
+  })
+
+  it('CR62 every name is obviously fake', () => {
+    for (const item of createSeed().solicitacoes) {
+      expect(item.titulo).toMatch(
+        item.tipo === 'gc' ? /^GC Exemplo \d$/ : /^Pessoa Exemplo \d{2}$/
+      )
+      expect(item.solicitante.nome).toMatch(/^Pessoa Exemplo \d{2}$/)
+      for (const change of item.alteracoes) {
+        if (change.campo === 'email')
+          expect(change.novo).toMatch(/@example\.test$/)
+        if (change.campo === 'estadoCivil' && change.novo?.conjuge)
+          expect(change.novo.conjuge.nome).toMatch(/^Pessoa Exemplo \d{2}$/)
+      }
+    }
+  })
+})
+
+describe('the role of a mock session — criterion 63', () => {
+  const rolesOf = (session: Record<string, string>) =>
+    JSON.parse(
+      Buffer.from(
+        session.accessToken?.split('.')[1] ?? '',
+        'base64url'
+      ).toString('utf8')
+    ).roles
+
+  it.each([
+    ['secretaria@example.test', 'secretaria'],
+    ['mentor@example.test', 'mentor'],
+    ['qualquer@example.test', 'admin']
+  ])('CR63 %s signs in and renews as %s', (email, role) => {
+    const session = data<Record<string, string>>(
+      answer('POST', '/auth/login', { body: { email, senha: 'senhaFake123' } })
+    )
+    expect(rolesOf(session)).toEqual([role])
+    expect(session.refreshToken).toMatch(new RegExp(`^mock-refresh-${role}-`))
+
+    const renew = (refreshToken: unknown) =>
+      data<Record<string, string>>(
+        answer('POST', '/auth/refresh', { body: { refreshToken } })
+      )
+    const first = renew(session.refreshToken)
+    const second = renew(first.refreshToken)
+    expect([rolesOf(first), rolesOf(second)]).toEqual([[role], [role]])
+  })
+})
+
+describe('the scope of each role — criterion 64', () => {
+  const SECRETARIA = bearerWith('secretaria')
+  const MENTOR = bearerWith('mentor')
+  const APPROVE = { camposAprovados: ['diaHorario'], motivo: null }
+
+  it('CR64 secretaria reads only profile requests', () => {
+    expect(summaryOf(SECRETARIA)).toMatchObject({
+      total: 8,
+      dePerfil: 8,
+      deGc: 0
+    })
+    for (const situacao of ['pendente', 'decidida']) {
+      const kinds = listOf({ situacao }, SECRETARIA).map(item => item.tipo)
+      expect(new Set(kinds)).toEqual(new Set(['perfil']))
+    }
+  })
+
+  it('CR64 mentor reads only the GCs of the carteira', () => {
+    expect(summaryOf(MENTOR)).toMatchObject({ total: 2, dePerfil: 0, deGc: 2 })
+    expect(idsOf(listOf({}, MENTOR))).toEqual(['sol-02', 'sol-07'])
+    const decided = listOf({ situacao: 'decidida' }, MENTOR)
+    expect(decided.map(item => item.titulo).sort()).toEqual([
+      'GC Exemplo 1',
+      'GC Exemplo 2',
+      'GC Exemplo 3'
+    ])
+  })
+
+  it('CR64 admin reads both, also with mentor accumulated', () => {
+    for (const headers of [BEARER, bearerWith('mentor', 'admin')])
+      expect(summaryOf(headers)).toMatchObject({
+        total: 10,
+        dePerfil: 8,
+        deGc: 2
+      })
+  })
+
+  it.each([
+    ['secretaria', SECRETARIA, 'sol-02'],
+    ['mentor', MENTOR, 'sol-01'],
+    ['mentor, GC outside the carteira', MENTOR, 'sol-21']
+  ])(
+    'CR64 %s gets 403 from the detail and the decision out of scope',
+    (_role, headers, id) => {
+      expect(answer('GET', `${LIST_PATH}/${id}`, { headers })).toEqual(
+        GUARD_403
+      )
+      expect(decide(id, APPROVE, headers)).toEqual(GUARD_403)
+    }
+  )
+
+  it('CR64 out of scope in the bulk approval is a falha, and stays pending', () => {
+    expect(
+      data<BulkApproval>(approveAll(['sol-01', 'sol-02'], MENTOR))
+    ).toEqual({
+      aprovadas: ['sol-02'],
+      falhas: [
+        {
+          idSolicitacao: 'sol-01',
+          mensagem: 'Acesso restrito para este perfil'
+        }
+      ]
+    })
+    expect(idsOf(listOf())).toContain('sol-01')
+  })
+
+  it.each([
+    ['GET', SUMMARY_PATH],
+    ['GET', LIST_PATH],
+    ['GET', `${LIST_PATH}/sol-01`],
+    ['POST', `${LIST_PATH}/sol-01/decisao`],
+    ['POST', BULK_PATH]
+  ])('CR64 lider gets 403 from %s %s', (method, path) => {
+    expect(answer(method, path, { headers: bearerWith('lider') })).toEqual(
+      GUARD_403
+    )
+  })
+})
+
+describe('the search — Unresolved 14', () => {
+  it('CR77 finds by titulo without case or accents, in both lists', () => {
+    const first = db.solicitacoes.find(item => item.idSolicitacao === 'sol-01')
+    if (!first) throw new Error('the seed has no sol-01')
+    first.titulo = 'Pessôa Exêmplo Acentuada'
+
+    expect(idsOf(listOf({ busca: 'PESSOA exemplo acentuada' }))).toEqual([
+      'sol-01'
+    ])
+    expect(idsOf(listOf({ busca: 'gc exemplo 2' }))).toEqual(['sol-07'])
+    expect(listOf({ busca: 'gc exemplo', situacao: 'decidida' })).toHaveLength(
+      4
+    )
+    expect(listOf({ busca: '   ' })).toHaveLength(10)
+  })
+
+  it('CR77 does not find by who asked', () => {
+    const asked = listOf().find(item => item.idSolicitacao === 'sol-10')
+
+    expect(asked?.solicitante.nome).toBe('Pessoa Exemplo 20')
+    expect(listOf({ busca: 'Pessoa Exemplo 20' })).toEqual([])
   })
 })

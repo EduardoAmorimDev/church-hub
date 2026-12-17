@@ -3,6 +3,13 @@ import { handle, type MockRequest, type MockResponse } from '~/mock/handlers'
 
 export const BEARER = { authorization: 'Bearer access-fake' }
 
+/** why: an unsigned JWT, for a session with roles the login never gives. */
+export const bearerWith = (...roles: string[]) => ({
+  authorization: `Bearer header-fake.${Buffer.from(
+    JSON.stringify({ roles })
+  ).toString('base64url')}.assinatura-fake`
+})
+
 /** A request to the mock handlers, defaults filled in. */
 export function request(
   method: string,
