@@ -1,0 +1,34 @@
+import { readRequestsUrl, requestsQuery } from './requestsUrl'
+
+const read = (query: string) => readRequestsUrl(new URLSearchParams(query))
+const CLOSED = { open: false, search: '', detail: null }
+
+describe('requestsUrl', () => {
+  it('CR8 reads the drawer, the search and the detail', () => {
+    expect(read('drawer=requests')).toEqual({ ...CLOSED, open: true })
+    expect(read('drawer=requests&search=Exemplo&detail=sol-01')).toEqual({
+      open: true,
+      search: 'Exemplo',
+      detail: 'sol-01'
+    })
+  })
+
+  it.each(['', 'search=Exemplo&detail=sol-01', 'drawer=outro&detail=sol-01'])(
+    'CR8 without drawer=requests ignores the rest: "%s"',
+    query => {
+      expect(read(query)).toEqual(CLOSED)
+    }
+  )
+
+  it('ignores an empty detail', () => {
+    expect(read('drawer=requests&detail=').detail).toBeNull()
+  })
+
+  it('CR66 writes only drawer, search and detail, and nothing when closed', () => {
+    expect(
+      requestsQuery({ open: true, search: 'Exemplo 01', detail: 'sol-01' })
+    ).toBe('?drawer=requests&search=Exemplo+01&detail=sol-01')
+    expect(requestsQuery({ ...CLOSED, open: true })).toBe('?drawer=requests')
+    expect(requestsQuery({ ...CLOSED, search: 'x', detail: 'sol-01' })).toBe('')
+  })
+})
