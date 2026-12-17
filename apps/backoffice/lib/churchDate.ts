@@ -9,6 +9,18 @@ const CALENDAR_DATE = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit'
 })
 
+const CLOCK = new Intl.DateTimeFormat('en-GB', {
+  timeZone: CHURCH_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23'
+})
+
+/** invariant: the church's time zone, as `HH:mm`. */
+export function churchTime(date: Date): string {
+  return CLOCK.format(date)
+}
+
 /** The church's calendar day of `now`, as `YYYY-MM-DD`. */
 export function churchToday(now: Date): string {
   return CALENDAR_DATE.format(now)
