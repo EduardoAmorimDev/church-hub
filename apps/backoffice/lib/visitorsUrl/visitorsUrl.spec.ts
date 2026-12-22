@@ -1,9 +1,17 @@
+import { act, renderHook } from '@testing-library/react'
+import { currentHref, setUrl } from '~/test/navigation'
 import {
   firstVisitFrom,
   readVisitorsUrl,
   visitorsQuery,
-  type VisitorsUrlState
+  type VisitorsUrlState,
+  useVisitorsUrl
 } from './visitorsUrl'
+
+jest.mock('next/navigation', () => ({
+  ...jest.requireActual('next/navigation'),
+  ...jest.requireActual('~/test/navigation').fakeNavigation
+}))
 
 const EMPTY: VisitorsUrlState = {
   search: '',
@@ -88,5 +96,15 @@ describe('firstVisitFrom', () => {
     expect(firstVisitFrom('7d', now)).toBe('2026-12-07')
     expect(firstVisitFrom('30d', now)).toBe('2026-11-14')
     expect(firstVisitFrom('90d', now)).toBe('2026-09-15')
+  })
+})
+
+describe('useVisitorsUrl under the settings modal', () => {
+  it('ST1 a change of the page keeps the settings open', () => {
+    setUrl('/people?tab=visitors&settings=profile')
+    const { result } = renderHook(() => useVisitorsUrl())
+
+    act(() => result.current.update({ search: 'a' }))
+    expect(currentHref()).toBe('/people?tab=visitors&search=a&settings=profile')
   })
 })

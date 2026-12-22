@@ -1,4 +1,11 @@
-import { readRequestsUrl, requestsQuery } from './requestsUrl'
+import { act, renderHook } from '@testing-library/react'
+import { currentHref, setUrl } from '~/test/navigation'
+import { readRequestsUrl, requestsQuery, useRequestsUrl } from './requestsUrl'
+
+jest.mock('next/navigation', () => ({
+  ...jest.requireActual('next/navigation'),
+  ...jest.requireActual('~/test/navigation').fakeNavigation
+}))
 
 const read = (query: string) => readRequestsUrl(new URLSearchParams(query))
 const CLOSED = { open: false, search: '', detail: null }
@@ -30,5 +37,15 @@ describe('requestsUrl', () => {
     ).toBe('?drawer=requests&search=Exemplo+01&detail=sol-01')
     expect(requestsQuery({ ...CLOSED, open: true })).toBe('?drawer=requests')
     expect(requestsQuery({ ...CLOSED, search: 'x', detail: 'sol-01' })).toBe('')
+  })
+})
+
+describe('useRequestsUrl under the settings modal', () => {
+  it('ST1 a change of the page keeps the settings open', () => {
+    setUrl('/home?drawer=requests&settings=users')
+    const { result } = renderHook(() => useRequestsUrl())
+
+    act(() => result.current.update({ open: false }))
+    expect(currentHref()).toBe('/home?settings=users')
   })
 })

@@ -3,6 +3,7 @@
 import { useCallback, useMemo } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { churchToday, daysBefore } from '~/lib/churchDate'
+import { keepSettings } from '~/lib/settingsUrl'
 
 export const FIRST_VISIT_RANGES = ['7d', '30d', '90d'] as const
 export type FirstVisitRange = (typeof FIRST_VISIT_RANGES)[number]
@@ -92,7 +93,8 @@ export function useVisitorsUrl() {
         ...patch,
         page: narrows ? 1 : (patch.page ?? current.page)
       }
-      router.replace(`${pathname}${visitorsQuery(params.get('tab'), next)}`, {
+      const query = visitorsQuery(params.get('tab'), next)
+      router.replace(`${pathname}${keepSettings(query, params)}`, {
         scroll: false
       })
     },

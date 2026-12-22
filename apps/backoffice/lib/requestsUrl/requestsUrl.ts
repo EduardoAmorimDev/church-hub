@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { keepSettings } from '~/lib/settingsUrl'
 
 export const REQUESTS_DRAWER = 'requests'
 
@@ -48,7 +49,8 @@ export function useRequestsUrl() {
   const update = useCallback(
     (patch: Partial<RequestsUrlState>) => {
       const next = { ...readRequestsUrl(params), ...patch }
-      router.replace(`${pathname}${requestsQuery(next)}`, { scroll: false })
+      const query = keepSettings(requestsQuery(next), params)
+      router.replace(`${pathname}${query}`, { scroll: false })
     },
     [params, pathname, router]
   )
