@@ -12,7 +12,7 @@ export function NudgeHost() {
       key={draft.key}
       draft={draft}
       onClose={closeNudge}
-      onSubmit={submitNudge}
+      onSubmit={submission => submitNudge(submission, draft.key)}
     />
   )
 }

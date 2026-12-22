@@ -17,6 +17,7 @@ export const UNDO_WINDOW_MS = 4000
 const FAILURE_TOAST_MS = 30_000
 
 const ALL_IN_FLIGHT = 'Estas cobranças já estão sendo enviadas.'
+const ALL_SENT = 'Estas cobranças já foram enviadas.'
 
 export type NudgeDraft = {
   key: number
@@ -49,6 +50,10 @@ const inFlight = new Set<NudgeSubmission>()
 /** invariant: by failure toast, the GCs still to retry; one nudged again by
  * any path leaves, so an old toast never nudges its leaders twice. */
 const failures = new Map<string, NudgeTarget[]>()
+
+/** invariant: by GC, the `nextKey` when its last nudge was accepted, so a
+ * modal whose key is lower was opened before it and must not nudge again. */
+const acceptedAt = new Map<string, number>()
 
 const NONE_IN_FLIGHT: ReadonlySet<string> = new Set()
 let inFlightIds = NONE_IN_FLIGHT
@@ -135,6 +140,7 @@ export function closeNudge(): void {
 export function resetNudges(): void {
   inFlight.clear()
   failures.clear()
+  acceptedAt.clear()
   inFlightIds = NONE_IN_FLIGHT
   setDraft(null)
 }
@@ -213,6 +219,7 @@ async function deliver(submission: NudgeSubmission): Promise<void> {
       target => !failedTargets.includes(target)
     )
   }
+  accepted.targets.forEach(({ groupId }) => acceptedAt.set(groupId, nextKey))
   setInFlight(submission, accepted)
   const reread =
     failedTargets.length < submission.targets.length
@@ -238,20 +245,27 @@ async function deliver(submission: NudgeSubmission): Promise<void> {
  * hazard: the send lives only in this tab's timer; closing or reloading the
  * tab inside the window drops it (task Decided: client-side undo).
  */
-export function submitNudge(submission: NudgeSubmission): void {
+export function submitNudge(
+  submission: NudgeSubmission,
+  modalKey?: number
+): void {
   setDraft(null)
-  send(submission)
+  send(submission, modalKey)
 }
 
 /** invariant: every nudge leaves through here, so a GC already going out is
- * dropped whatever path asked for it; it never touches the open modal. */
-function send(asked: NudgeSubmission): void {
+ * dropped, as is one nudged since the modal opened; it never touches the open modal. */
+function send(asked: NudgeSubmission, modalKey = nextKey): void {
+  const idle = asked.targets.filter(({ groupId }) => !inFlightIds.has(groupId))
   const submission = {
     ...asked,
-    targets: asked.targets.filter(({ groupId }) => !inFlightIds.has(groupId))
+    targets: idle.filter(
+      ({ groupId }) => (acceptedAt.get(groupId) ?? 0) <= modalKey
+    )
   }
   if (submission.targets.length === 0) {
-    toast.info({ id: ALL_IN_FLIGHT, title: ALL_IN_FLIGHT })
+    const title = idle.length > 0 ? ALL_SENT : ALL_IN_FLIGHT
+    toast.info({ id: title, title })
     return
   }
   const sending = new Set(submission.targets.map(({ groupId }) => groupId))
