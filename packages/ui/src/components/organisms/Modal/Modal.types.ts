@@ -6,6 +6,11 @@ import type {
 
 export type ModalSize = 'medium' | 'large' | 'xLarge' | 'fullScreen'
 
+export type ModalPrimaryAction = DialogPrimaryAction & {
+  /** why: Figma draws the confirmations of the Painel settings in accent. */
+  color?: 'neutral' | 'accent'
+}
+
 export type ModalProps = {
   open: boolean
   /** invariant: Esc, Fechar and a scrim click only ask; the consumer closes. */
@@ -18,7 +23,7 @@ export type ModalProps = {
   children?: ReactNode
   size?: ModalSize
   dividers?: boolean
-  primaryAction?: DialogPrimaryAction
+  primaryAction?: ModalPrimaryAction
   secondaryAction?: DialogAction
   tertiaryAction?: DialogAction
   /** why: replaces the built footer; mark the safe button `data-autofocus`. */

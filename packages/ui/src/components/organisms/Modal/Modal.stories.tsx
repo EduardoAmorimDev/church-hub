@@ -105,6 +105,10 @@ export const WithTabsAndDividers: StoryObj<ModalProps> = {
   args: { dividers: true, tabs: <TabsRow /> }
 }
 
+export const AccentAction: StoryObj<ModalProps> = {
+  args: { primaryAction: { color: 'accent', label: 'Desativar acesso' } }
+}
+
 export const ThreeActions: StoryObj<ModalProps> = {
   args: { tertiaryAction: { label: 'Limpar' } }
 }

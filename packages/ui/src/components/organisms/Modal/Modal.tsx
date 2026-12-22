@@ -156,7 +156,7 @@ export const Modal = ({
   const actionsOf = (actionSize: 'small' | 'medium') => ({
     primary: primaryAction && (
       <Button
-        color="neutral"
+        color={primaryAction.color ?? 'neutral'}
         disabled={primaryAction.disabled}
         onClick={primaryAction.onClick}
         size={actionSize}

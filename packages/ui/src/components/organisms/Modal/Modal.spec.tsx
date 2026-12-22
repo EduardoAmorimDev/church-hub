@@ -187,6 +187,20 @@ describe('Modal', () => {
     expect(buttonOf('Salvar')).toHaveClass('h-10', 'bg-action-primary')
   })
 
+  it('ST53 the primary action is neutral by default and accent when asked', () => {
+    const { rerender } = renderModal({ primaryAction: actions.primaryAction })
+    expect(buttonOf('Salvar')).toHaveClass('bg-action-primary')
+
+    rerender(
+      <Modal
+        open
+        primaryAction={{ ...actions.primaryAction, color: 'accent' }}
+        title={TITLE}
+      />
+    )
+    expect(buttonOf('Salvar')).toHaveClass('bg-accent-solid')
+  })
+
   it('O064 the actions call their handlers', async () => {
     const user = userEvent.setup()
     const onPrimary = jest.fn()
