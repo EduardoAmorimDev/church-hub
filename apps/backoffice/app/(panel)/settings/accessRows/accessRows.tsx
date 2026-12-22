@@ -9,7 +9,7 @@ import type {
   PanelRole,
   PanelUser
 } from '~/types/settings'
-import { PANEL_ROLES } from '../RoleFields'
+import { PANEL_ROLES } from '~/lib/panelRoles'
 
 // invariant: these five columns, in this order; Carteira leaves the tablet
 // (criteria 22 and 30).

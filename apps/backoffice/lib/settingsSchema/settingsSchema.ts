@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PASSWORD_ERRORS, passwordProblem } from '~/lib/passwordPolicy'
 
 export const SETTINGS_ERRORS = {
   name: 'Informe o nome.',
@@ -6,10 +7,10 @@ export const SETTINGS_ERRORS = {
   email: 'Informe um e-mail válido.',
   roles: 'Escolha pelo menos um papel.',
   currentPassword: 'Informe a sua senha atual.',
-  passwordLength: 'A senha precisa ter 8 caracteres ou mais.',
-  passwordMix: 'A senha precisa ter letra e número.',
-  passwordSpaces: 'A senha não pode ter espaços.',
-  passwordMismatch: 'As senhas não conferem.'
+  passwordLength: PASSWORD_ERRORS.length,
+  passwordMix: PASSWORD_ERRORS.mix,
+  passwordSpaces: PASSWORD_ERRORS.spaces,
+  passwordMismatch: PASSWORD_ERRORS.mismatch
 } as const
 
 const email = z.string().trim().pipe(z.email(SETTINGS_ERRORS.email))
@@ -25,15 +26,6 @@ export const profileSchema = z.object({
     ),
   email
 })
-
-// invariant: the backend's password policy (ibfc-server.md), in its order;
-// the first rule broken is the message shown.
-function passwordProblem(password: string): string | null {
-  if (password.length < 8) return SETTINGS_ERRORS.passwordLength
-  if (!/\p{L}/u.test(password) || !/\d/.test(password))
-    return SETTINGS_ERRORS.passwordMix
-  return /\s/.test(password) ? SETTINGS_ERRORS.passwordSpaces : null
-}
 
 export const passwordSchema = z
   .object({

@@ -2,32 +2,8 @@ import { useId } from 'react'
 import { Checkbox } from '@church/ui/atoms/Checkbox'
 import { HelperText } from '@church/ui/atoms/HelperText'
 import { Typography } from '@church/ui/atoms/Typography'
+import { PANEL_ROLES } from '~/lib/panelRoles'
 import type { PanelRole } from '~/types/settings'
-
-/** invariant: every list of roles follows this order (criterion 23). */
-export const PANEL_ROLES: ReadonlyArray<{
-  role: PanelRole
-  label: string
-  description: string
-}> = [
-  {
-    role: 'admin',
-    label: 'Administrador',
-    description: 'Vê e faz tudo, inclusive dar acesso ao Painel.'
-  },
-  {
-    role: 'mentor',
-    label: 'Mentor',
-    description:
-      'Acompanha os GCs da carteira: relatórios, cobranças e pedidos de edição.'
-  },
-  {
-    role: 'secretaria',
-    label: 'Secretaria',
-    description:
-      'Cuida do cadastro de membros e visitantes e aprova alterações de perfil.'
-  }
-]
 
 type Props = {
   value: ReadonlyArray<PanelRole>
