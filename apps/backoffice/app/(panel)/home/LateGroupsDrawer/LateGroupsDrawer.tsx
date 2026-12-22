@@ -14,7 +14,7 @@ import {
   toNudgeTarget
 } from '~/lib/lateGroups'
 import { firstNames } from '~/lib/nudgeMessage'
-import { openNudge, useNudgesInFlight } from '~/lib/nudgeStore'
+import { openNudge, useNudgeDraft, useNudgesInFlight } from '~/lib/nudgeStore'
 import type { LateGroup } from '~/types/home'
 
 export const LATE_GROUPS_TITLE = 'GCs com relatório atrasado'
@@ -63,13 +63,15 @@ export function LateGroupsDrawer({
 }: LateGroupsDrawerProps) {
   const [query, setQuery] = useState('')
   const inFlight = useNudgesInFlight()
+  const modalOpen = useNudgeDraft() !== null
   const list = useRef<HTMLUListElement>(null)
 
   // hazard: the modal gives focus back to the row's "Cobrar", now disabled, so
   // it falls to the page and the drawer stops hearing Tab and Escape.
   useEffect(() => {
-    if (open && document.activeElement === document.body) list.current?.focus()
-  }, [inFlight, open])
+    if (open && !modalOpen && document.activeElement === document.body)
+      list.current?.focus()
+  }, [inFlight, modalOpen, open])
 
   const rows = groups.filter(group => matches(group, query))
   const toNudge = groups.filter(notNudgedToday)

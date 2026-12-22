@@ -18,7 +18,7 @@ cobrança vai para todos os líderes do GC, a mensagem cita o dia e a data da re
 cobra os GCs da carteira. O modal e o drawer passam a seguir as medidas do Figma. Os dados vêm da
 rota proposta `GET /admin/inicio/atrasados`, que só o mock responde hoje.
 
-35 critérios em 7 slices · 2 one-way doors · 11 em aberto: 3 bloqueiam o go-live e 8 não bloqueiam
+37 critérios em 7 slices · 2 one-way doors · 11 em aberto: 3 bloqueiam o go-live e 8 não bloqueiam
 
 ## Criteria
 
@@ -117,6 +117,12 @@ rota proposta `GET /admin/inicio/atrasados`, que só o mock responde hoje.
 
 35. A linha de um GC em envio mostra "Cobrar" desabilitado, desde a confirmação até a lista ser lida
     de novo. Desfazer ou falhar habilita o botão outra vez.
+
+36. O foco do teclado não sai do drawer nem do modal de cobrança: quando um toast some, o foco volta
+    para onde estava, e a lista do drawer só o recebe sem modal aberto por cima.
+37. Se um envio falha com o modal de outra cobrança aberto, o modal e o texto digitado ficam como
+    estão, e um toast diz "Não foi possível enviar a cobrança do {GC}." com "Tentar novamente", que
+    reenvia a mesma cobrança. Sem modal aberto, vale o critério 12.
 
 ## States
 
@@ -220,6 +226,7 @@ stateDiagram-v2
 - Dono, 2026-12-22 (chat): "um toast informando o erro é o suficiente" quando a lista não recarrega.
   Confirma o comportamento em uso e fecha o número 14 do Unresolved.
 - Dono, 2026-12-22 (chat): "desabilita o botão": critério 35.
+- Dono, 2026-12-22 (chat): "corrige os três": critérios 36 e 37.
 
 This task is the record of decision. If a linked document diverges, ask before building.
 

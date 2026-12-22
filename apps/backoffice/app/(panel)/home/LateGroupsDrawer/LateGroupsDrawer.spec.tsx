@@ -13,6 +13,7 @@ jest.mock('~/lib/nudgeStore', () => ({
 import { toast } from '@church/ui/molecules/Toast'
 import { nudgeService } from '~/services/nudges'
 import {
+  closeNudge,
   onNudgesSent,
   openNudge,
   resetNudges,
@@ -275,6 +276,22 @@ describe('LateGroupsDrawer — N35: a row whose nudge is going out', () => {
 
     nudgeFarol()
 
+    expect(within(dialog).getByRole('list')).toHaveFocus()
+  })
+
+  it('N36 leaves the focus alone while a nudge modal is open over it', async () => {
+    const { openNudge: open } =
+      jest.requireActual<typeof import('~/lib/nudgeStore')>('~/lib/nudgeStore')
+    const dialog = setup()
+    await wait(100)
+    act(() => {
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur()
+      open({ mode: 'single', targets: GROUPS.slice(0, 1).map(toNudgeTarget) })
+    })
+    expect(within(dialog).getByRole('list')).not.toHaveFocus()
+
+    act(() => closeNudge())
     expect(within(dialog).getByRole('list')).toHaveFocus()
   })
 

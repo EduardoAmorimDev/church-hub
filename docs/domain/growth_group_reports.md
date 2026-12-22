@@ -56,6 +56,8 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
   atraso (pergunta 4 de `.tasks/home.md` abaixo).
 - Duas cobranças do mesmo GC no mesmo dia são aceitas e geram duas notificações; a marca de
   cobrado hoje mostra a última (RN-23).
+- Se a falha chega com o modal de outra cobrança aberto, ele não é trocado: um toast avisa e oferece
+  "Tentar novamente" (`.tasks/nudge-status-and-mentor.md` critério 37).
 - Se a cobrança de um GC falha, o modal reabre com a mensagem digitada preservada
   (`.tasks/report-nudge.md` critério 17).
 

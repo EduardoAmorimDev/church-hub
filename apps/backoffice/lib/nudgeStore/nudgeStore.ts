@@ -5,12 +5,16 @@ import { toast } from '@church/ui/molecules/Toast'
 import {
   DEFAULT_NUDGE_TEMPLATE,
   fillNudgeMessage,
+  groupLabel,
   joinNames
 } from '~/lib/nudgeMessage'
 import { nudgeService } from '~/services/nudges'
 import type { NudgeMode, NudgeTarget } from '~/types/nudge'
 
 export const UNDO_WINDOW_MS = 4000
+
+/** why: longer than the toast's 8 s, since nothing else tells it failed. */
+const FAILURE_TOAST_MS = 30_000
 
 const ALL_IN_FLIGHT = 'Estas cobranças já estão sendo enviadas.'
 
@@ -154,6 +158,30 @@ function sentTitle(submission: NudgeSubmission): string {
     : `${targets.length} líderes cobrados`
 }
 
+// why: another GC's modal is open and may hold typed text, so the failure
+// waits in a toast instead of replacing it.
+function toastFailure(failed: NudgeSubmission): void {
+  const { targets } = failed
+  const [first] = targets
+  const id = `nudge-failed-${nextToast++}`
+  toast.error({
+    id,
+    title:
+      first && targets.length === 1
+        ? `Não foi possível enviar a cobrança do ${groupLabel(first.groupName)}.`
+        : `Não foi possível enviar ${targets.length} cobranças.`,
+    autoClose: FAILURE_TOAST_MS,
+    action: {
+      label: 'Tentar novamente',
+      onClick: () => {
+        toast.dismiss(id)
+        const left = targets.filter(({ groupId }) => !inFlightIds.has(groupId))
+        if (left.length > 0) resend({ ...failed, targets: left })
+      }
+    }
+  })
+}
+
 async function deliver(submission: NudgeSubmission): Promise<void> {
   const results = await Promise.allSettled(
     submission.targets.map(target =>
@@ -173,6 +201,10 @@ async function deliver(submission: NudgeSubmission): Promise<void> {
       : []
   void Promise.allSettled(reread).then(() => setInFlight(submission, false))
   if (failedTargets.length === 0) return
+  if (draft) {
+    toastFailure({ ...submission, targets: failedTargets })
+    return
+  }
   setDraft({
     key: nextKey++,
     mode: submission.mode,
@@ -189,6 +221,11 @@ async function deliver(submission: NudgeSubmission): Promise<void> {
  */
 export function submitNudge(submission: NudgeSubmission): void {
   setDraft(null)
+  resend(submission)
+}
+
+/** invariant: never touches the open modal. */
+function resend(submission: NudgeSubmission): void {
   setInFlight(submission, true)
   const toastId = `nudge-${nextToast++}`
   const timer = setTimeout(() => {

@@ -292,6 +292,73 @@ describe('NudgeHost — failures reopen the modal', () => {
   })
 })
 
+describe('NudgeHost — N37: a failure while another modal is open', () => {
+  async function failFarolBehindVidaNova() {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => status(500))
+    const error = jest.spyOn(toast, 'error')
+    const user = setup()
+    act(() => openNudge({ mode: 'single', targets: [farol] }))
+    await user.click(button('Enviar cobrança'))
+    act(() => openNudge({ mode: 'single', targets: [vidaNova] }))
+    const field = screen.getByRole('textbox', { name: /Mensagem/ })
+    await user.clear(field)
+    await user.type(field, 'Texto digitado')
+    await elapse(4000)
+    await waitFor(() => expect(error).toHaveBeenCalledTimes(1))
+    return { error, user }
+  }
+  const expectModalUntouched = () => {
+    expect(
+      screen.getByRole('dialog', { name: 'Cobrar relatório · GC Vida Nova' })
+    ).toBeVisible()
+    expect(screen.getByRole('textbox', { name: /Mensagem/ })).toHaveValue(
+      'Texto digitado'
+    )
+  }
+
+  it('N37 keeps the modal and its text, and says which GC failed', async () => {
+    const { error } = await failFarolBehindVidaNova()
+
+    expectModalUntouched()
+    expect(error).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Não foi possível enviar a cobrança do GC Farol.',
+        action: expect.objectContaining({ label: 'Tentar novamente' })
+      })
+    )
+  })
+
+  it('N37 "Tentar novamente" sends the same nudge again and keeps the modal', async () => {
+    const { user } = await failFarolBehindVidaNova()
+    const first = nudgeBodies()
+    expect(first).toHaveLength(1)
+    jest.mocked(global.fetch).mockImplementation(async () => created())
+
+    await user.click(await screen.findByText('Tentar novamente'))
+    expectModalUntouched()
+    expect(nudgeCalls()).toHaveLength(1)
+    await elapse(4000)
+
+    await waitFor(() => expect(nudgeCalls()).toHaveLength(2))
+    expect(nudgeBodies()[1]).toEqual(first[0])
+    expectModalUntouched()
+  })
+
+  it('N37 a GC already going out again is not sent twice', async () => {
+    const { error } = await failFarolBehindVidaNova()
+    const retry = error.mock.calls[0]?.[0].action?.onClick
+    jest.mocked(global.fetch).mockImplementation(async () => created())
+
+    act(() => {
+      retry?.()
+      retry?.()
+    })
+    await elapse(4000)
+
+    await waitFor(() => expect(nudgeCalls()).toHaveLength(2))
+  })
+})
+
 describe('NudgeHost — accessibility', () => {
   it('C25 announces the send toast politely with a focusable Desfazer', async () => {
     jest.spyOn(global, 'fetch').mockImplementation(async () => created())
