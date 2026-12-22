@@ -42,7 +42,7 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
 - **RN-24.** Com todos os GCs atrasados cobrados hoje, o card deixa de ser a tarefa principal do Início. Fonte: .tasks/nudge-status-and-mentor.md critério 18
 - **RN-25.** O mentor sem GC na carteira vê "Sua carteira ainda não tem GCs". Fonte: .tasks/nudge-status-and-mentor.md critério 25
 - **RN-26.** Quem acumula papéis tem a soma dos acessos deles: administrador e mentor vê e cobra todos os GCs, e secretaria e mentor vê e cobra os da carteira. Fonte: .tasks/nudge-status-and-mentor.md critério 34
-- **RN-27.** Um GC com cobrança em envio não pode ser cobrado de novo até o envio terminar, ser desfeito ou falhar. Fonte: .tasks/nudge-status-and-mentor.md critério 32 e critério 35
+- **RN-27.** Um GC com cobrança em envio não pode ser cobrado de novo até a lista ser lida de novo depois do envio, ou até o envio ser desfeito ou falhar. Fonte: .tasks/nudge-status-and-mentor.md critério 32 e critério 35
 
 ## Exceções e casos de borda
 

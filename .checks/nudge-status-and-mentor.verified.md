@@ -1,10 +1,53 @@
 # Cobrado hoje, todos os líderes e visão do mentor: verificação
 
-**Verdict**: PASS em d471691 (39 de 39 checks provadas; restam 3 achados baixos, nenhum bloqueia)
+**Verdict**: PASS em 0ae7c20 (43 de 43 checks provadas; restam 4 achados baixos, nenhum bloqueia)
 **Profile**: ui
-**Diff range**: 60ca887..d471691 (correção: cefa680..d471691)
-**Round**: 2 - scoped (a rodada 1 deu FAIL em cefa680 e está no fim, como histórico)
+**Diff range**: 60ca887..0ae7c20 (nesta rodada: d471691..0ae7c20)
+**Round**: 3 - scoped (rodada 2: PASS em d471691; rodada 1: FAIL em cefa680; as duas seguem abaixo)
 **Verifier**: sub-agente independente (author != verifier), só leitura no repositório
+
+## Rodada 3
+
+Escopo: N32 a N35, o aviso de lista desatualizada (42a55dc), o login (1e399d9) e a mudança de pastas.
+
+- **Provas em 0ae7c20:** jest completo do backoffice, 73 suites e 1135 testes, 0 falhas; as 43 checks têm
+  teste `passed`. `@church/ui`: 4231 testes. O `npm run verify` é do autor e não foi repetido.
+- **Pastas:** 545 módulos antes e depois de 1e399d9, nenhum perdido. Nenhum spec tem menos testes
+  (backoffice: 1123 para 1135). O caso `lider` + `mentor` de `/api/profile` deu lugar a `mentor` +
+  `secretaria`; `requestText.spec.ts` ainda cobre `mentor` + `lider`.
+
+| Check | Evidência (`apps/backoffice`)                                                                                                                            | Resultado |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| N32   | `lib/nudgeStore/nudgeStore.spec.tsx:147,174,184,195` - fora do lote até a releitura; volta; só o toast                                                   | PASS      |
+| N33   | `home/HomePage/HomePage.spec.tsx:370,384` - "0 de 15 relatórios entregues" com 2 reunidos                                                                | PASS      |
+| N34   | `app/api/profile/route.spec.ts:69,97`; `lib/requestText/requestText.spec.ts:196`; `HomePage.spec.tsx:749,764,778`; `mock/handlers/handlers.spec.ts:1543` | PASS      |
+| N35   | `home/LateGroupsDrawer/LateGroupsDrawer.spec.tsx:243,267,281,291` - `toBeDisabled()`, `toBeEnabled()`, foco                                              | PASS      |
+
+**Falhas injetadas**, em cópia descartável, todas mortas: lote sem o filtro (N32); `gcsEntregues` no lugar
+de `gcsQueJaSeReuniram` (N33); sem a soma de papéis na tela e, à parte, sem o limite da carteira no mock
+(N34); botão sempre habilitado e, à parte, sem o efeito de foco (N35); aviso sem a guarda de saída
+(`HomePage.spec.tsx:650`); login sem `unstable_rethrow` (`LoginPage.spec.tsx`).
+
+**Foco do drawer**, com o modal e o drawer reais em jsdom: depois do envio o foco vai para a lista e Escape
+fecha o drawer; quem digita na busca não perde o foco; um clique no texto do modal também não. Em
+Chromium, focar uma lista longa não mexe na rolagem. O roubo de foco só ocorre no achado 1.
+
+**Achados**
+
+1. **Baixa, reproduzido com o foco removido à mão.** `home/LateGroupsDrawer/LateGroupsDrawer.tsx:71`. O
+   efeito não verifica se há um modal por cima. Com o modal do GC B aberto e o foco no `body` (por
+   exemplo, depois de fechar no X o toast do GC A), o fim do envio de A leva o foco para a lista atrás
+   do modal: Tab e Escape passam a agir no drawer.
+2. **Baixa, por leitura.** Mesmo efeito. "Desfazer" muda o estado antes de o toast sair, com o foco ainda
+   no botão. Quando o toast some, o foco cai no `body` e nada o devolve: Escape não fecha o drawer.
+3. **Baixa, doc.** `docs/domain/growth_group_reports.md:45`. RN-27 libera o GC quando "o envio terminar"; o
+   código e os critérios 32 e 35 esperam a lista ser lida de novo.
+4. **Baixa, anterior à feature.** `lib/nudgeStore/nudgeStore.ts` (`deliver`): a falha do GC A ainda
+   substitui o modal aberto do GC B.
+
+`docs/domain/access.md` e RN-26 batem com o código. Os achados 1 e 2 da rodada 2 estão corrigidos, e a causa
+do toast depois do login (achado 9 da rodada 1) era o redirecionamento do Next lido como falha. O login foi
+conferido por teste e pelo código do Next, não no navegador.
 
 ## Rodada 2
 

@@ -167,4 +167,4 @@ Provas: `npm test -w web -- <caminho> -t "N<n> "`. `home/` é `app/(panel)/home/
   avatares. As linhas 13 a 16 do Unresolved vêm dos achados que são decisão do dono.
 - Rodada 2 do verificador: PASS, 39 de 39, em d471691. Depois dela, sem nova rodada: o aviso de
   lista desatualizada não aparece mais fora do Início, com teste, e a exceção entrou no domínio.
-- S7 entrou depois da rodada 2 e não passou pelo verificador: provas, tipos e lint pelo autor.
+- S7 (N32 a N35) entrou depois da rodada 2 e passou na rodada 3: PASS, 43 de 43, em 0ae7c20.
