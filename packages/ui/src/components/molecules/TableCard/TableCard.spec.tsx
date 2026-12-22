@@ -77,6 +77,19 @@ describe('TableCard', () => {
     expect(titleRowOf().nextElementSibling).toBe(subtitle)
   })
 
+  it('ST30 a title with no space to break at wraps before the badge', () => {
+    render(
+      <TableCard
+        badge={{ children: 'Pendente' }}
+        title="um.endereco.longo.sem.espacos@exemplo.com"
+      />
+    )
+
+    expect(
+      screen.getByText('um.endereco.longo.sem.espacos@exemplo.com')
+    ).toHaveClass('min-w-0', 'wrap-break-word')
+  })
+
   it('O068 without avatar, subtitle and badge the parts are absent and the rest keeps its classes', () => {
     renderCard({ avatar: undefined, badge: undefined, subtitle: undefined })
 

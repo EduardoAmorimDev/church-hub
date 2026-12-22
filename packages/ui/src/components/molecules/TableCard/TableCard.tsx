@@ -36,7 +36,7 @@ const tableCard = tv({
     content: 'flex min-w-0 flex-1 flex-col gap-4',
     head: 'flex flex-col gap-0.5',
     titleRow: 'flex items-center gap-2',
-    title: 'm-0 min-w-0 text-size-75 font-medium text-primary',
+    title: 'm-0 min-w-0 wrap-break-word text-size-75 font-medium text-primary',
     subtitle: 'm-0 text-size-50 leading-5 font-normal text-secondary',
     pairs: 'm-0 flex flex-col gap-1',
     action: 'relative self-start',
