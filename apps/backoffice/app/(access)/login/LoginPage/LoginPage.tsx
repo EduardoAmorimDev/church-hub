@@ -32,6 +32,12 @@ const NOTICES: Record<LoginNotice, Notice> = {
   }
 }
 
+const COOKIES_REFUSED: Notice = {
+  variant: 'error',
+  title:
+    'Seu navegador não guardou a sessão. Permita os cookies deste site e entre de novo.'
+}
+
 const WRONG = 'E-mail ou senha incorretos.'
 const LAST_ATTEMPT = `${WRONG} Mais uma tentativa errada bloqueia o acesso por 15 minutos.`
 
@@ -99,21 +105,32 @@ export function LoginPage({ from, notice }: Props) {
     )
   }
 
-  const enter = handleSubmit(values =>
-    run(async () => {
-      setMessage(null)
-      setBlock(null)
-      setFocusName(undefined)
-      let failure: LoginFailure
-      try {
-        failure = await login({ ...values, from })
-      } catch (error) {
-        setMessage({ variant: 'error', title: rejectionMessage(error) })
-        return
-      }
-      showFailure(failure, values.email)
-    })
-  )
+  const enter = handleSubmit(values => {
+    setMessage(null)
+    setBlock(null)
+    setFocusName(undefined)
+    // why: the session lives in a cookie; without them the password would be
+    // sent for nothing.
+    if (!navigator.cookieEnabled) {
+      setMessage(COOKIES_REFUSED)
+      return
+    }
+    return run(
+      async () => {
+        let failure: LoginFailure
+        try {
+          failure = await login({ ...values, from })
+        } catch (error) {
+          setMessage({ variant: 'error', title: rejectionMessage(error) })
+          return
+        }
+        showFailure(failure, values.email)
+      },
+      // why: a login that worked and still did not leave this page lost its
+      // cookie on the way, and the proxy sent it back.
+      () => setMessage(COOKIES_REFUSED)
+    )
+  })
 
   const alert = showBlock ? (
     <Alert

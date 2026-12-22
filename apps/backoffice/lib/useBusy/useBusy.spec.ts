@@ -41,18 +41,21 @@ describe('useBusy', () => {
     jest.useFakeTimers()
     const { result } = renderHook(() => useBusy())
     const second = jest.fn(() => Promise.resolve())
+    const onStuck = jest.fn()
 
     await act(async () => {
       await expect(
-        result.current.run(async () => redirect('/home'))
+        result.current.run(async () => redirect('/home'), onStuck)
       ).rejects.toThrow('NEXT_REDIRECT')
       await result.current.run(second)
     })
     expect(result.current.busy).toBe(true)
     expect(second).not.toHaveBeenCalled()
+    expect(onStuck).not.toHaveBeenCalled()
 
     act(() => jest.advanceTimersByTime(10_000))
     expect(result.current.busy).toBe(false)
+    expect(onStuck).toHaveBeenCalledTimes(1)
     await act(() => result.current.run(second))
     expect(second).toHaveBeenCalledTimes(1)
   })

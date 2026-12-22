@@ -13,7 +13,7 @@ O login passa a mostrar os avisos acima dos campos e a voltar para a página em 
 esqueceu a senha pede um link e cria outra; quem foi convidado cria o acesso e entra direto. Design: Figma
 IBFC · Backoffice, página 845:167, 17 telas em três larguras.
 
-44 critérios em 7 slices · 6 one-way doors · 16 em aberto, dos quais 5 bloqueiam o go-live
+45 critérios em 7 slices · 6 one-way doors · 16 em aberto, dos quais 5 bloqueiam o go-live
 
 ## Criteria
 
@@ -121,6 +121,9 @@ IBFC · Backoffice, página 845:167, 17 telas em três larguras.
 43. Sempre, as respostas de `/invite` e `/reset-password` saem com `Referrer-Policy: no-referrer`, e o código do link
     não aparece em log, em mensagem de erro nem em outra URL do navegador.
 44. Se o backend responde 200 fora do contrato ao validar o convite ou o link de senha, vale 41.
+45. Se o navegador recusa cookies, aparece o alerta de erro "Seu navegador não guardou a sessão. Permita os cookies
+    deste site e entre de novo.", com os campos preenchidos: na hora e sem enviar a senha quando os cookies estão
+    desligados; em até 10 segundos quando só o da sessão é descartado. (Dono, 2026-12-22)
 
 ## States
 
@@ -226,7 +229,7 @@ stateDiagram-v2
 | 7   | open           | O link antigo de um convite reenviado mostra qual tela?                                                                | "Convite expirado"                                                                |
 | 8   | open           | O bloqueio vale para o e-mail ou para o navegador?                                                                     | para o e-mail                                                                     |
 | 9   | open           | O design conta de "59 s" e não desenha o botão depois da contagem                                                      | começa em 60 e vira "Reenviar link"                                               |
-| 10  | open           | Textos que o Figma não traz (39, 41, bloqueio sem hora, "Convite inválido")                                            | os dos critérios                                                                  |
+| 10  | open           | Textos que o Figma não traz (39, 41, 45, bloqueio sem hora, "Convite inválido")                                        | os dos critérios                                                                  |
 | 11  | open           | O ícone do aviso do papel é um círculo vazio. É provisório?                                                            | o círculo do design                                                               |
 | 12  | open           | O título "Link expirado" serve ao link usado e ao inválido?                                                            | sim; só a frase muda                                                              |
 | 13  | open           | "Nome completo" exige sobrenome?                                                                                       | não; só não pode ficar vazio                                                      |

@@ -326,6 +326,38 @@ describe('LoginPage — the refusals', () => {
   })
 })
 
+describe('LoginPage — SI45: a browser that refuses cookies', () => {
+  const REFUSED =
+    'Seu navegador não guardou a sessão. Permita os cookies deste site e entre de novo.'
+
+  it('SI45 cookies turned off: says so at once and sends nothing', async () => {
+    const enabled = jest
+      .spyOn(navigator, 'cookieEnabled', 'get')
+      .mockReturnValue(false)
+    render(<LoginPage />)
+    await submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(REFUSED)
+    expect(mockLogin).not.toHaveBeenCalled()
+    expect(passwordField()).toHaveValue(PASSWORD)
+    enabled.mockRestore()
+  })
+
+  it('SI45 a session cookie dropped: says so when the screen is freed', async () => {
+    mockLogin.mockImplementation(async () => redirect('/home'))
+    render(<LoginPage />)
+    await submit()
+    await waitFor(() => expect(mockSubmitRejected).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    act(() => jest.advanceTimersByTime(10_000))
+
+    expect(screen.getByRole('alert')).toHaveTextContent(REFUSED)
+    expect(enterButton()).toBeEnabled()
+    expect(emailField()).toHaveValue(EMAIL)
+  })
+})
+
 describe('LoginPage — the notices and the way out', () => {
   it('SI24 a session that ended is an alert, not a toast', () => {
     render(<LoginPage notice="session-expired" />)

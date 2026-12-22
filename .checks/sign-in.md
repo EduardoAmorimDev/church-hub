@@ -4,7 +4,7 @@ Profile: `ui` · handoff: on, um lote (as telas dividem a mesma coluna, as mesma
 
 Sources:
 
-- `.tasks/sign-in.md`: critérios 1 a 44, Decided, Out of scope e Unresolved (os defaults em aberto valem).
+- `.tasks/sign-in.md`: critérios 1 a 45, Decided, Out of scope e Unresolved (os defaults em aberto valem).
 - Figma IBFC · Backoffice (`HQ5Vfbwug9vzIskrlSIXJW`), página 845:167. **Binding para a interface**: as 17 telas do
   desktop e o login do mobile, abertos em 2026-12-22 pelo Figma MCP, com contexto e captura. Tablet e resto do
   mobile não foram abertos: seguem a nota 8 de 845:188.
@@ -49,15 +49,15 @@ Toca só `apps/backoffice`: `proxy.ts`, `lib/{http,returnPath,passwordPolicy,pan
 `lib/passwordPolicy/passwordPolicy.spec.ts` · **papéis** `lib/panelRoles/panelRoles.spec.ts` · **mock**
 `mock/handlers/handlers.spec.ts` · **contrato** `mock/contract.spec.ts`.
 
-| Slice       | Checks e provas                                                                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1 Entrar    | SI1 login · SI2 `app/(access)/AccessPage/AccessPage.spec.tsx` e navegador · SI3, SI4 login · SI5 auth · SI6 auth, access                          |
-| 2 Erros     | SI7 auth, login · SI8 auth, login, mock · SI9 auth, login, mock · SI10 login · SI11 auth, login · SI12 login · SI13 auth, login · SI14 login      |
-| 3 Esqueci   | SI15 login, esqueci · SI16 access, esqueci, mock · SI17 access · SI18, SI19 esqueci                                                               |
-| 4 Nova      | SI20 nova · SI21 access, nova, rota-login · SI22 access, nova, mock                                                                               |
-| 5 Voltar    | SI23 proxy, http, auth, retorno · SI24 rota-login, login, proxy · SI25 retorno, auth                                                              |
-| 6 Convite   | SI26 convite · SI27 papéis, convite · SI28, SI29 convite · SI30 access, contrato · SI31 a SI34 access, convite, mock · SI35, SI36 access, convite |
-| 7 Garantias | SI37 senha, nova, convite · SI38 access, nova, convite · SI39, SI40 esqueci, nova, convite · SI41 nova, convite · SI42, SI43 proxy · SI44 access  |
+| Slice       | Checks e provas                                                                                                                                    |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Entrar    | SI1 login · SI2 `app/(access)/AccessPage/AccessPage.spec.tsx` e navegador · SI3, SI4 login · SI5 auth · SI6 auth, access                           |
+| 2 Erros     | SI7 auth, login · SI8 auth, login, mock · SI9 auth, login, mock · SI10 login · SI11 auth, login · SI12 login · SI13 auth, login · SI14, SI45 login |
+| 3 Esqueci   | SI15 login, esqueci · SI16 access, esqueci, mock · SI17 access · SI18, SI19 esqueci                                                                |
+| 4 Nova      | SI20 nova · SI21 access, nova, rota-login · SI22 access, nova, mock                                                                                |
+| 5 Voltar    | SI23 proxy, http, auth, retorno · SI24 rota-login, login, proxy · SI25 retorno, auth                                                               |
+| 6 Convite   | SI26 convite · SI27 papéis, convite · SI28, SI29 convite · SI30 access, contrato · SI31 a SI34 access, convite, mock · SI35, SI36 access, convite  |
+| 7 Garantias | SI37 senha, nova, convite · SI38 access, nova, convite · SI39, SI40 esqueci, nova, convite · SI41 nova, convite · SI42, SI43 proxy · SI44 access   |
 
 ## Screens (ui)
 
@@ -113,8 +113,10 @@ travava a tela; agora ela é liberada em 10 s.
 
 Rodada 3: **PASS**, 44 de 44. No total, as falhas que sobreviveram nas rodadas 1 e 2 agora são pegas.
 
+SI45 entrou depois da rodada 3, a pedido do dono: tem teste e foi conferido no navegador pelo autor, sem nova rodada
+do verificador independente.
+
 Fica em aberto:
 
-- Se o navegador recusa o cookie de sessão, o botão volta sem mensagem que explique (sem critério; decisão do dono).
 - Não verificados: build de produção, `ibfc-server` real e leitor de tela.
 - Tablet e o resto do mobile não têm captura do Figma para comparar; foram conferidos pela regra da nota 8.
