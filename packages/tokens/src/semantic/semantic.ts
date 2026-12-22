@@ -1,4 +1,4 @@
-import { colors } from './colors'
+import { colors } from '../colors'
 
 // why: Lamb's subtle/hover layers are the primitive `*_alpha` hue at a fixed
 // opacity; the 8-digit hex keeps them a plain colour in both themes.
