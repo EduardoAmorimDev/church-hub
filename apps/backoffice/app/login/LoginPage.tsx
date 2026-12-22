@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { unstable_rethrow } from 'next/navigation'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -54,10 +55,11 @@ export function LoginPage({ sessionExpired = false }: Props) {
     let failure: LoginFailure | undefined
     try {
       failure = await login({ ...values, rememberMe: rememberMe })
-    } catch {
+    } catch (error) {
+      // why: a login that worked rejects with Next's redirect, not a failure.
+      unstable_rethrow(error)
       failure = { message: 'Algo deu errado. Tente novamente em instantes.' }
     }
-    // why: on success the action redirects to /people and returns nothing.
     if (failure) toast.error({ title: failure.message })
   }
 

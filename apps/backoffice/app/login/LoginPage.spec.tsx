@@ -1,11 +1,31 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { redirect } from 'next/navigation'
+import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import { LoginPage } from './LoginPage'
 
 // why: full replacement — the Server Action runs on the server; its own spec covers it.
 jest.mock('~/app/actions/auth', () => ({
   login: jest.fn()
 }))
+
+const mockSubmitRejected = jest.fn()
+
+// why: in the browser Next takes the redirect from the window's unhandled
+// rejections; here the submit's rejection is caught so it can be asserted.
+jest.mock('react-hook-form', () => {
+  const actual =
+    jest.requireActual<typeof import('react-hook-form')>('react-hook-form')
+  const useForm: typeof actual.useForm = options => {
+    const form = actual.useForm(options)
+    return {
+      ...form,
+      handleSubmit: (onValid, onInvalid) => event =>
+        form.handleSubmit(onValid, onInvalid)(event).catch(mockSubmitRejected)
+    }
+  }
+  return { ...actual, useForm }
+})
 
 jest.mock('@church/ui/molecules/Toast', () => ({
   ...jest.requireActual('@church/ui/molecules/Toast'),
@@ -69,6 +89,19 @@ describe('LoginPage — valid credentials → login action', () => {
         rememberMe: true
       })
     )
+    expect(toast.error).not.toHaveBeenCalled()
+  })
+})
+
+describe('LoginPage — the redirect of a successful login', () => {
+  it('goes on to Next and shows no error toast', async () => {
+    mockLogin.mockImplementation(async () => redirect('/home'))
+    render(<LoginPage />)
+
+    await submit('admin@example.test', 'SenhaFake123')
+
+    await waitFor(() => expect(mockSubmitRejected).toHaveBeenCalledTimes(1))
+    expect(isRedirectError(mockSubmitRejected.mock.calls[0]?.[0])).toBe(true)
     expect(toast.error).not.toHaveBeenCalled()
   })
 })
