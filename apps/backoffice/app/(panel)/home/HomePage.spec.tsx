@@ -616,6 +616,25 @@ describe('HomePage — a reload that fails', () => {
     expect(within(drawer).getAllByRole('listitem')).toHaveLength(5)
     expect(screen.queryByText('Não foi possível carregar')).toBeNull()
   })
+
+  it('N21 warns nothing once the person has left the Início', async () => {
+    const warning = jest.spyOn(toast, 'warning')
+    let fail: (reason: Error) => void = () => undefined
+    const reload: Answer = () =>
+      new Promise((_resolve, reject) => {
+        fail = reject
+      })
+    mockApi({ late: [lateBody(GROUPS), reload] })
+    const { unmount } = setup()
+    await screen.findByText('5')
+    act(() => mockSentListeners.forEach(listener => listener()))
+    await waitFor(() => expect(callsTo(LATE_URL)).toBe(2))
+
+    unmount()
+    await act(async () => fail(new TypeError('fetch failed')))
+
+    expect(warning).not.toHaveBeenCalled()
+  })
 })
 
 describe('HomePage — the mentor', () => {

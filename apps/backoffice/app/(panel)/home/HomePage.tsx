@@ -156,19 +156,6 @@ export function HomePage() {
     [latestLateLoad]
   )
 
-  // why: a failed reload keeps the list it could not replace, and says so,
-  // because the GC just nudged still reads as not nudged.
-  const reloadLate = useCallback(
-    () =>
-      loadLate(next => {
-        if (next.status === 'error') toast.warning({ title: STALE_LIST })
-        setLate(current =>
-          next.status === 'error' && current.status === 'ready' ? current : next
-        )
-      }),
-    [loadLate]
-  )
-
   const retryLate = () => {
     setLate({ status: 'loading' })
     void loadLate()
@@ -178,9 +165,24 @@ export function HomePage() {
   // (Figma note 829:161991).
   useEffect(() => {
     if (!seesLate) return
+    let active = true
     void loadLate()
-    return onNudgesSent(reloadLate)
-  }, [seesLate, loadLate, reloadLate])
+    // why: a failed reload keeps the list it could not replace, and says so,
+    // because the GC just nudged still reads as not nudged.
+    const unsubscribe = onNudgesSent(() =>
+      loadLate(next => {
+        if (!active) return
+        if (next.status === 'error') toast.warning({ title: STALE_LIST })
+        setLate(current =>
+          next.status === 'error' && current.status === 'ready' ? current : next
+        )
+      })
+    )
+    return () => {
+      active = false
+      unsubscribe()
+    }
+  }, [seesLate, loadLate])
 
   // invariant: it never sets `loading`, so a reload after a decision swaps
   // the numbers with no skeleton.

@@ -46,6 +46,8 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
 
 - Qualquer falha ao montar o conjunto (5xx, rede ou resposta inválida) deixa só o card em erro,
   com "Tentar novamente"; o resto da página funciona (`.tasks/home.md` critério 23).
+- Se a falha for no recarregamento depois de uma cobrança, a lista anterior continua na tela, com o
+  aviso para recarregar a página (pergunta 14 de `.tasks/nudge-status-and-mentor.md` abaixo).
 - Se o backend recusar o conjunto com 403, o card não aparece, como para quem não tem acesso
   (`.tasks/home.md` critério 25).
 - Um GC que deve dois ou mais relatórios é descrito por "N relatórios"; com um só, pelo tempo de
