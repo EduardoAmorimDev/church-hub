@@ -56,6 +56,9 @@ Lamb para `@church/ui`.
 O assento View do Figma tem cota de leituras (20 por mês). Leia só os nodes escolhidos. Se o
 Figma recusar uma leitura, pare, avise o dono e não planeje sem a transcrição.
 
+Guarde cada captura no diretório temporário da sessão e passe os caminhos ao verificador, para ele
+comparar a tela com o Figma sem gastar a cota de novo.
+
 ## 5. Entregar o diagnóstico ao dono
 
 Antes de planejar, compare o design com o código (`packages/ui`, `apps/backoffice`,
@@ -66,7 +69,8 @@ Antes de planejar, compare o design com o código (`packages/ui`, `apps/backoffi
 - **o que é diferente**: onde o design diverge do que existe;
 - **o que falta**: componente do design system, rota do backend, regra de negócio sem doc.
 
-Espere o dono decidir o que entra.
+Para cada decisão que depende do dono, traga a sua recomendação, o motivo numa linha e o que vale
+se ele não responder. Espere o dono decidir o que entra.
 
 ## 6. Seguir o processo de tela
 

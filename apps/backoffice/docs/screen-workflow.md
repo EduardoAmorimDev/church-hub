@@ -38,7 +38,7 @@ trazem o prefixo `apps/backoffice/`.
    4. a tela em `apps/backoffice/app/(panel)/`;
    5. o checklist em `.checks/<tela>.md`;
    6. a conferência no navegador com o Playwright, sobre o mock: entrar com cada perfil que vê a
-      tela e com um perfil acumulado, percorrer o fluxo desde o login e olhar também os toasts e
+      tela e com um perfil acumulado, percorrer o fluxo desde o login, repetir só com o teclado (Tab, Enter e Esc) e olhar também os toasts e
       os erros do console;
    7. um verificador independente, que prova cada check e compara a tela com o Figma. Se o código
       mudar depois do PASS, ele confere de novo o que mudou antes do push.
