@@ -33,6 +33,33 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    // why: the specs of the design system scan these sources and docs; without
+    // them here, a change outside packages/ui replays a stale cached pass.
+    "@church/ui#test": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/packages/**/*.ts",
+        "$TURBO_ROOT$/packages/**/*.tsx",
+        "$TURBO_ROOT$/packages/**/*.mjs",
+        "$TURBO_ROOT$/packages/**/*.md",
+        "$TURBO_ROOT$/packages/**/*.mdx",
+        "$TURBO_ROOT$/apps/backoffice/**/*.ts",
+        "$TURBO_ROOT$/apps/backoffice/**/*.tsx",
+        "$TURBO_ROOT$/apps/backoffice/**/*.mjs",
+        "$TURBO_ROOT$/apps/backoffice/**/*.md",
+        "$TURBO_ROOT$/apps/backoffice/**/*.mdx",
+        "$TURBO_ROOT$/docs/**/*.md",
+        "$TURBO_ROOT$/docs/**/*.mdx",
+        "$TURBO_ROOT$/.tasks/*.md",
+        "!$TURBO_ROOT$/**/node_modules/**",
+        "!$TURBO_ROOT$/**/.next/**",
+        "!$TURBO_ROOT$/**/.turbo/**",
+        "!$TURBO_ROOT$/**/dist/**",
+        "!$TURBO_ROOT$/**/storybook-static/**",
+        "!node_modules/**"
+      ]
+    },
     "clean": {
       "cache": false
     }
