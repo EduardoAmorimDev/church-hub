@@ -24,6 +24,8 @@ export type CellContent =
       type: 'default'
     }
   | {
+      /** why: replaces the initials taken from `label`, as "@" for an invite. */
+      initials?: string
       label: string
       paragraph?: string
       src?: AvatarProps['src']
