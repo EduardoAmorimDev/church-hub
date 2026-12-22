@@ -393,7 +393,10 @@ describe('lamb overlays (lote 3)', () => {
     expect(typeof utils.useModalLayer).toBe('function')
     expect(
       fs.existsSync(
-        path.join(__dirname, 'components/utils/useModalLayer.spec.tsx')
+        path.join(
+          __dirname,
+          'components/utils/useModalLayer/useModalLayer.spec.tsx'
+        )
       )
     ).toBe(true)
   })

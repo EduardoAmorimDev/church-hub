@@ -1,5 +1,5 @@
 import { cloneElement, ReactElement } from 'react'
-import { IconProps } from '../atoms/Icon'
+import { IconProps } from '../../atoms/Icon'
 import { Size } from '@church/ui/models'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 
@@ -38,8 +38,8 @@ export const getClonedResizedIcons = ({
     if (!icon) return null
     const isIcon =
       typeof (icon.props as IconProps | undefined)?.name === 'string'
-    // Only size-adjust Icon glyphs; pass interactive elements (buttons, etc.)
-    // through untouched so they keep their own layout.
+    // why: only Icon glyphs take the size; an interactive element (a button)
+    // passes untouched, so it keeps its own layout.
     return isIcon
       ? cloneElement(icon, {
           size: sizeStep ? iconSizesMap[sizeStep][size] : size,

@@ -1,7 +1,7 @@
-import type { IconName } from '../atoms/Icon'
+import type { IconName } from '../../atoms/Icon'
 import { Size } from '@church/ui/models'
 import { tv } from '@church/ui/lib/tailwind-variants'
-import { SKELETON_PULSE } from './skeleton'
+import { SKELETON_PULSE } from '../skeleton'
 
 export type FieldSize = 'small' | 'medium' | 'large'
 export type FieldState = 'default' | 'error' | 'success'

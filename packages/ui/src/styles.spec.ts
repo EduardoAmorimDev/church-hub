@@ -2867,9 +2867,9 @@ describe('molecules (figma-audit-molecules)', () => {
     'components/organisms/List/data/index.ts',
     'components/organisms/MultiSelect/MultiSelect.tsx',
     'components/organisms/Select/Select.tsx',
-    'components/utils/feedbackButton.ts',
-    'components/utils/fieldControl.ts',
-    'components/utils/skeleton.ts'
+    'components/utils/feedbackButton/feedbackButton.ts',
+    'components/utils/fieldControl/fieldControl.ts',
+    'components/utils/skeleton/skeleton.ts'
   ] as const
 
   // invariant: prop values that look like utilities but never reach a
