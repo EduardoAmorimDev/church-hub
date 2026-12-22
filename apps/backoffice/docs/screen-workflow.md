@@ -24,7 +24,7 @@ trazem o prefixo `apps/backoffice/`.
    uma linha em `docs/backend/contracts.md` com o estado `proposto`.
 6. **Implementar.** Rode `/tlc-implement` com `profile: ui` (declarado no `AGENTS.md` da raiz),
    nesta ordem:
-   1. o handler do mock em `apps/backoffice/mock/handlers.ts` e o teste de contrato em
+   1. o handler do mock em `apps/backoffice/mock/handlers/handlers.ts` e o teste de contrato em
       `apps/backoffice/mock/contract.spec.ts`;
    2. o BFF em `apps/backoffice/app/api/`;
    3. o serviço em `apps/backoffice/services/`;

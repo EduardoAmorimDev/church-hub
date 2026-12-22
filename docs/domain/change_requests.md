@@ -91,15 +91,15 @@ resposta provisória. As de texto e de layout ficam só na task.
 - `.tasks/change-requests.md`: o plano, com os critérios e as decisões.
 - `docs/backend/ibfc-server-solicitacoes.md`: o contrato (proposta).
 - `docs/backend/ibfc-server-painel-inicio.md` §7: o resumo do card (proposta).
-- `apps/backoffice/app/(panel)/home/HomePage.tsx`: quem vê o card, e o resumo menos os pedidos em
+- `apps/backoffice/app/(panel)/home/HomePage/HomePage.tsx`: quem vê o card, e o resumo menos os pedidos em
   espera.
 - `apps/backoffice/app/(panel)/home/requests/`: o card, o drawer, a linha, o detalhe, a recusa e o
   histórico.
-- `apps/backoffice/lib/requestsStore.ts`: o prazo de Desfazer, o envio e os pedidos em espera.
-- `apps/backoffice/lib/requestChange.ts` e `apps/backoffice/lib/requestText.ts`: Atual e Novo, o que
+- `apps/backoffice/lib/requestsStore/requestsStore.ts`: o prazo de Desfazer, o envio e os pedidos em espera.
+- `apps/backoffice/lib/requestChange/requestChange.ts` e `apps/backoffice/lib/requestText/requestText.ts`: Atual e Novo, o que
   é destacado, a idade e os textos.
-- `apps/backoffice/lib/requestsUrl.ts`: o que vai para a URL (RN-18).
-- `apps/backoffice/app/api/requests/`, `apps/backoffice/lib/server/requestRoute.ts` e
-  `apps/backoffice/lib/server/role.ts`: o BFF, a validação do motivo e o papel.
-- `apps/backoffice/services/requests.ts` e `apps/backoffice/types/requests.ts`.
-- `apps/backoffice/mock/handlers.ts` e `apps/backoffice/mock/db.ts`: as rotas e os pedidos fictícios.
+- `apps/backoffice/lib/requestsUrl/requestsUrl.ts`: o que vai para a URL (RN-18).
+- `apps/backoffice/app/api/requests/`, `apps/backoffice/lib/server/requestRoute/requestRoute.ts` e
+  `apps/backoffice/lib/server/role/role.ts`: o BFF, a validação do motivo e o papel.
+- `apps/backoffice/services/requests/requests.ts` e `apps/backoffice/types/requests/requests.ts`.
+- `apps/backoffice/mock/handlers/handlers.ts` e `apps/backoffice/mock/db/db.ts`: as rotas e os pedidos fictícios.

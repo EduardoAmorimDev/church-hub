@@ -1,4 +1,11 @@
 <!--
+Sync Impact Report - Version: 3.0.0 -> 3.1.0 (MINOR: principle II expanded)
+- One folder per module everywhere, not only for components (owner, 2026-12-22): the module, its
+  spec and a barrel `index.ts`. Applied to the backoffice, `packages/tokens` and the design
+  system's `lib` and `models`; `AGENTS.md` updated with it.
+
+Previous reports:
+
 Sync Impact Report - Version: 2.0.1 -> 3.0.0 (MAJOR: self-contained; precedence redefined;
 work on `main`)
 - Self-contained: the general constitution this file extended was archived on 2026-12-03 and no
@@ -19,8 +26,6 @@ work on `main`)
   `.checks/`, business rules in `docs/domain/`, backend contracts in `docs/backend/`.
 - Templates/docs updated: `AGENTS.md`, `CLAUDE.md`, `README.md`, `docs/index.md`,
   `docs/principles/commit-convention.md`, `docs/backend/ibfc-server.md` (paths).
-
-Previous reports:
 
 Sync Impact Report - Version: 2.0.0 -> 2.0.1 (PATCH: wording)
 - Principle XIII: the grandfathered `Field.tsx` moved from `atoms/` to `molecules/` (Figma audit,
@@ -104,7 +109,11 @@ never start a parallel structure.
 `templates` when needed). Each component lives in its own PascalCase folder holding
 `Component.tsx`, a barrel `index.ts`, `Component.stories.tsx` and `Component.spec.tsx`, plus —
 only when needed — `Component.styles.ts`, `Component.types.ts`, `Component.context.ts` and
-`components/`, `data/`, `hooks/` subfolders. Design-system types and enums belong under
+`components/`, `data/`, `hooks/` subfolders. The same shape binds every other module (`lib`,
+`services`, `types`, `mock`, `test`, server actions, tokens): `lib/churchDate/` holds
+`churchDate.ts`, `churchDate.spec.ts` and `index.ts`, and is imported as `~/lib/churchDate`. Only
+files whose name or path a tool fixes stay loose: Next and Expo routes, configs, entry points and
+specs of no single module. Design-system types and enums belong under
 `packages/ui/src/models` (`enums`, `types`); an app's own go under its `~/types` or `~/models`.
 Inside an app, import through the `~` alias (the app root) instead of `../../..` chains; inside
 `packages/ui`, import another component, `lib`, `utils` or `models` through the package's own
@@ -169,7 +178,7 @@ endpoint is a defect.
 **Here.** Every network or service call (`fetch`, a service module, a server action, an SDK
 client) is mocked with `jest.mock`, `jest.fn()` or `jest.spyOn`. There is no MSW or other
 interception layer. The backoffice's contract specs route a mocked `fetch` into the in-memory
-mock handlers (`apps/backoffice/test/mockApi.ts`); no test opens a socket, and the json-server
+mock handlers (`apps/backoffice/test/mockApi/mockApi.ts`); no test opens a socket, and the json-server
 mock on `:3333` is for `next dev` only.
 
 ### VII. Handle failure before signalling success
@@ -355,4 +364,4 @@ organisation that operates the product. Amendments update the Sync Impact Report
 version (MAJOR: remove or redefine a principle or binding; MINOR: add one or expand guidance;
 PATCH: wording). `Last Amended` changes on every amendment; `Ratified` stays fixed.
 
-**Version**: 3.0.0 | **Ratified**: 2026-09-25 | **Last Amended**: 2026-12-15
+**Version**: 3.1.0 | **Ratified**: 2026-09-25 | **Last Amended**: 2026-12-22

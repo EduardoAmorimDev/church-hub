@@ -32,7 +32,7 @@ npm run typecheck                       # tsc --noEmit in every workspace
 npm run lint                            # eslint in every workspace
 npm run test                            # jest in packages/ui and apps/backoffice
 npm test -w @church/ui -- <path>        # one spec, e.g. src/components/atoms/Cell/Cell.spec.tsx
-npm test -w web -- <path>               # one backoffice spec, e.g. lib/http.spec.ts
+npm test -w web -- <path>               # one backoffice spec, e.g. lib/http/http.spec.ts
 npm run storybook -w @church/ui         # Storybook alone on :6006
 npm run chromatic -w @church/ui         # needs CHROMATIC_PROJECT_TOKEN in the environment
 npm run format                          # prettier --write (npx prettier --check <files> to check)
@@ -68,7 +68,9 @@ docs/              map (index.md), principles/, domain/, backend/, figma/
 A component is a PascalCase folder with `Component.tsx`, a barrel `index.ts`,
 `Component.stories.tsx` (with the Figma link in `parameters.design`) and
 `Component.spec.tsx`; add `Component.styles.ts` / `.types.ts` / `.context.ts`
-and `components/` `data/` `hooks/` subfolders only when needed. Inside an app,
+and `components/` `data/` `hooks/` subfolders only when needed. Every other
+module follows the same shape, never loose files: `lib/churchDate/` holds
+`churchDate.ts`, `churchDate.spec.ts` and `index.ts` (constitution, II). Inside an app,
 import via the `~` alias (= the app root), never `../../..`. Inside `packages/ui`,
 reach another component, `lib`, `utils` or `models` through the package's own
 exports (`@church/ui/atoms/Icon`, `@church/ui/lib/tailwind-variants`); a single

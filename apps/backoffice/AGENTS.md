@@ -22,7 +22,7 @@ outside it, never inside.
 ```bash
 npm run dev                     # from the root: Next, Storybook and the json-server mock
 npm run mock -w web             # the mock alone, on :3333
-npm test -w web -- <path>       # one spec, e.g. lib/http.spec.ts
+npm test -w web -- <path>       # one spec, e.g. lib/http/http.spec.ts
 ```
 
 Jest runs two projects (`jest.config.mjs`): jsdom for screens and client code, node for
@@ -31,25 +31,25 @@ Jest runs two projects (`jest.config.mjs`): jsdom for screens and client code, n
 ## Conventions
 
 - The browser calls only the BFF: route handlers in `app/api/**/route.ts` and server actions
-  in `app/actions/`. Client code goes through `apiFetch` (`lib/http.ts`); only server code
+  in `app/actions/`. Client code goes through `apiFetch` (`lib/http/http.ts`); only server code
   (`lib/server/`, `server-only`) talks to ibfc-server, through `sessionFetch` /
-  `backendFetch` in `lib/server/backend.ts`.
-- The backend is chosen in one place, `lib/server/environment.ts`: `next dev` uses the
+  `backendFetch` in `lib/server/backend/backend.ts`.
+- The backend is chosen in one place, `lib/server/environment/environment.ts`: `next dev` uses the
   json-server mock (`mock/`, `http://localhost:3333`); everything else uses `API_URL`.
   Services, route handlers and screens never read the environment.
-- Every new backend route gets a handler in `mock/handlers.ts` (it then appears in
+- Every new backend route gets a handler in `mock/handlers/handlers.ts` (it then appears in
   `MOCKED_ROUTES`) and a test in `mock/contract.spec.ts` that sends the BFF route through the
   mock, in the same change.
 - The BFF translates the browser's English query names into the contract's names
-  (`backendQuery` in `lib/server/visitorRoute.ts`, e.g. `search` → `busca`) and answers `502`
+  (`backendQuery` in `lib/server/visitorRoute/visitorRoute.ts`, e.g. `search` → `busca`) and answers `502`
   with the generic message when the backend body is not the contract's shape (see
   `app/api/visitors/route.ts`).
 - `apiFetch` toasts failures by default; a caller that shows the error inline (a modal alert,
   a card error) passes `{ toastErrors: false }`. A `401` always sends the user to the login.
 - Screen state lives in the URL (search, filters, page, the open drawer or modal), read and
-  written by one hook per screen (`lib/visitorsUrl.ts` is the model): `router.replace`
+  written by one hook per screen (`lib/visitorsUrl/visitorsUrl.ts` is the model): `router.replace`
   without scroll, an invalid value is ignored, defaults are never written.
 - Seeds and fixtures are fictitious and obviously fake (`Pessoa Exemplo N`,
-  `@example.test`): `mock/db.ts` and `test/`.
+  `@example.test`): `mock/db/db.ts` and `test/`.
 
 A new screen follows `docs/screen-workflow.md`.

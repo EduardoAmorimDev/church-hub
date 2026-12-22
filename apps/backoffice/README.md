@@ -11,7 +11,7 @@ Set the same two variables in the Vercel project for deployed environments.
 
 ### Environments
 
-The BFF picks the backend from `NODE_ENV` (`lib/server/environment.ts`); services, route
+The BFF picks the backend from `NODE_ENV` (`lib/server/environment/environment.ts`); services, route
 handlers and actions never see it.
 
 | Command                 | `NODE_ENV`    | Backend called                                        |
@@ -20,7 +20,7 @@ handlers and actions never see it.
 | `next start`, build, CI | `production`  | `API_URL` (the real ibfc-server)                      |
 
 The mock answers, with synthetic data kept in memory, the ibfc-server endpoints the
-backoffice consumes (`mock/handlers.ts`). Any non-empty e-mail and password sign in as
+backoffice consumes (`mock/handlers/handlers.ts`). Any non-empty e-mail and password sign in as
 "Admin Exemplo", with the role `admin`; `secretaria@example.test`, `mentor@example.test` and
 `secretaria-mentor@example.test`
 get the roles `secretaria` and `mentor`. A restart brings the seed back; `http://localhost:3333/_db` exposes the

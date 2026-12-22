@@ -178,16 +178,16 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 ## Arquivos
 
 - `apps/backoffice/app/(panel)/home/`: a página Início, a grade, o card e o drawer de atrasados.
-- `apps/backoffice/app/(panel)/nudge/NudgeModal.tsx` e
-  `apps/backoffice/app/(panel)/NudgeHost.tsx`: o modal de cobrança.
+- `apps/backoffice/app/(panel)/nudge/NudgeModal/NudgeModal.tsx` e
+  `apps/backoffice/app/(panel)/NudgeHost/NudgeHost.tsx`: o modal de cobrança.
 - `apps/backoffice/app/api/home/late-groups/route.ts`: a leitura dos atrasados e a checagem do
   formato.
 - `apps/backoffice/app/api/nudges/route.ts`: o BFF da cobrança e a validação do corpo.
-- `apps/backoffice/lib/lateGroups.ts`, `apps/backoffice/lib/homeGrid.ts`,
-  `apps/backoffice/lib/nudgeMessage.ts` e `apps/backoffice/lib/nudgeStore.ts`: atraso longo,
+- `apps/backoffice/lib/lateGroups/lateGroups.ts`, `apps/backoffice/lib/homeGrid/homeGrid.ts`,
+  `apps/backoffice/lib/nudgeMessage/nudgeMessage.ts` e `apps/backoffice/lib/nudgeStore/nudgeStore.ts`: atraso longo,
   sufixo, ordem da grade, variáveis e o prazo de Desfazer.
-- `apps/backoffice/services/home.ts`, `apps/backoffice/services/nudges.ts`,
-  `apps/backoffice/types/home.ts` e `apps/backoffice/types/nudge.ts`.
-- `apps/backoffice/mock/handlers.ts`: atrasados, carteira do mentor e cobrança no mock.
+- `apps/backoffice/services/home/home.ts`, `apps/backoffice/services/nudges/nudges.ts`,
+  `apps/backoffice/types/home/home.ts` e `apps/backoffice/types/nudge/nudge.ts`.
+- `apps/backoffice/mock/handlers/handlers.ts`: atrasados, carteira do mentor e cobrança no mock.
 - `docs/backend/ibfc-server-painel-inicio.md` §3 e §4 (proposta, em uso no mock) e
   `docs/backend/ibfc-server.md` §7 (o que existe hoje).

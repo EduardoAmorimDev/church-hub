@@ -92,13 +92,13 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 
 ## Arquivos
 
-- `apps/backoffice/app/(panel)/people/PeoplePage.tsx`, `MemberDrawer.tsx` e
+- `apps/backoffice/app/(panel)/people/PeoplePage/PeoplePage.tsx`, `MemberDrawer.tsx` e
   `MemberFormDialog.tsx`, na mesma pasta: lista, drawer e modal de membro.
 - `apps/backoffice/app/api/members/`: o BFF (lista, detalhe, cadastro, edição, inativação e
   exportação).
-- `apps/backoffice/lib/personSchema.ts`: obrigatórios e formato do e-mail.
-- `apps/backoffice/lib/server/person.ts` e `apps/backoffice/lib/server/personRoute.ts`: o
+- `apps/backoffice/lib/personSchema/personSchema.ts`: obrigatórios e formato do e-mail.
+- `apps/backoffice/lib/server/person/person.ts` e `apps/backoffice/lib/server/personRoute/personRoute.ts`: o
   mapeamento de `/core/pessoas`.
-- `apps/backoffice/services/members.ts` e `apps/backoffice/types/members.ts`.
-- `apps/backoffice/mock/handlers.ts`: as rotas de membros e de `/core/pessoas` no mock.
+- `apps/backoffice/services/members/members.ts` e `apps/backoffice/types/members/members.ts`.
+- `apps/backoffice/mock/handlers/handlers.ts`: as rotas de membros e de `/core/pessoas` no mock.
 - `docs/backend/ibfc-server.md` §7 e §8: o contrato em uso.

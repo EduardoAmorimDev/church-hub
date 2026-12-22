@@ -41,7 +41,7 @@ fora da V1.
   (critério 45).
 - Na edição, o front não procura duplicata ao sair do campo; o `PATCH` pode responder 409, que
   aparece como toast de erro (pergunta 14 abaixo).
-- O código aceita telefone com 10 ou 11 dígitos (`apps/backoffice/lib/visitorSchema.ts`); a task
+- O código aceita telefone com 10 ou 11 dígitos (`apps/backoffice/lib/visitorSchema/visitorSchema.ts`); a task
   só diz "DDD e número", sem fixar a quantidade de dígitos.
 - O mock marca como "Novo" os visitantes do App com primeira visita nos últimos 14 dias
   (pergunta 4 abaixo); é a regra provisória do mock, não do backend.
@@ -91,10 +91,10 @@ Linhas `open` do Unresolved de `.tasks/visitors.md`, com a resposta provisória 
 
 - `apps/backoffice/app/(panel)/people/visitors/`: lista, detalhe, cadastro e edição.
 - `apps/backoffice/app/api/visitors/` e `apps/backoffice/app/api/groups/route.ts`: o BFF.
-- `apps/backoffice/lib/server/visitorRoute.ts`: leitura das respostas do backend.
-- `apps/backoffice/lib/visitorSchema.ts`: obrigatórios, telefone e data futura.
-- `apps/backoffice/lib/visitorsUrl.ts`: estado da tela na URL.
-- `apps/backoffice/services/visitors.ts`, `apps/backoffice/services/groups.ts` e
-  `apps/backoffice/types/visitors.ts`.
-- `apps/backoffice/mock/handlers.ts`: as 6 rotas de visitantes e GCs no mock.
+- `apps/backoffice/lib/server/visitorRoute/visitorRoute.ts`: leitura das respostas do backend.
+- `apps/backoffice/lib/visitorSchema/visitorSchema.ts`: obrigatórios, telefone e data futura.
+- `apps/backoffice/lib/visitorsUrl/visitorsUrl.ts`: estado da tela na URL.
+- `apps/backoffice/services/visitors/visitors.ts`, `apps/backoffice/services/groups/groups.ts` e
+  `apps/backoffice/types/visitors/visitors.ts`.
+- `apps/backoffice/mock/handlers/handlers.ts`: as 6 rotas de visitantes e GCs no mock.
 - `docs/backend/ibfc-server-visitantes.md`: o contrato proposto.

@@ -9,7 +9,7 @@ este índice não repete corpo nem status. A fonte de verdade do que existe é
   `docs/backend/ibfc-server.md`; `proposto` quando só existe numa proposta
   (`ibfc-server-visitantes.md`, `ibfc-server-painel-inicio.md` ou `ibfc-server-solicitacoes.md`).
 - Uma rota que existe e que uma proposta muda tem duas linhas: a de hoje e a mudança proposta.
-- **No mock:** `sim` quando a rota está em `MOCKED_ROUTES` (`apps/backoffice/mock/handlers.ts`).
+- **No mock:** `sim` quando a rota está em `MOCKED_ROUTES` (`apps/backoffice/mock/handlers/handlers.ts`).
   O mock responde o formato da proposta quando a rota tem uma (Visitantes, Solicitações,
   atrasados do Início e cobrança por GC).
 
@@ -71,7 +71,7 @@ mock, que responde este formato.
   [§5](ibfc-server-visitantes.md#5-post-adminvisitantes-e-patch-adminvisitantesidpessoa). O 409
   `PossivelDuplicataException` leva a mensagem
   "Já existe um cadastro com este telefone ou e-mail." Essa mensagem é **proposta do front**: o §5
-  não fixa o texto do 409, e é ela que o mock responde (`apps/backoffice/mock/handlers.ts`).
+  não fixa o texto do 409, e é ela que o mock responde (`apps/backoffice/mock/handlers/handlers.ts`).
 - `GET /admin/grupos-crescimento`: [§6](ibfc-server-visitantes.md#6-get-admingrupos-crescimento).
 
 ### Início

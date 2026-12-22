@@ -29,7 +29,7 @@ This is a monorepo, so the scope names the workspace first. Take the main change
 | `packages/ui/src/components/organisms/Table/hooks/useColumnOrder.ts` | `ui/organisms/table/use-column-order` |
 | `apps/backoffice/app/styles.css`                                     | `backoffice/app/styles`               |
 | `apps/app/app/_layout.tsx`                                           | `app/app/layout`                      |
-| `packages/tokens/src/colors.ts`                                      | `tokens/colors`                       |
+| `packages/tokens/src/colors/colors.ts`                               | `tokens/colors`                       |
 | `turbo.json`, root `package.json`                                    | `root`                                |
 
 A change spread evenly across several workspaces (e.g. a token rename touching `tokens` and every app) takes the workspace where the change originates.
