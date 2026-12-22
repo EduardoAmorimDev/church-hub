@@ -186,7 +186,7 @@ function toastFailure(failed: NudgeSubmission): void {
         toast.dismiss(id)
         const left = failures.get(id)
         failures.delete(id)
-        if (left) resend({ ...failed, targets: left })
+        if (left) send({ ...failed, targets: left })
       }
     }
   })
@@ -240,11 +240,20 @@ async function deliver(submission: NudgeSubmission): Promise<void> {
  */
 export function submitNudge(submission: NudgeSubmission): void {
   setDraft(null)
-  resend(submission)
+  send(submission)
 }
 
-/** invariant: never touches the open modal. */
-function resend(submission: NudgeSubmission): void {
+/** invariant: every nudge leaves through here, so a GC already going out is
+ * dropped whatever path asked for it; it never touches the open modal. */
+function send(asked: NudgeSubmission): void {
+  const submission = {
+    ...asked,
+    targets: asked.targets.filter(({ groupId }) => !inFlightIds.has(groupId))
+  }
+  if (submission.targets.length === 0) {
+    toast.info({ id: ALL_IN_FLIGHT, title: ALL_IN_FLIGHT })
+    return
+  }
   const sending = new Set(submission.targets.map(({ groupId }) => groupId))
   for (const [id, targets] of failures) {
     const left = targets.filter(({ groupId }) => !sending.has(groupId))

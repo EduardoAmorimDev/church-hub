@@ -391,6 +391,36 @@ describe('NudgeHost — N37: a failure while another modal is open', () => {
     await waitFor(() => expect(nudgeCalls()).toHaveLength(2))
   })
 
+  it.each([
+    ['single', 'Enviar cobrança', 0],
+    ['batch', 'Enviar 2 cobranças', 1]
+  ] as const)(
+    'N37 a retry with the same GC in the open %s modal nudges it once',
+    async (mode, confirm, others) => {
+      const { error, user } = await failFarolBehindVidaNova()
+      const retry = error.mock.calls[0]?.[0].action?.onClick
+      jest.mocked(global.fetch).mockClear()
+      jest.mocked(global.fetch).mockImplementation(async () => created())
+      act(() =>
+        openNudge({
+          mode,
+          targets: mode === 'single' ? [farol] : [farol, semear]
+        })
+      )
+
+      act(() => retry?.())
+      await user.click(button(confirm))
+      await elapse(4000)
+
+      await waitFor(() => expect(nudgeCalls()).toHaveLength(1 + others))
+      expect(
+        nudgeBodies().filter(body =>
+          JSON.stringify(body).includes('gc-fake-farol')
+        )
+      ).toHaveLength(1)
+    }
+  )
+
   it('N37 a second click on the retry does not send twice', async () => {
     const { error } = await failFarolBehindVidaNova()
     const retry = error.mock.calls[0]?.[0].action?.onClick

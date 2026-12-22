@@ -123,7 +123,7 @@ rota proposta `GET /admin/inicio/atrasados`, que só o mock responde hoje.
 37. Se um envio falha com o modal de outra cobrança aberto, o modal e o texto digitado ficam como
     estão, e um toast diz "Não foi possível enviar a cobrança do {GC}." com "Tentar novamente", que
     reenvia a mesma cobrança, mesmo com a lista ainda sendo relida. Se o GC for cobrado de novo por
-    outro caminho, o toast não o reenvia. Sem modal aberto, vale o critério 12.
+    outro caminho, o toast não o reenvia. Nenhum caminho envia um GC que já está em envio. Sem modal aberto, vale o critério 12.
 
 ## States
 

@@ -210,6 +210,9 @@ describe('LateGroupsDrawer — C58: a search with no result', () => {
 })
 
 describe('LateGroupsDrawer — N35: a row whose nudge is going out', () => {
+  const farolId = GROUPS.find(
+    ({ groupName }) => groupName === 'GC Farol'
+  )?.groupId
   const cobrarOf = (name: string) => {
     const row = screen.getByText(name).closest('li')
     if (!row) throw new Error('no row')
@@ -313,5 +316,29 @@ describe('LateGroupsDrawer — N35: a row whose nudge is going out', () => {
     await wait(UNDO_WINDOW_MS)
 
     expect(cobrarOf('GC Farol')).toBeEnabled()
+  })
+
+  it('N35 in a batch that fails in part, only what went out waits for the list', async () => {
+    jest.spyOn(nudgeService, 'send').mockImplementation(async ({ groupId }) => {
+      if (groupId === farolId) throw new Error('falha')
+    })
+    const unsubscribe = onNudgesSent(() => new Promise(() => undefined))
+    setup()
+    act(() =>
+      submitNudge({
+        mode: 'batch',
+        targets: GROUPS.filter(({ groupName }) =>
+          ['GC Farol', 'GC Vida Fictícia'].includes(groupName)
+        ).map(toNudgeTarget),
+        recipientIds: null,
+        message: 'Mensagem fictícia'
+      })
+    )
+
+    await wait(UNDO_WINDOW_MS)
+
+    expect(cobrarOf('GC Farol')).toBeEnabled()
+    expect(cobrarOf('GC Vida Fictícia')).toBeDisabled()
+    unsubscribe()
   })
 })
