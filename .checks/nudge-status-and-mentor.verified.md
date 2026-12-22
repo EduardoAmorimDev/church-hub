@@ -1,10 +1,23 @@
 # Cobrado hoje, todos os líderes e visão do mentor: verificação
 
-**Verdict**: FAIL em 722dc83 (as 45 checks passam, mas 1 achado bloqueia: cobrança duplicada com o modal aberto, rodada 6)
+**Verdict**: PASS em bc4dc48 (45 de 45 checks provadas; segue aberto, com o dono, o achado 3 da rodada 4, baixo)
 **Profile**: ui
-**Diff range**: 60ca887..722dc83 (nesta rodada: só 722dc83)
-**Round**: 6 - scoped (rodada 5: FAIL em 6d51639; rodada 4: PASS em fbb8057; rodada 3: PASS em 0ae7c20; rodada 2: PASS em d471691; rodada 1: FAIL em cefa680; todas seguem abaixo)
+**Diff range**: 60ca887..bc4dc48 (nesta rodada: só bc4dc48)
+**Round**: 7 - scoped (rodada 6: FAIL em 722dc83; rodada 5: FAIL em 6d51639; rodada 4: PASS em fbb8057; rodada 3: PASS em 0ae7c20; rodada 2: PASS em d471691; rodada 1: FAIL em cefa680; todas seguem abaixo)
 **Verifier**: sub-agente independente (author != verifier), só leitura no repositório
+
+## Rodada 7
+
+Escopo: correção do achado da rodada 6, que está resolvido. Nenhum achado novo.
+
+**Execução.** NudgeHost, LateGroupsDrawer, nudgeStore e HomePage: 109 de 109. A falha injetada (sem a
+comparação de `modalKey`, `nudgeStore.ts:263`) morreu nos dois testes novos do N37.
+
+**Busca por perda e duplicata.** As mesmas sequências de até 5 ações da rodada 6: 3.440 válidas, sem
+duplicata, perda ou cobrança legítima recusada. Com falha parcial do lote e modal reaberto: mais
+3.470, com o mesmo resultado. O reenvio pelo toast, que não leva `modalKey`, sempre envia. A busca é
+sensível: sem a comparação, voltam as 10 duplicatas; com `<` no lugar de `<=`, 8 cobranças legítimas
+são recusadas. Não testei em navegador.
 
 ## Rodada 6
 
