@@ -35,8 +35,10 @@ import {
 import { POST as createInvite } from '~/app/api/settings/invites/route'
 import { DELETE as revokeInvite } from '~/app/api/settings/invites/[id]/route'
 import { POST as resendInvite } from '~/app/api/settings/invites/[id]/resend/route'
+import { readInviteLink, readResetLink } from '~/lib/server/accessLink'
 import { readBackendSession } from '~/lib/server/backend'
 import { SESSION_COOKIE } from '~/lib/server/session'
+import { createAccess } from '~/app/actions/access'
 import { createSeed } from '~/mock/db'
 import { handle } from '~/mock/handlers'
 import { request, routeFetchToMock, toResponse } from '~/test/mockApi'
@@ -630,5 +632,54 @@ describe('the settings routes read every mock answer', () => {
     expect((await revokeInvite(send('DELETE'), withId(data.id))).status).toBe(
       204
     )
+  })
+})
+
+describe('the access pages and actions read every mock answer', () => {
+  beforeEach(() => {
+    routeFetchToMock()
+  })
+
+  it('SI30 the invite of the seed opens with its e-mail and roles', async () => {
+    await expect(readInviteLink('convite-pendente')).resolves.toEqual({
+      kind: 'valid',
+      email: 'convite-pendente@example.test',
+      name: '',
+      roles: ['secretaria']
+    })
+  })
+
+  it.each([
+    ['convite-expirado', 'expired'],
+    ['convite-usado', 'used'],
+    ['convite-cancelado', 'cancelled'],
+    ['outro', 'invalid']
+  ])('SI31 SI32 SI33 SI34 %s reads as %s', async (token, problem) => {
+    await expect(readInviteLink(token)).resolves.toEqual({
+      kind: 'problem',
+      problem
+    })
+  })
+
+  it.each([
+    ['senha-valida', { kind: 'valid' }],
+    ['senha-expirada', { kind: 'problem', problem: 'expired' }],
+    ['senha-usada', { kind: 'problem', problem: 'used' }],
+    ['outro', { kind: 'problem', problem: 'invalid' }]
+  ])('SI22 the password link %s reads as %o', async (token, link) => {
+    await expect(readResetLink(token)).resolves.toEqual(link)
+  })
+
+  it('SI30 accepting the invite of the mock signs in', async () => {
+    mockCookies = createCookieStore()
+
+    await expect(
+      createAccess({
+        token: 'convite-pendente',
+        name: 'Pessoa Exemplo',
+        password: 'senhaFake123'
+      })
+    ).rejects.toThrow('NEXT_REDIRECT')
+    expect(mockCookies.writes.map(({ name }) => name)).toEqual([SESSION_COOKIE])
   })
 })
