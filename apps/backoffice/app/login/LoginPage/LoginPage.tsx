@@ -15,12 +15,9 @@ import { login, type LoginFailure } from '~/app/actions/auth'
 
 const schema = z.object({
   email: z.string().min(1, 'E-mail obrigatório').email('E-mail inválido'),
-  password: z
-    .string()
-    .min(8, 'A senha deve ter no mínimo 8 caracteres')
-    .regex(/[A-Z]/, 'A senha deve conter ao menos uma letra maiúscula')
-    .regex(/[a-z]/, 'A senha deve conter ao menos uma letra minúscula')
-    .regex(/[0-9]/, 'A senha deve conter ao menos um número')
+  // why: the password policy belongs to who sets a password; asking more here
+  // would lock out a password the backend accepted.
+  password: z.string().min(1, 'Senha obrigatória')
 })
 
 type FormValues = z.infer<typeof schema>

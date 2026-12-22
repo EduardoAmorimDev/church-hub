@@ -152,17 +152,35 @@ describe('LoginPage — C30: expired session notice', () => {
   })
 })
 
-describe('LoginPage — weak password → form validation error', () => {
-  it('shows zod error and does not call login when password is too weak', async () => {
+describe('LoginPage — the password only has to be filled in', () => {
+  it.each(['senhafake1', 'SENHAFAKE1', 'fraca', ' '])(
+    'sends "%s" as typed and leaves the check to the backend',
+    async password => {
+      mockLogin.mockResolvedValue(undefined)
+      render(<LoginPage />)
+
+      await submit('admin@example.test', password)
+
+      await waitFor(() =>
+        expect(mockLogin).toHaveBeenCalledWith({
+          email: 'admin@example.test',
+          password,
+          rememberMe: false
+        })
+      )
+    }
+  )
+
+  it('an empty password shows its error and does not call login', async () => {
     render(<LoginPage />)
 
-    await submit('admin@example.test', 'fraca')
-
-    await waitFor(() =>
-      expect(
-        screen.getByText('A senha deve ter no mínimo 8 caracteres')
-      ).toBeInTheDocument()
+    await userEvent.type(
+      screen.getByPlaceholderText('Digite seu email'),
+      'admin@example.test'
     )
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(await screen.findByText('Senha obrigatória')).toBeInTheDocument()
     expect(mockLogin).not.toHaveBeenCalled()
   })
 })

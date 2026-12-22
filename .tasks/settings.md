@@ -15,7 +15,7 @@ senha. O administrador também lista usuários e convites, convida, edita papéi
 acessos e reenvia ou revoga convites. Design: Figma IBFC · Backoffice, página 843:288, 8 telas em três
 larguras.
 
-62 critérios em 8 slices · 5 one-way doors · 15 em aberto, dos quais 5 bloqueiam o go-live
+62 critérios em 8 slices · 5 one-way doors · 14 em aberto, dos quais 4 bloqueiam o go-live
 
 ## Criteria
 
@@ -212,13 +212,14 @@ stateDiagram-v2
 
 ## Decided
 
-| Decision                           | Shape                                                                                    | Alternative rejected                                                                        |
-| ---------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Papéis e carteira numa rota só     | `PUT /admin/usuarios/:idPessoa/acesso` `{ papeis, carteira }`, preserva `lider`          | `POST …/papeis`: substitui a lista e apagaria Líder; duas chamadas podem falhar pela metade |
-| Convite por e-mail                 | `POST /admin/convites` `{ email, papeis }`, sem `link` nem `token` na resposta           | `POST /admin/usuarios/:idPessoa/convite`: exige pessoa cadastrada e devolve o link          |
-| Troca de senha devolve sessão nova | `POST /admin/perfil/senha` `{ senhaAtual, novaSenha }` → sessão; as outras são revogadas | enviar o refresh token no corpo: ele pode ser trocado durante a própria chamada             |
-| Perfil do Painel tem rota própria  | `PATCH /admin/perfil` `{ nome, telefone, email }`                                        | `PATCH /perfil/contato`: não tem nome e passará a gerar solicitação no App                  |
-| Estado do modal na URL             | `settings=profile\|password\|users\|invite\|edit\|deactivate\|revoke` e `settings-id`    | rota própria: sairia da página que está atrás do modal                                      |
+| Decision                                             | Shape                                                                                    | Alternative rejected                                                                        |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Papéis e carteira numa rota só                       | `PUT /admin/usuarios/:idPessoa/acesso` `{ papeis, carteira }`, preserva `lider`          | `POST …/papeis`: substitui a lista e apagaria Líder; duas chamadas podem falhar pela metade |
+| Convite por e-mail                                   | `POST /admin/convites` `{ email, papeis }`, sem `link` nem `token` na resposta           | `POST /admin/usuarios/:idPessoa/convite`: exige pessoa cadastrada e devolve o link          |
+| Troca de senha devolve sessão nova                   | `POST /admin/perfil/senha` `{ senhaAtual, novaSenha }` → sessão; as outras são revogadas | enviar o refresh token no corpo: ele pode ser trocado durante a própria chamada             |
+| Perfil do Painel tem rota própria                    | `PATCH /admin/perfil` `{ nome, telefone, email }`                                        | `PATCH /perfil/contato`: não tem nome e passará a gerar solicitação no App                  |
+| Estado do modal na URL                               | `settings=profile\|password\|users\|invite\|edit\|deactivate\|revoke` e `settings-id`    | rota própria: sairia da página que está atrás do modal                                      |
+| Login só exige a senha preenchida (dono, 2026-12-22) | `LoginPage`: `password` não vazio; quem confere é o backend                              | exigir maiúscula e minúscula: barrava senha que o backend aceita                            |
 
 ## Surface
 
@@ -247,20 +248,19 @@ stateDiagram-v2
 
 ## Unresolved
 
-| #   | Kind           | Question                                                                                                                                              | Until answered                                                                        |
-| --- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| 1   | blocks go-live | O `ibfc-server` implementa as rotas, o papel `mentor` e a carteira?                                                                                   | a tela só funciona no mock                                                            |
-| 2   | blocks go-live | Segurança da Informação e DPO/Jurídico validam senha, troca do e-mail de login, gestão de acesso e retenção dos convites?                             | nenhum dado real                                                                      |
-| 3   | blocks go-live | O backend só registra e-mail em log. Quem entrega o convite?                                                                                          | o toast diz "Convite enviado.", mas ninguém recebe                                    |
-| 4   | blocks go-live | Quem deu, mudou ou retirou acesso fica registrado em auditoria?                                                                                       | proposto no contrato, sem tela                                                        |
-| 5   | open           | Limite de tentativas da senha atual?                                                                                                                  | o mesmo do login (423), com a mensagem do backend no modal                            |
-| 6   | open           | Convidar um e-mail que já tem convite em aberto?                                                                                                      | substitui o anterior (38)                                                             |
-| 7   | open           | Trocar o e-mail de login exige confirmar pelo e-mail novo ou pela senha?                                                                              | não; muda na hora                                                                     |
-| 8   | open           | Telefone é obrigatório no próprio perfil?                                                                                                             | sim                                                                                   |
-| 9   | open           | Em Alterar senha, Convidar e Editar, sair com alterações pergunta antes?                                                                              | X, Esc, clique fora e troca de aba perguntam; "Voltar" e "Cancelar" não               |
-| 10  | open           | A largura dos campos varia entre os quadros do Figma (inteira no perfil do desktop, 257px nos outros)                                                 | largura inteira em todas                                                              |
-| 11  | open           | A lista cresce a ponto de precisar de páginas?                                                                                                        | lista inteira, busca no navegador                                                     |
-| 12  | open           | Textos que o Figma não traz (carregando, erros, "Perfil atualizado.", "Acesso atualizado.")                                                           | os dos critérios                                                                      |
-| 13  | open           | Quem é Líder com conta ativa aceita o convite do Painel como?                                                                                         | o contrato propõe somar os papéis à conta que já existe                               |
-| 14  | open           | "Limpar" da carteira está na nota do design, sem desenho                                                                                              | botão ao lado do título da carteira                                                   |
-| 15  | blocks go-live | O login do Painel exige letra maiúscula e minúscula (`LoginPage.tsx:21`), e a política do `ibfc-server` e o Figma pedem só letra e número. Qual vale? | a troca segue o backend; quem escolhe senha sem maiúscula não consegue entrar de novo |
+| #   | Kind           | Question                                                                                                                  | Until answered                                                          |
+| --- | -------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 1   | blocks go-live | O `ibfc-server` implementa as rotas, o papel `mentor` e a carteira?                                                       | a tela só funciona no mock                                              |
+| 2   | blocks go-live | Segurança da Informação e DPO/Jurídico validam senha, troca do e-mail de login, gestão de acesso e retenção dos convites? | nenhum dado real                                                        |
+| 3   | blocks go-live | O backend só registra e-mail em log. Quem entrega o convite?                                                              | o toast diz "Convite enviado.", mas ninguém recebe                      |
+| 4   | blocks go-live | Quem deu, mudou ou retirou acesso fica registrado em auditoria?                                                           | proposto no contrato, sem tela                                          |
+| 5   | open           | Limite de tentativas da senha atual?                                                                                      | o mesmo do login (423), com a mensagem do backend no modal              |
+| 6   | open           | Convidar um e-mail que já tem convite em aberto?                                                                          | substitui o anterior (38)                                               |
+| 7   | open           | Trocar o e-mail de login exige confirmar pelo e-mail novo ou pela senha?                                                  | não; muda na hora                                                       |
+| 8   | open           | Telefone é obrigatório no próprio perfil?                                                                                 | sim                                                                     |
+| 9   | open           | Em Alterar senha, Convidar e Editar, sair com alterações pergunta antes?                                                  | X, Esc, clique fora e troca de aba perguntam; "Voltar" e "Cancelar" não |
+| 10  | open           | A largura dos campos varia entre os quadros do Figma (inteira no perfil do desktop, 257px nos outros)                     | largura inteira em todas                                                |
+| 11  | open           | A lista cresce a ponto de precisar de páginas?                                                                            | lista inteira, busca no navegador                                       |
+| 12  | open           | Textos que o Figma não traz (carregando, erros, "Perfil atualizado.", "Acesso atualizado.")                               | os dos critérios                                                        |
+| 13  | open           | Quem é Líder com conta ativa aceita o convite do Painel como?                                                             | o contrato propõe somar os papéis à conta que já existe                 |
+| 14  | open           | "Limpar" da carteira está na nota do design, sem desenho                                                                  | botão ao lado do título da carteira                                     |
