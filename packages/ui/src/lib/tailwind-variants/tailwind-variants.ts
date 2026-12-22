@@ -3,6 +3,6 @@
 export * from 'tailwind-variants'
 
 import { createTV } from 'tailwind-variants'
-import { twMergeConfig } from './tw-theme-extension'
+import { twMergeConfig } from '../tw-theme-extension'
 
 export const tv = createTV({ twMergeConfig })

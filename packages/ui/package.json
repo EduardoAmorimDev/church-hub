@@ -10,7 +10,7 @@
     "./organisms/*": "./src/components/organisms/*/index.ts",
     "./templates/*": "./src/components/templates/*/index.ts",
     "./utils": "./src/components/utils/index.ts",
-    "./lib/*": "./src/lib/*.ts",
+    "./lib/*": "./src/lib/*/index.ts",
     "./models": "./src/models/index.ts",
     "./styles.css": "./src/styles.css"
   },

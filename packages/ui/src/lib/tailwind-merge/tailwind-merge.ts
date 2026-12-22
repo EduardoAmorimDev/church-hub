@@ -3,6 +3,6 @@
 export * from 'tailwind-merge'
 
 import { extendTailwindMerge } from 'tailwind-merge'
-import { twMergeConfig } from './tw-theme-extension'
+import { twMergeConfig } from '../tw-theme-extension'
 
 export const twMerge = extendTailwindMerge(twMergeConfig)
