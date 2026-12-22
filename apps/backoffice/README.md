@@ -26,6 +26,15 @@ backoffice consumes (`mock/handlers/handlers.ts`). Any non-empty e-mail and pass
 get the roles `secretaria` and `mentor`. A restart brings the seed back; `http://localhost:3333/_db` exposes the
 in-memory data through json-server's REST routes.
 
+To try the access pages on the mock:
+
+- The password `errada` is always wrong: the 4th try warns and the 5th blocks that e-mail for 15 minutes.
+- Password links: `/reset-password?token=` with `senha-valida`, `senha-expirada` or `senha-usada`. The links asked for at
+  `/forgot-password` are listed at `http://localhost:3333/_db/linksDeSenha`.
+- Invites: `/invite?token=` with `convite-pendente`, `convite-expirado`, `convite-usado` or `convite-cancelado`. The token of
+  an invite sent in Configurações is its `idConvite`, listed at `http://localhost:3333/_db/convites`.
+- An access created from an invite keeps its roles for that session only: a later login follows the rule above.
+
 Then run the development server (it starts the mock too):
 
 ```bash

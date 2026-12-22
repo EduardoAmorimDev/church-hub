@@ -112,6 +112,26 @@ export type RawInvite = {
   expiraEm: string
 }
 
+/** why: an invite that left the list; its link still has to say why. */
+export type ClosedInvite = {
+  idConvite: string
+  situacao: 'usado' | 'cancelado'
+}
+
+export type RawResetLink = {
+  token: string
+  email: string
+  expiraEm: string
+  usado: boolean
+}
+
+/** invariant: `bloqueadoAte` is set from the last allowed attempt on. */
+export type RawLoginFailures = {
+  email: string
+  erradas: number
+  bloqueadoAte: string | null
+}
+
 export type MockDb = {
   perfil: { id: string; nome: string; email: string; telefone: string }
   pessoas: RawPerson[]
@@ -125,6 +145,9 @@ export type MockDb = {
   /** invariant: the first one is `perfil`, whose name and e-mail win. */
   usuarios: RawPanelUser[]
   convites: RawInvite[]
+  convitesEncerrados: ClosedInvite[]
+  linksDeSenha: RawResetLink[]
+  tentativasDeLogin: RawLoginFailures[]
 }
 
 const ADMIN_ID = 'pessoa-admin'
@@ -614,6 +637,17 @@ function invites(now: number): RawInvite[] {
   ]
 }
 
+/** invariant: `senha-valida` does not expire while the mock runs. */
+function resetLinks(now: number): RawResetLink[] {
+  const link = (key: string, days: number, usado = false): RawResetLink => ({
+    token: `senha-${key}`,
+    email: `senha-${key}@example.test`,
+    expiraEm: new Date(now + days * DAY_MS).toISOString(),
+    usado
+  })
+  return [link('valida', 365), link('expirada', -1), link('usada', 1, true)]
+}
+
 export const SEED_DECIDED_REQUESTS = 17
 
 /** A fresh copy of the synthetic seed; the mock keeps it in memory only. */
@@ -641,6 +675,12 @@ export function createSeed(): MockDb {
     ],
     carteiraMentor: [...MENTOR_GROUPS],
     usuarios: panelUsers(),
-    convites: invites(now)
+    convites: invites(now),
+    convitesEncerrados: [
+      { idConvite: 'convite-usado', situacao: 'usado' },
+      { idConvite: 'convite-cancelado', situacao: 'cancelado' }
+    ],
+    linksDeSenha: resetLinks(now),
+    tentativasDeLogin: []
   }
 }

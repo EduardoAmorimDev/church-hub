@@ -4,7 +4,12 @@ import {
   type MockDb,
   type RawRequest
 } from '~/mock/db'
-import { MOCKED_ROUTES, handle, type MockResponse } from '~/mock/handlers'
+import {
+  MOCKED_ROUTES,
+  WRONG_MOCK_PASSWORD,
+  handle,
+  type MockResponse
+} from '~/mock/handlers'
 import { BEARER, bearerWith, request } from '~/test/mockApi'
 import type {
   BulkApproval,
@@ -58,11 +63,16 @@ const PERSON_INPUT = {
 }
 
 describe('mock routes', () => {
-  it('mocks exactly the 32 ibfc-server endpoints the backoffice consumes', () => {
+  it('mocks exactly the 37 ibfc-server endpoints the backoffice consumes', () => {
     expect(MOCKED_ROUTES).toEqual([
       'POST /auth/login',
       'POST /auth/refresh',
       'POST /auth/logout',
+      'POST /auth/recuperacao-senha',
+      'GET /auth/recuperacao-senha/:token',
+      'POST /auth/redefinir-senha',
+      'GET /auth/convites/:token',
+      'POST /auth/ativar-conta',
       'GET /perfil',
       'GET /admin/membros',
       'GET /admin/membros/exportar',
@@ -1891,5 +1901,204 @@ describe('settings routes', () => {
       expect(
         answer(method, path, { headers: bearerWith(...roles), body: {} }).status
       ).toBe(403)
+  })
+})
+
+describe('login attempts — SI8 and SI9', () => {
+  const enter = (email: string, senha: string) =>
+    answer('POST', '/auth/login', { body: { email, senha } })
+  const fail = (email: string, times: number) =>
+    Array.from({ length: times }, () => enter(email, WRONG_MOCK_PASSWORD)).at(
+      -1
+    )
+
+  it('SI8 counts down per e-mail, account or not, up to 1 on the 4th', () => {
+    const left = [1, 2, 3, 4].map(
+      () => enter('Ninguem@example.test ', WRONG_MOCK_PASSWORD).body
+    )
+
+    expect(left).toEqual(
+      [4, 3, 2, 1].map(tentativasRestantes => ({
+        error: 'CredencialInvalidaException',
+        message: 'E-mail ou senha inválidos.',
+        tentativasRestantes
+      }))
+    )
+    expect(fail('outra@example.test', 1)?.body).toMatchObject({
+      tentativasRestantes: 4
+    })
+  })
+
+  it('SI9 the 5th answers 423 for 15 minutes, even with the right password', () => {
+    const email = 'ninguem@example.test'
+    const bloqueadoAte = new Date(NOW.getTime() + 15 * 60_000).toISOString()
+
+    expect(fail(email, 5)).toMatchObject({
+      status: 423,
+      body: { bloqueadoAte }
+    })
+    expect(enter(email, 'senhaFake123')).toMatchObject({
+      status: 423,
+      body: { bloqueadoAte }
+    })
+    expect(enter('outra@example.test', 'senhaFake123').status).toBe(200)
+
+    jest.setSystemTime(NOW.getTime() + 15 * 60_000)
+    expect(fail(email, 1)?.body).toMatchObject({ tentativasRestantes: 4 })
+  })
+
+  it('SI8 a login that works starts the count again', () => {
+    fail('a@example.test', 3)
+    expect(enter('a@example.test', 'senhaFake123').status).toBe(200)
+    expect(fail('a@example.test', 1)?.body).toMatchObject({
+      tentativasRestantes: 4
+    })
+  })
+
+  it('SI9 a new password lifts the block', () => {
+    fail('senha-valida@example.test', 5)
+    answer('POST', '/auth/redefinir-senha', {
+      body: { token: 'senha-valida', senha: 'senhaFake123' }
+    })
+
+    expect(enter('senha-valida@example.test', 'senhaFake123').status).toBe(200)
+  })
+})
+
+describe('password links — SI16 and SI22', () => {
+  const open = (token: string) =>
+    answer('GET', `/auth/recuperacao-senha/${token}`)
+  const ask = (email: string) =>
+    answer('POST', '/auth/recuperacao-senha', { body: { email } })
+
+  it('SI16 answers the same 202 to any e-mail, without the link', () => {
+    const empty = { status: 202, body: { data: {} } }
+    expect(ask('admin@example.test')).toEqual(empty)
+    expect(ask('ninguem@example.test')).toEqual(empty)
+  })
+
+  it('SI16 a new link lasts 1 hour and ends the one before it', () => {
+    ask('admin@example.test')
+    ask('admin@example.test')
+    const [first, second] = db.linksDeSenha.slice(-2)
+
+    expect(open(first?.token ?? '').status).toBe(410)
+    expect(open(second?.token ?? '').status).toBe(200)
+    jest.setSystemTime(NOW.getTime() + 60 * 60_000)
+    expect(open(second?.token ?? '').status).toBe(410)
+  })
+
+  it.each([
+    ['senha-expirada', 410, 'TokenExpiradoException'],
+    ['senha-usada', 409, 'TokenJaUtilizadoException'],
+    ['outro', 422, 'TokenInvalidoException']
+  ])('SI22 %s answers %i on opening and on saving', (token, status, error) => {
+    const refusal = { status, body: { error } }
+    expect(open(token)).toMatchObject(refusal)
+    expect(
+      answer('POST', '/auth/redefinir-senha', {
+        body: { token, senha: 'senhaFake123' }
+      })
+    ).toMatchObject(refusal)
+  })
+
+  it('SI22 saves once; a weak password does not spend the link', () => {
+    const save = (senha: string) =>
+      answer('POST', '/auth/redefinir-senha', {
+        body: { token: 'senha-valida', senha }
+      })
+
+    expect(save('curta')).toMatchObject({
+      status: 422,
+      body: { error: 'SenhaFracaException' }
+    })
+    expect(save('senhaFake123')).toEqual({ status: 200, body: {} })
+    expect(save('senhaFake123').status).toBe(409)
+  })
+})
+
+describe('invite links — SI30 to SI36', () => {
+  const open = (token: string) => answer('GET', `/auth/convites/${token}`)
+  const accept = (token: string, extra: object = {}) =>
+    answer('POST', '/auth/ativar-conta', {
+      body: { token, senha: 'senhaFake123', nome: 'Pessoa Exemplo', ...extra }
+    })
+  const ADMIN = { headers: bearerWith('admin') }
+  const invite = (email: string, papeis: string[]) =>
+    data<{ idConvite: string }>(
+      answer('POST', '/admin/convites', { ...ADMIN, body: { email, papeis } })
+    ).idConvite
+
+  it('SI30 gives the e-mail, the roles and the name of who has a record', () => {
+    expect(data(open('convite-pendente'))).toEqual({
+      email: 'convite-pendente@example.test',
+      nomePessoa: null,
+      papeis: ['secretaria']
+    })
+    const id = invite('pessoa01@example.test', ['secretaria', 'mentor'])
+    expect(data(open(id))).toEqual({
+      email: 'pessoa01@example.test',
+      nomePessoa: db.pessoas[0]?._nome,
+      papeis: ['mentor', 'secretaria']
+    })
+  })
+
+  it('SI30 creates the access with the roles of the invite, kept on renewal', () => {
+    const id = invite('pessoa01@example.test', ['secretaria', 'mentor'])
+    const session = data<Record<string, string>>(accept(id))
+    const renewed = data<Record<string, string>>(
+      answer('POST', '/auth/refresh', {
+        body: { refreshToken: session.refreshToken }
+      })
+    )
+
+    for (const { accessToken } of [session, renewed])
+      expect(
+        JSON.parse(
+          Buffer.from(accessToken?.split('.')[1] ?? '', 'base64url').toString()
+        ).roles
+      ).toEqual(['mentor', 'secretaria'])
+    const users = data<{ usuarios: Array<{ email: string; nome: string }> }>(
+      answer('GET', '/admin/usuarios', ADMIN)
+    ).usuarios
+    expect(
+      users.find(({ email }) => email === 'pessoa01@example.test')?.nome
+    ).toBe('Pessoa Exemplo')
+    expect(accept(id).status).toBe(409)
+  })
+
+  it.each([
+    ['convite-expirado', 410, 'TokenExpiradoException'],
+    ['convite-usado', 409, 'TokenJaUtilizadoException'],
+    ['convite-cancelado', 410, 'ConviteCanceladoException'],
+    ['outro', 422, 'TokenInvalidoException']
+  ])('SI31 SI32 SI33 SI34 %s answers %i twice', (token, status, error) => {
+    const refusal = { status, body: { error } }
+    expect(open(token)).toMatchObject(refusal)
+    expect(accept(token)).toMatchObject(refusal)
+  })
+
+  it('SI33 an invite revoked in the settings opens as cancelled', () => {
+    answer('DELETE', '/admin/convites/convite-pendente', ADMIN)
+
+    expect(open('convite-pendente').body).toMatchObject({
+      error: 'ConviteCanceladoException'
+    })
+  })
+
+  it('SI36 refuses a missing name, a weak password and an active account', () => {
+    expect(accept('convite-pendente', { nome: ' ' }).status).toBe(400)
+    expect(accept('convite-pendente', { senha: 'curta1' }).status).toBe(422)
+    db.usuarios.push({
+      idPessoa: 'usuario-lider',
+      nome: 'Líder Exemplo',
+      email: 'convite-pendente@example.test',
+      papeis: ['lider'],
+      carteira: []
+    })
+    expect(accept('convite-pendente')).toMatchObject({
+      status: 409,
+      body: { error: 'CredencialJaAtivadaException' }
+    })
   })
 })

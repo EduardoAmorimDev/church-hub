@@ -21,6 +21,7 @@ import type {
 } from '~/types/visitors'
 import { INVITE_DAYS, MENTOR_USER_ID } from '../db'
 import type {
+  ClosedInvite,
   GrowthGroup,
   MockDb,
   Nudge,
@@ -28,6 +29,7 @@ import type {
   RawPanelUser,
   RawPerson,
   RawRequest,
+  RawResetLink,
   RawVisitor,
   Report
 } from '../db'
@@ -83,6 +85,13 @@ const filled = (value: unknown): value is string =>
 const text = (value: unknown): string =>
   typeof value === 'string' ? value : ''
 
+const PANEL_ROLES: ReadonlyArray<Role> = ['admin', 'mentor', 'secretaria']
+/** why: the mock keeps no password, so this one is the only wrong answer. */
+export const WRONG_MOCK_PASSWORD = 'errada'
+const MAX_ATTEMPTS = 5
+const BLOCK_MS = 15 * 60_000
+const RESET_LINK_MS = 60 * 60_000
+
 const base64url = (value: object) =>
   Buffer.from(JSON.stringify(value)).toString('base64url')
 
@@ -95,10 +104,11 @@ const ROLES_BY_EMAIL: ReadonlyMap<string, Role[]> = new Map<string, Role[]>([
 
 /** invariant: the roles travel in the refresh token, so two sessions on the
  * same mock keep their own. */
-const rolesOfRefresh = (token: string): Role[] =>
-  [...ROLES_BY_EMAIL.values()].find(roles =>
-    token.startsWith(`mock-refresh-${roles.join('+')}-`)
-  ) ?? ['admin']
+function rolesOfRefresh(token: string): Role[] {
+  const held = /^mock-refresh-([a-z+]+)-/.exec(token)?.[1]?.split('+') ?? []
+  const roles = held.flatMap(name => PANEL_ROLES.filter(role => role === name))
+  return roles.length > 0 ? roles : ['admin']
+}
 
 // why: the BFF only decodes the payload for `roles` (app/api/profile); the
 // mock never verifies a signature, so a fixed one is enough.
@@ -122,6 +132,45 @@ function issueSession(db: MockDb, roles: Role[]): MockResponse {
   })
 }
 
+const emailOf = (value: unknown) => text(value).trim().toLowerCase()
+
+const forgetFailures = (db: MockDb, email: string) => {
+  db.tentativasDeLogin = db.tentativasDeLogin.filter(
+    item => item.email !== email
+  )
+}
+
+const blocked = (bloqueadoAte: string): MockResponse => ({
+  status: 423,
+  body: {
+    error: 'CredencialBloqueadaException',
+    message: 'Acesso bloqueado temporariamente.',
+    bloqueadoAte
+  }
+})
+
+/** invariant: counts by e-mail, with or without an account (contract §1). */
+function wrongPassword(db: MockDb, email: string): MockResponse {
+  const erradas =
+    (db.tentativasDeLogin.find(item => item.email === email)?.erradas ?? 0) + 1
+  const bloqueadoAte =
+    erradas >= MAX_ATTEMPTS
+      ? new Date(Date.now() + BLOCK_MS).toISOString()
+      : null
+  forgetFailures(db, email)
+  db.tentativasDeLogin.push({ email, erradas, bloqueadoAte })
+  return bloqueadoAte
+    ? blocked(bloqueadoAte)
+    : {
+        status: 401,
+        body: {
+          error: 'CredencialInvalidaException',
+          message: 'E-mail ou senha inválidos.',
+          tentativasRestantes: MAX_ATTEMPTS - erradas
+        }
+      }
+}
+
 function login(db: MockDb, req: MockRequest): MockResponse {
   const body = isRecord(req.body) ? req.body : {}
   if (!filled(body.email) || !filled(body.senha)) {
@@ -131,7 +180,15 @@ function login(db: MockDb, req: MockRequest): MockResponse {
       'E-mail ou senha inválidos.'
     )
   }
-  const email = body.email.trim().toLowerCase()
+  const email = emailOf(body.email)
+  const until = db.tentativasDeLogin.find(
+    item => item.email === email
+  )?.bloqueadoAte
+  if (until && Date.parse(until) > Date.now()) return blocked(until)
+  // invariant: a block that ended starts the count again.
+  if (until) forgetFailures(db, email)
+  if (body.senha === WRONG_MOCK_PASSWORD) return wrongPassword(db, email)
+  forgetFailures(db, email)
   return issueSession(db, ROLES_BY_EMAIL.get(email) ?? ['admin'])
 }
 
@@ -1151,13 +1208,8 @@ const approveRequests = scoped((db, req, _params, inScope) => {
   return ok(result)
 })
 
-const PANEL_ROLES: ReadonlyArray<Role> = ['admin', 'mentor', 'secretaria']
-/** why: the mock keeps no password, so this one is the only wrong answer. */
-export const WRONG_MOCK_PASSWORD = 'errada'
-
 const panelRolesOf = (roles: ReadonlyArray<Role>) =>
   PANEL_ROLES.filter(role => roles.includes(role))
-const emailOf = (value: unknown) => text(value).trim().toLowerCase()
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 
 const adminOnly =
@@ -1362,9 +1414,135 @@ const revokeInvite = adminOnly((db, _req, params) => {
       'ConviteExpiradoException',
       'Este convite já expirou.'
     )
-  db.convites = db.convites.filter(item => item !== invite)
+  closeInvite(db, invite, 'cancelado')
   return ok({})
 })
+
+function closeInvite(
+  db: MockDb,
+  invite: RawInvite,
+  situacao: ClosedInvite['situacao']
+) {
+  db.convites = db.convites.filter(item => item !== invite)
+  db.convitesEncerrados.push({ idConvite: invite.idConvite, situacao })
+}
+
+const expiredLink = () =>
+  businessError(410, 'TokenExpiradoException', 'Este link expirou.')
+const usedLink = () =>
+  businessError(409, 'TokenJaUtilizadoException', 'Este link já foi usado.')
+const invalidLink = () =>
+  businessError(422, 'TokenInvalidoException', 'Link inválido.')
+
+/** invariant: always the same answer, whoever has the e-mail (contract §2);
+ * the link is only in the data, at `/_db/linksDeSenha`. */
+function requestReset(db: MockDb, req: MockRequest): MockResponse {
+  const email = emailOf(isRecord(req.body) ? req.body.email : undefined)
+  const now = Date.now()
+  for (const link of db.linksDeSenha)
+    if (link.email === email) link.expiraEm = new Date(now).toISOString()
+  db.linksDeSenha.push({
+    token: `senha-${randomUUID()}`,
+    email,
+    expiraEm: new Date(now + RESET_LINK_MS).toISOString(),
+    usado: false
+  })
+  return ok({}, 202)
+}
+
+function openResetLink(
+  db: MockDb,
+  token: string | undefined
+): { link: RawResetLink } | { refusal: MockResponse } {
+  const link = db.linksDeSenha.find(item => item.token === token)
+  if (!link) return { refusal: invalidLink() }
+  if (link.usado) return { refusal: usedLink() }
+  return Date.parse(link.expiraEm) > Date.now()
+    ? { link }
+    : { refusal: expiredLink() }
+}
+
+function getResetLink(db: MockDb, _req: MockRequest, params: Params) {
+  const opened = openResetLink(db, params.token)
+  if ('refusal' in opened) return opened.refusal
+  return ok({ email: opened.link.email, nomePessoa: null })
+}
+
+function resetPassword(db: MockDb, req: MockRequest): MockResponse {
+  const body = isRecord(req.body) ? req.body : {}
+  const opened = openResetLink(db, text(body.token))
+  if ('refusal' in opened) return opened.refusal
+  const weak = weakPassword(text(body.senha))
+  if (weak) return businessError(422, 'SenhaFracaException', weak)
+  opened.link.usado = true
+  forgetFailures(db, opened.link.email)
+  return { status: 200, body: {} }
+}
+
+/** why: the invite's id is also its link token, so a link can be opened from
+ * the list of `/_db/convites`; the real token is another value. */
+function openInvite(
+  db: MockDb,
+  token: string | undefined
+): { invite: RawInvite } | { refusal: MockResponse } {
+  const closed = db.convitesEncerrados.find(
+    ({ idConvite }) => idConvite === token
+  )
+  if (closed?.situacao === 'usado') return { refusal: usedLink() }
+  if (closed)
+    return {
+      refusal: businessError(
+        410,
+        'ConviteCanceladoException',
+        'Este convite foi cancelado.'
+      )
+    }
+  const invite = db.convites.find(({ idConvite }) => idConvite === token)
+  if (!invite) return { refusal: invalidLink() }
+  return inviteItem(invite).situacao === 'pendente'
+    ? { invite }
+    : { refusal: expiredLink() }
+}
+
+function getInvite(db: MockDb, _req: MockRequest, params: Params) {
+  const opened = openInvite(db, params.token)
+  if ('refusal' in opened) return opened.refusal
+  const { email, papeis } = opened.invite
+  return ok({
+    email,
+    nomePessoa:
+      db.pessoas.find(({ _email }) => _email === email)?._nome ?? null,
+    papeis: panelRolesOf(papeis)
+  })
+}
+
+function acceptInvite(db: MockDb, req: MockRequest): MockResponse {
+  const body = isRecord(req.body) ? req.body : {}
+  const opened = openInvite(db, text(body.token))
+  if ('refusal' in opened) return opened.refusal
+  const { invite } = opened
+  if (!filled(body.nome))
+    return businessError(400, 'AcessoException', 'Informe o nome.')
+  const weak = weakPassword(text(body.senha))
+  if (weak) return businessError(422, 'SenhaFracaException', weak)
+  if (db.usuarios.some(({ email }) => email === invite.email))
+    return businessError(
+      409,
+      'CredencialJaAtivadaException',
+      'Esta conta já foi ativada'
+    )
+  const person = db.pessoas.find(({ _email }) => _email === invite.email)
+  if (person) person._nome = body.nome.trim()
+  db.usuarios.push({
+    idPessoa: person?._id ?? `usuario-${randomUUID()}`,
+    nome: body.nome.trim(),
+    email: invite.email,
+    papeis: invite.papeis,
+    carteira: []
+  })
+  closeInvite(db, invite, 'usado')
+  return issueSession(db, panelRolesOf(invite.papeis))
+}
 
 const ROUTES: ReadonlyArray<Route> = [
   {
@@ -1384,6 +1562,36 @@ const ROUTES: ReadonlyArray<Route> = [
     pattern: '/auth/logout',
     authenticated: true,
     handler: () => ({ status: 200, body: {} })
+  },
+  {
+    method: 'POST',
+    pattern: '/auth/recuperacao-senha',
+    authenticated: false,
+    handler: requestReset
+  },
+  {
+    method: 'GET',
+    pattern: '/auth/recuperacao-senha/:token',
+    authenticated: false,
+    handler: getResetLink
+  },
+  {
+    method: 'POST',
+    pattern: '/auth/redefinir-senha',
+    authenticated: false,
+    handler: resetPassword
+  },
+  {
+    method: 'GET',
+    pattern: '/auth/convites/:token',
+    authenticated: false,
+    handler: getInvite
+  },
+  {
+    method: 'POST',
+    pattern: '/auth/ativar-conta',
+    authenticated: false,
+    handler: acceptInvite
   },
   {
     method: 'GET',
