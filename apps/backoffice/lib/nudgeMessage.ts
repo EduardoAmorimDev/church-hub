@@ -27,7 +27,7 @@ const WEEKDAYS = [
 
 const NAME_LIST = new Intl.ListFormat('pt-BR', { type: 'conjunction' })
 
-/** "Ana", "Ana e Marcos", "Ana, Marcos e Rui". */
+/** invariant: "Ana", "Ana e Marcos", "Ana, Marcos e Rui". */
 export function joinNames(names: string[]): string {
   return NAME_LIST.format(names)
 }

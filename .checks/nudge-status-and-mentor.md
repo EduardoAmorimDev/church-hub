@@ -5,7 +5,7 @@ Profile: `ui` · handoff: on, um lote.
 Sources:
 
 - `.tasks/nudge-status-and-mentor.md`: critérios 1 a 31, Out of scope, Impact e Unresolved. Os
-  defaults 4 a 12 valem como estão escritos; 1, 2 e 3 bloqueiam o go-live.
+  defaults 4 a 16 valem como estão escritos; 1, 2 e 3 bloqueiam o go-live.
 - Figma IBFC · Backoffice (`HQ5Vfbwug9vzIskrlSIXJW`), página 808:164. **Binding para a
   interface**: 831:203038 (um GC, dois líderes), 831:167621 (lote), 831:185094 (todos cobrados),
   831:188721 (mentor), 831:190127 (lote do mentor), 831:175874 (drawer depois do envio). Abertos
@@ -89,7 +89,7 @@ Provas: `npm test -w web -- <caminho> -t "N<n> "`. `home/` é `app/(panel)/home/
 - **N18b** - Todos cobrados e nada pendente: o herói é "Tudo em dia". `home/HomePage.spec.tsx`
 - **N19** - Linha com "Cobrado hoje por {nome}" em `text-positive`, sem o sufixo e com "Cobrar"; com todos cobrados, sem rodapé. `home/LateGroupsDrawer.spec.tsx`
 - **N20** - Alerta de atenção com nome e hora de São Paulo, antes de "Para", com o envio habilitado; sem cobrança hoje, sem alerta. `nudge/NudgeModal.spec.tsx`
-- **N21** - O recarregamento depois do envio não mostra skeleton e mantém o drawer aberto. `home/HomePage.spec.tsx`
+- **N21** - O recarregamento depois do envio não mostra skeleton e mantém o drawer aberto, também quando ele falha. `home/HomePage.spec.tsx`
 - **N21c** - Avisa com ao menos um sucesso; não avisa se todas falharem. `lib/nudgeStore.spec.tsx`
 - **N22** - No mock, a cobrança do admin aparece para o mentor e vice-versa, e some na virada do dia de São Paulo. `mock/handlers.spec.ts`
 
@@ -151,3 +151,6 @@ Provas: `npm test -w web -- <caminho> -t "N<n> "`. `home/` é `app/(panel)/home/
 ## Handoff
 
 - S1 a S6 somam ~70k tokens de leitura, abaixo de 150k: um lote só.
+- Rodada 1 do verificador: FAIL em N3 e N21. Correções: o recarregamento que falha mantém a lista e
+  avisa (Unresolved 14), N3 cobre id, nome, `diasAtraso` e hora inválidos, e N18 nomeia os três
+  avatares. As linhas 13 a 16 do Unresolved vêm dos achados que são decisão do dono.

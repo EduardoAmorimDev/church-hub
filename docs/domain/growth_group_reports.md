@@ -151,6 +151,13 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - **10.** Texto de apoio de "Sua carteira ainda não tem GCs". Em uso: nenhum.
 - **11.** "5 líderes cobrados" conta GCs ou pessoas? Em uso: GCs.
 - **12.** O toast fica acima do rodapé do drawer? Em uso: no canto da tela, como no DS.
+- **13.** "Cobrar todos" dentro dos 4 segundos de Desfazer inclui o GC que acabou de ser cobrado? Em
+  uso: inclui, e as duas cobranças saem.
+- **14.** O que mostrar quando a lista não recarrega depois do envio? Em uso: a lista anterior, com o
+  aviso para recarregar a página.
+- **15.** "Nenhum GC se reuniu ainda" (RN-08) deve usar os GCs que já se reuniram, como pede o
+  contrato §3? Em uso: zero relatórios entregues, o que é falso se o GC se reuniu e não entregou.
+- **16.** Quem é secretaria e mentor vê os atrasados da carteira? Em uso: não; vale a secretaria.
 
 `.tasks/ibfc-server-home-contracts.md`:
 

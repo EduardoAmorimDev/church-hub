@@ -211,6 +211,32 @@ describe('GET /api/home/late-groups — failures', () => {
       { data: data({ itens: [item('a', { lideres: [] })] }) }
     ],
     [
+      'no GC id',
+      { data: data({ itens: [item('a', { idGrupoCrescimento: undefined })] }) }
+    ],
+    [
+      'no GC name',
+      {
+        data: data({ itens: [item('a', { nomeGrupoCrescimento: undefined })] })
+      }
+    ],
+    [
+      'no diasAtraso',
+      { data: data({ itens: [item('a', { diasAtraso: undefined })] }) }
+    ],
+    [
+      'a cobradoHoje with an invalid time',
+      {
+        data: data({
+          itens: [
+            item('a', {
+              cobradoHoje: { porNome: 'Mentor Fictício', em: 'ontem' }
+            })
+          ]
+        })
+      }
+    ],
+    [
       'a leader with no name',
       { data: data({ itens: [item('a', { lideres: [{ idPessoa: 'x' }] })] }) }
     ],

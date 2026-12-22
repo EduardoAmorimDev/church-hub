@@ -513,7 +513,7 @@ function recordNudge(db: MockDb, groupId: string): Nudge {
   return nudge
 }
 
-/** The body in use today, still accepted by the proposal (contract §4). */
+/** why: the body in use today is still accepted by the proposal (contract §4). */
 function nudgeByReport(
   db: MockDb,
   report: Report | undefined,

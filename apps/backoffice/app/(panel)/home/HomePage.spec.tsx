@@ -74,7 +74,7 @@ const GROUPS: LateGroup[] = [
   })
 ]
 
-/** The set as the backend orders it: the last `count` GCs nudged today. */
+/** invariant: the set as the backend orders it, the last `count` GCs nudged today. */
 const withNudged = (count: number): LateGroup[] =>
   GROUPS.map((group, index) =>
     index >= GROUPS.length - count ? { ...group, nudgedToday: NUDGED } : group
@@ -513,7 +513,12 @@ describe('HomePage — nudged today', () => {
   }
 
   it('N18 with every GC nudged it is a neutral support card, and Solicitações the hero', async () => {
-    mockApi({ late: [lateBody(withNudged(5))], requests: summaryApi() })
+    // why: the avatars show first and last initials, so the names must differ.
+    const groups = withNudged(5).map((group, index) => ({
+      ...group,
+      groupName: `GC Exemplo ${index + 1}`
+    }))
+    mockApi({ late: [lateBody(groups)], requests: summaryApi() })
     const { user } = setup()
     await screen.findByText('Todos cobrados hoje')
 
@@ -528,7 +533,9 @@ describe('HomePage — nudged today', () => {
     expect(
       card.getByRole('heading', { name: 'GCs com relatório atrasado' })
     ).toBeInTheDocument()
-    expect(card.getAllByText(/^G\w$/)).toHaveLength(3)
+    expect(
+      card.getAllByText(/^G\w$/).map(avatar => avatar.textContent)
+    ).toEqual(['G1', 'G2', 'G3'])
     expect(card.getByText('+2')).toBeInTheDocument()
     expect(card.queryByRole('button', { name: 'Cobrar todos' })).toBeNull()
 
@@ -582,6 +589,32 @@ describe('HomePage — nudged today', () => {
     expect(
       within(drawer).getByText('Cobrado hoje por Mentor Fictício')
     ).toBeInTheDocument()
+  })
+})
+
+describe('HomePage — a reload that fails', () => {
+  it('N21 keeps the drawer and its rows, and warns the list is stale', async () => {
+    const warning = jest.spyOn(toast, 'warning')
+    mockApi({ late: [lateBody(GROUPS), json({}, 500)] })
+    const { user } = setup()
+    await screen.findByText('5')
+    await user.click(
+      within(heroCell()).getByRole('button', { name: 'Ver os 5' })
+    )
+    const drawer = screen.getByRole('dialog', {
+      name: 'GCs com relatório atrasado'
+    })
+
+    act(() => mockSentListeners.forEach(listener => listener()))
+    await waitFor(() => expect(warning).toHaveBeenCalledTimes(1))
+
+    expect(warning).toHaveBeenCalledWith({
+      title:
+        'Não foi possível atualizar a lista de atrasados. Recarregue a página.'
+    })
+    expect(drawer).toBeInTheDocument()
+    expect(within(drawer).getAllByRole('listitem')).toHaveLength(5)
+    expect(screen.queryByText('Não foi possível carregar')).toBeNull()
   })
 })
 

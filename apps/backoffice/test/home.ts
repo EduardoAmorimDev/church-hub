@@ -5,7 +5,7 @@ import type { LateGroup } from '~/types/home'
 /** why: Wednesday, the church's day the home specs run on. */
 const TODAY = '2026-10-07'
 
-/** A synthetic late GC; its dates follow `lateDays` back from `TODAY`. */
+/** invariant: a synthetic late GC whose dates follow `lateDays` back from `TODAY`. */
 export function fakeLateGroup(
   slug: string,
   leaderNames: string[],

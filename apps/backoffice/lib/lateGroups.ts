@@ -34,7 +34,7 @@ export function isLongLate(lateDays: number): boolean {
   return lateDays > 14
 }
 
-/** "2 relatórios", "há 1 semana" or "desde ter", the first late day. */
+/** invariant: "2 relatórios", "há 1 semana" or "desde ter", the first late day. */
 export function lateSuffix({
   reportCount,
   lateDays,

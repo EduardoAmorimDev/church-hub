@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { toast } from '@church/ui/molecules/Toast'
 import { PageBody } from '@church/ui/organisms/PageBody'
 import { formatBannerDate, greetingLine } from '~/lib/greeting'
 import {
@@ -58,6 +59,9 @@ type SummaryState =
     }
   | { status: 'error' }
   | { status: 'forbidden' }
+
+const STALE_LIST =
+  'Não foi possível atualizar a lista de atrasados. Recarregue a página.'
 
 // invariant: a support card previews its first 3 (Figma 831:185094).
 const MAX_AVATARS = 3
@@ -131,7 +135,7 @@ export function HomePage() {
   // invariant: it never sets `loading`, so the drawer a nudge was sent from
   // stays open while the set reloads.
   const loadLate = useCallback(
-    () =>
+    (paint: (next: LateState) => void = setLate) =>
       latestLateLoad(
         homeService
           .lateGroups()
@@ -147,9 +151,22 @@ export function HomePage() {
                 : { status: 'forbidden' }
           )
           .catch((): LateState => ({ status: 'error' })),
-        setLate
+        paint
       ),
     [latestLateLoad]
+  )
+
+  // why: a failed reload keeps the list it could not replace, and says so,
+  // because the GC just nudged still reads as not nudged.
+  const reloadLate = useCallback(
+    () =>
+      loadLate(next => {
+        if (next.status === 'error') toast.warning({ title: STALE_LIST })
+        setLate(current =>
+          next.status === 'error' && current.status === 'ready' ? current : next
+        )
+      }),
+    [loadLate]
   )
 
   const retryLate = () => {
@@ -162,8 +179,8 @@ export function HomePage() {
   useEffect(() => {
     if (!seesLate) return
     void loadLate()
-    return onNudgesSent(loadLate)
-  }, [seesLate, loadLate])
+    return onNudgesSent(reloadLate)
+  }, [seesLate, loadLate, reloadLate])
 
   // invariant: it never sets `loading`, so a reload after a decision swaps
   // the numbers with no skeleton.
