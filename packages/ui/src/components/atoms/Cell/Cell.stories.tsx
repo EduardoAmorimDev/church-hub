@@ -60,6 +60,15 @@ export const WithAvatar: StoryObj<typeof Cell> = {
   }
 }
 
+export const WithGivenInitials: StoryObj<typeof Cell> = {
+  args: {
+    initials: '@',
+    label: 'convite@exemplo.com',
+    paragraph: 'Convite ainda não aceito',
+    type: 'avatar'
+  }
+}
+
 export const WithAvatarGroup: StoryObj<typeof Cell> = {
   args: {
     people: [

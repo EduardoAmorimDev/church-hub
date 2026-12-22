@@ -59,6 +59,8 @@ type DataCellProps =
       heading?: false
       /** The person's name: the Avatar's initials and the cell's label. */
       label: string
+      /** why: a row with no person yet (an invite) shows "@", not a letter. */
+      initials?: string
       paragraph?: string
       src?: AvatarProps['src']
       type: 'avatar'

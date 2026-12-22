@@ -126,6 +126,7 @@ export const Cell = (props: CellProps) => {
         <Avatar
           aria-hidden="true"
           alt={props.label}
+          initials={props.initials}
           size="small"
           src={props.src ?? ''}
         />

@@ -336,6 +336,12 @@ describe('Cell', () => {
     })
   })
 
+  it('ST25 the avatar cell shows the given initials instead of the label ones', () => {
+    render(<Cell initials="@" label="convite@exemplo.com" type="avatar" />)
+
+    expect(screen.getByRole('img', { hidden: true })).toHaveTextContent(/^@$/)
+  })
+
   it('avatar group cell (C97)', () => {
     render(
       <Cell
