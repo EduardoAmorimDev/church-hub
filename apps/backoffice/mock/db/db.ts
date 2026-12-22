@@ -1,5 +1,6 @@
 import { daysBefore } from '~/lib/churchDate'
 import type { Gender, MemberStatus } from '~/types/members'
+import type { Role } from '~/types/profile'
 import type {
   ChangeRequestDetail,
   RequestAddress,
@@ -95,6 +96,22 @@ export type RawVisitor = {
  * changes; it scopes the mentor and never leaves the mock. */
 export type RawRequest = ChangeRequestDetail & { idAlvo: string }
 
+/** invariant: `papeis` may hold `lider`, which no settings route shows. */
+export type RawPanelUser = {
+  idPessoa: string
+  nome: string
+  email: string
+  papeis: Role[]
+  carteira: string[]
+}
+
+export type RawInvite = {
+  idConvite: string
+  email: string
+  papeis: Role[]
+  expiraEm: string
+}
+
 export type MockDb = {
   perfil: { id: string; nome: string; email: string; telefone: string }
   pessoas: RawPerson[]
@@ -105,7 +122,12 @@ export type MockDb = {
   solicitacoes: RawRequest[]
   /** invariant: the ids of the GCs a `mentor` session follows. */
   carteiraMentor: string[]
+  /** invariant: the first one is `perfil`, whose name and e-mail win. */
+  usuarios: RawPanelUser[]
+  convites: RawInvite[]
 }
+
+const ADMIN_ID = 'pessoa-admin'
 
 export const SEED_PEOPLE = 30
 export const SEED_GROUPS = 8
@@ -545,6 +567,53 @@ function decidedRequest(index: number, now: number): RawRequest {
   })
 }
 
+/** invariant: this user's carteira is `carteiraMentor`, so an edit in the
+ * settings changes what the mentor session sees on the home. */
+export const MENTOR_USER_ID = 'usuario-mentor'
+export const INVITE_DAYS = 7
+
+const panelUser = (
+  key: string,
+  nome: string,
+  papeis: Role[],
+  carteira: string[] = []
+): RawPanelUser => ({
+  idPessoa: `usuario-${key}`,
+  nome,
+  email: `${key}@example.test`,
+  papeis,
+  carteira
+})
+
+function panelUsers(): RawPanelUser[] {
+  return [
+    { ...panelUser('admin', 'Admin Exemplo', ['admin']), idPessoa: ADMIN_ID },
+    panelUser('admin-lider', 'Bruna Exemplo', ['admin', 'lider']),
+    panelUser('mentor', 'Mentor Exemplo', ['mentor']),
+    panelUser('mentor-lider', 'Nova Mentora Exemplo', ['mentor', 'lider']),
+    panelUser('secretaria', 'Secretaria Exemplo', ['secretaria']),
+    panelUser(
+      'secretaria-mentor',
+      'Secretária Mentora Exemplo',
+      ['secretaria', 'mentor'],
+      ['gc-4']
+    )
+  ]
+}
+
+function invites(now: number): RawInvite[] {
+  const invite = (key: string, papeis: Role[], days: number): RawInvite => ({
+    idConvite: `convite-${key}`,
+    email: `convite-${key}@example.test`,
+    papeis,
+    expiraEm: new Date(now + days * DAY_MS).toISOString()
+  })
+  return [
+    invite('expirado', ['mentor'], -2),
+    invite('pendente', ['secretaria'], 5)
+  ]
+}
+
 export const SEED_DECIDED_REQUESTS = 17
 
 /** A fresh copy of the synthetic seed; the mock keeps it in memory only. */
@@ -554,7 +623,7 @@ export function createSeed(): MockDb {
   const groups = range(SEED_GROUPS).map(i => group(i + 1))
   return {
     perfil: {
-      id: 'pessoa-admin',
+      id: ADMIN_ID,
       nome: 'Admin Exemplo',
       email: 'admin@example.test',
       telefone: '11900000000'
@@ -570,6 +639,8 @@ export function createSeed(): MockDb {
       ...pendingRequests(now),
       ...range(SEED_DECIDED_REQUESTS).map(i => decidedRequest(i + 11, now))
     ],
-    carteiraMentor: [...MENTOR_GROUPS]
+    carteiraMentor: [...MENTOR_GROUPS],
+    usuarios: panelUsers(),
+    convites: invites(now)
   }
 }

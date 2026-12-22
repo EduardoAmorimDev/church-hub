@@ -22,6 +22,19 @@ import { GET as getRequest } from '~/app/api/requests/[id]/route'
 import { POST as decideRequest } from '~/app/api/requests/[id]/decision/route'
 import { POST as approveRequests } from '~/app/api/requests/approve/route'
 import { GET as requestsSummary } from '~/app/api/requests/summary/route'
+import {
+  GET as getMyProfile,
+  PATCH as updateMyProfile
+} from '~/app/api/settings/profile/route'
+import { POST as changePassword } from '~/app/api/settings/password/route'
+import { GET as listUsers } from '~/app/api/settings/users/route'
+import {
+  DELETE as deactivateUser,
+  PUT as updateUser
+} from '~/app/api/settings/users/[id]/route'
+import { POST as createInvite } from '~/app/api/settings/invites/route'
+import { DELETE as revokeInvite } from '~/app/api/settings/invites/[id]/route'
+import { POST as resendInvite } from '~/app/api/settings/invites/[id]/resend/route'
 import { readBackendSession } from '~/lib/server/backend'
 import { SESSION_COOKIE } from '~/lib/server/session'
 import { createSeed } from '~/mock/db'
@@ -539,5 +552,83 @@ describe('change requests through the BFF over the mock — criterion 67', () =>
         }
       ]
     })
+  })
+})
+
+describe('the settings routes read every mock answer', () => {
+  const send = (method: string, body?: unknown) =>
+    new Request('http://localhost/api/settings', {
+      method,
+      body: body === undefined ? undefined : JSON.stringify(body)
+    })
+  const withId = (id: string) => ({ params: Promise.resolve({ id }) })
+
+  beforeEach(async () => {
+    const login = handle(
+      createSeed(),
+      request('POST', '/auth/login', {
+        body: { email: 'a@example.test', senha: 'x' }
+      })
+    )
+    const session = login && (await readBackendSession(toResponse(login)))
+    if (!session) throw new Error('no mock session')
+    mockCookies = createCookieStore({
+      [SESSION_COOKIE]: await sealSession({ ...session, rememberMe: false })
+    })
+    routeFetchToMock()
+  })
+
+  it('ST61 profile and password', async () => {
+    const mine = await getMyProfile()
+    expect(mine.status).toBe(200)
+    const { data } = await mine.json()
+
+    const saved = await updateMyProfile(
+      send('PATCH', { ...data, name: 'Admin Novo Exemplo' })
+    )
+    await expect(saved.json()).resolves.toEqual({
+      data: { ...data, name: 'Admin Novo Exemplo' }
+    })
+    const changed = await changePassword(
+      send('POST', { currentPassword: 'atual', newPassword: 'nova-fake-1' })
+    )
+    expect(changed.status).toBe(204)
+    expect((await getMyProfile()).status).toBe(200)
+  })
+
+  it('ST61 users: list, edit and deactivate', async () => {
+    const { data } = await (await listUsers()).json()
+    expect(data.users).toHaveLength(6)
+    expect(data.invites).toHaveLength(2)
+
+    const edited = await updateUser(
+      send('PUT', { roles: ['mentor'], groupIds: ['gc-2'] }),
+      withId('usuario-secretaria')
+    )
+    await expect(edited.json()).resolves.toMatchObject({
+      data: { roles: ['mentor'], groupIds: ['gc-2'] }
+    })
+    const removed = await deactivateUser(
+      send('DELETE'),
+      withId('usuario-secretaria')
+    )
+    expect(removed.status).toBe(200)
+  })
+
+  it('ST61 invites: create, resend and revoke', async () => {
+    const created = await createInvite(
+      send('POST', { email: 'novo@example.test', roles: ['admin'] })
+    )
+    expect(created.status).toBe(201)
+    const { data } = await created.json()
+
+    const sent = await resendInvite(send('POST'), withId(data.id))
+    await expect(sent.json()).resolves.toEqual({ data })
+    expect((await revokeInvite(send('DELETE'), withId(data.id))).status).toBe(
+      200
+    )
+    expect((await revokeInvite(send('DELETE'), withId(data.id))).status).toBe(
+      204
+    )
   })
 })

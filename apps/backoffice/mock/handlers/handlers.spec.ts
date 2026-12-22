@@ -58,7 +58,7 @@ const PERSON_INPUT = {
 }
 
 describe('mock routes', () => {
-  it('mocks exactly the 24 ibfc-server endpoints the backoffice consumes', () => {
+  it('mocks exactly the 32 ibfc-server endpoints the backoffice consumes', () => {
     expect(MOCKED_ROUTES).toEqual([
       'POST /auth/login',
       'POST /auth/refresh',
@@ -83,7 +83,15 @@ describe('mock routes', () => {
       'GET /admin/solicitacoes',
       'GET /admin/solicitacoes/:idSolicitacao',
       'POST /admin/solicitacoes/:idSolicitacao/decisao',
-      'POST /admin/solicitacoes/aprovar'
+      'POST /admin/solicitacoes/aprovar',
+      'PATCH /admin/perfil',
+      'POST /admin/perfil/senha',
+      'GET /admin/usuarios',
+      'PUT /admin/usuarios/:idPessoa/acesso',
+      'DELETE /admin/usuarios/:idPessoa/acesso',
+      'POST /admin/convites',
+      'POST /admin/convites/:idConvite/reenviar',
+      'DELETE /admin/convites/:idConvite'
     ])
   })
 
@@ -1630,5 +1638,258 @@ describe('the search — Unresolved 14', () => {
 
     expect(asked?.solicitante.nome).toBe('Pessoa Exemplo 20')
     expect(listOf({ busca: 'Pessoa Exemplo 20' })).toEqual([])
+  })
+})
+
+describe('settings routes', () => {
+  type RawUser = {
+    idPessoa: string
+    nome: string
+    papeis: string[]
+    carteira: string[]
+    voce: boolean
+  }
+  type RawInvite = {
+    idConvite: string
+    email: string
+    papeis: string[]
+    situacao: string
+    expiraEm: string
+  }
+  const ADMIN = { headers: bearerWith('admin') }
+  const as = (body: unknown) => ({ ...ADMIN, body })
+  const access = (id: string) => `/admin/usuarios/${id}/acesso`
+  const list = () =>
+    data<{ usuarios: RawUser[]; convites: RawInvite[] }>(
+      answer('GET', '/admin/usuarios', ADMIN)
+    )
+  const userOf = (id: string) =>
+    list().usuarios.find(user => user.idPessoa === id)
+  const errorOf = (response: MockResponse) => [
+    response.status,
+    (response.body as { error: string }).error
+  ]
+  const DAY = 24 * 60 * 60 * 1000
+
+  it('ST22 lists users by name, then pending and expired invites', () => {
+    const { usuarios, convites } = list()
+
+    expect(usuarios.map(({ nome }) => nome)).toEqual([
+      'Admin Exemplo',
+      'Bruna Exemplo',
+      'Mentor Exemplo',
+      'Nova Mentora Exemplo',
+      'Secretaria Exemplo',
+      'Secretária Mentora Exemplo'
+    ])
+    expect(usuarios.filter(({ voce }) => voce)).toHaveLength(1)
+    expect(usuarios.flatMap(({ papeis }) => papeis)).not.toContain('lider')
+    expect(convites.map(({ situacao }) => situacao)).toEqual([
+      'pendente',
+      'expirado'
+    ])
+  })
+
+  it('ST12 saves the profile at once; ST13 refuses an e-mail in use', () => {
+    const input = {
+      nome: 'Admin Novo Exemplo',
+      telefone: '11900000098',
+      email: 'novo@example.test'
+    }
+
+    expect(answer('PATCH', '/admin/perfil', as(input)).status).toBe(200)
+    expect(userOf('pessoa-admin')?.nome).toBe('Admin Novo Exemplo')
+    expect(
+      errorOf(
+        answer(
+          'PATCH',
+          '/admin/perfil',
+          as({ ...input, email: 'mentor@example.test' })
+        )
+      )
+    ).toEqual([409, 'EmailEmUsoException'])
+    expect(
+      answer('PATCH', '/admin/perfil', as({ ...input, nome: ' ' })).status
+    ).toBe(400)
+  })
+
+  it('ST18 refuses the wrong password; ST17 a weak one; ST19 renews', () => {
+    const change = (senhaAtual: string, novaSenha: string) =>
+      answer('POST', '/admin/perfil/senha', as({ senhaAtual, novaSenha }))
+
+    expect(errorOf(change('errada', 'nova-fake-1'))).toEqual([
+      422,
+      'SenhaAtualIncorretaException'
+    ])
+    expect(errorOf(change('atual', 'curta1'))).toEqual([
+      422,
+      'SenhaFracaException'
+    ])
+    expect(data(change('atual', 'nova-fake-1'))).toMatchObject({
+      accessToken: expect.any(String),
+      refreshToken: expect.any(String)
+    })
+  })
+
+  it('ST36 invites an unknown e-mail for 7 days (ST40)', () => {
+    const created = answer(
+      'POST',
+      '/admin/convites',
+      as({ email: 'desconhecido@example.test', papeis: ['mentor'] })
+    )
+
+    expect(created.status).toBe(201)
+    expect(Object.keys(data(created)).sort()).toEqual([
+      'email',
+      'expiraEm',
+      'idConvite',
+      'papeis',
+      'situacao'
+    ])
+    expect(Date.parse(data<RawInvite>(created).expiraEm)).toBe(
+      NOW.getTime() + 7 * DAY
+    )
+    const situation = () =>
+      list().convites.find(({ email }) => email === 'desconhecido@example.test')
+        ?.situacao
+    jest.setSystemTime(NOW.getTime() + 7 * DAY - 1000)
+    expect(situation()).toBe('pendente')
+    jest.setSystemTime(NOW.getTime() + 7 * DAY)
+    expect(situation()).toBe('expirado')
+  })
+
+  it('ST37 refuses who already has access; ST38 replaces an open invite', () => {
+    const invite = (email: string, papeis: string[]) =>
+      answer('POST', '/admin/convites', as({ email, papeis }))
+
+    expect(errorOf(invite('MENTOR@example.test', ['admin']))).toEqual([
+      409,
+      'AcessoExistenteException'
+    ])
+    const again = data<RawInvite>(
+      invite('convite-pendente@example.test', ['admin', 'mentor'])
+    )
+    const rows = list().convites.filter(
+      ({ email }) => email === 'convite-pendente@example.test'
+    )
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      idConvite: again.idConvite,
+      papeis: ['admin', 'mentor']
+    })
+    expect(again.idConvite).not.toBe('convite-pendente')
+  })
+
+  it.each([[[]], [['lider']], ['admin']])(
+    'ST33 / ST49 refuses the roles %j',
+    papeis => {
+      expect(
+        answer(
+          'POST',
+          '/admin/convites',
+          as({ email: 'x@example.test', papeis })
+        ).status
+      ).toBe(400)
+      expect(
+        answer(
+          'PUT',
+          access('usuario-secretaria'),
+          as({ papeis, carteira: [] })
+        ).status
+      ).toBe(400)
+    }
+  )
+
+  it('ST48 an edit keeps Líder; ST47 the carteira follows Mentor', () => {
+    const edit = (papeis: string[], carteira: string[]) =>
+      answer('PUT', access('usuario-mentor-lider'), as({ papeis, carteira }))
+    const raw = () =>
+      db.usuarios.find(user => user.idPessoa === 'usuario-mentor-lider')
+
+    expect(data<RawUser>(edit(['mentor'], ['gc-1', 'gc-5']))).toMatchObject({
+      papeis: ['mentor'],
+      carteira: ['gc-1', 'gc-5']
+    })
+    expect(raw()?.papeis).toEqual(['mentor', 'lider'])
+    expect(data<RawUser>(edit(['secretaria'], ['gc-1'])).carteira).toEqual([])
+    expect(raw()?.papeis).toEqual(['secretaria', 'lider'])
+    expect(edit(['mentor'], ['gc-inexistente']).status).toBe(400)
+  })
+
+  it('ST52 one GC in two carteiras, and the mentor session follows its own', () => {
+    for (const id of ['usuario-mentor', 'usuario-secretaria-mentor'])
+      answer('PUT', access(id), as({ papeis: ['mentor'], carteira: ['gc-6'] }))
+
+    expect(userOf('usuario-mentor')?.carteira).toEqual(['gc-6'])
+    expect(userOf('usuario-secretaria-mentor')?.carteira).toEqual(['gc-6'])
+    expect(db.carteiraMentor).toEqual(['gc-6'])
+  })
+
+  it('ST54 deactivating leaves the list, keeps Líder; ST58 then 204', () => {
+    const remove = () => answer('DELETE', access('usuario-admin-lider'), ADMIN)
+
+    expect(remove().status).toBe(200)
+    expect(userOf('usuario-admin-lider')).toBeUndefined()
+    expect(
+      db.usuarios.find(user => user.idPessoa === 'usuario-admin-lider')?.papeis
+    ).toEqual(['lider'])
+    expect(remove().status).toBe(204)
+  })
+
+  it.each(['convite-pendente', 'convite-expirado'])(
+    'ST55 resending %s gives 7 new days',
+    id => {
+      const sent = answer('POST', `/admin/convites/${id}/reenviar`, ADMIN)
+
+      expect(data(sent)).toMatchObject({
+        situacao: 'pendente',
+        expiraEm: new Date(NOW.getTime() + 7 * DAY).toISOString()
+      })
+    }
+  )
+
+  it('ST56 revokes a pending invite; ST58 a gone one is 204, an expired 409', () => {
+    const revoke = (id: string) =>
+      answer('DELETE', `/admin/convites/${id}`, ADMIN)
+
+    expect(revoke('convite-pendente').status).toBe(200)
+    expect(list().convites).toHaveLength(1)
+    expect(revoke('convite-pendente').status).toBe(204)
+    expect(
+      answer('POST', '/admin/convites/convite-pendente/reenviar', ADMIN).status
+    ).toBe(204)
+    expect(errorOf(revoke('convite-expirado'))).toEqual([
+      409,
+      'ConviteExpiradoException'
+    ])
+  })
+
+  it('ST62 nobody changes or removes their own access', () => {
+    for (const method of ['PUT', 'DELETE'])
+      expect(
+        answer(
+          method,
+          access('pessoa-admin'),
+          as({ papeis: ['mentor'], carteira: [] })
+        )
+      ).toMatchObject({
+        status: 409,
+        body: { message: 'Você não pode mudar o próprio acesso.' }
+      })
+    expect(userOf('pessoa-admin')?.papeis).toEqual(['admin'])
+  })
+
+  it.each([
+    ['GET', '/admin/usuarios'],
+    ['PUT', '/admin/usuarios/usuario-mentor/acesso'],
+    ['DELETE', '/admin/usuarios/usuario-mentor/acesso'],
+    ['POST', '/admin/convites'],
+    ['POST', '/admin/convites/convite-pendente/reenviar'],
+    ['DELETE', '/admin/convites/convite-pendente']
+  ])('ST60 %s %s is 403 for who is not an administrator', (method, path) => {
+    for (const roles of [['mentor'], ['secretaria', 'mentor'], ['lider']])
+      expect(
+        answer(method, path, { headers: bearerWith(...roles), body: {} }).status
+      ).toBe(403)
   })
 })

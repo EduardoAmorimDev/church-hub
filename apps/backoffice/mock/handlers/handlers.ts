@@ -19,10 +19,13 @@ import type {
   VisitorGroup,
   VisitorItem
 } from '~/types/visitors'
+import { INVITE_DAYS, MENTOR_USER_ID } from '../db'
 import type {
   GrowthGroup,
   MockDb,
   Nudge,
+  RawInvite,
+  RawPanelUser,
   RawPerson,
   RawRequest,
   RawVisitor,
@@ -1148,6 +1151,221 @@ const approveRequests = scoped((db, req, _params, inScope) => {
   return ok(result)
 })
 
+const PANEL_ROLES: ReadonlyArray<Role> = ['admin', 'mentor', 'secretaria']
+/** why: the mock keeps no password, so this one is the only wrong answer. */
+export const WRONG_MOCK_PASSWORD = 'errada'
+
+const panelRolesOf = (roles: ReadonlyArray<Role>) =>
+  PANEL_ROLES.filter(role => roles.includes(role))
+const emailOf = (value: unknown) => text(value).trim().toLowerCase()
+const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+
+const adminOnly =
+  (handler: Handler): Handler =>
+  (db, req, params) =>
+    rolesOf(req).includes('admin') ? handler(db, req, params) : forbidden()
+
+const panelOnly =
+  (handler: Handler): Handler =>
+  (db, req, params) =>
+    panelRolesOf(rolesOf(req)).length > 0
+      ? handler(db, req, params)
+      : forbidden()
+
+function updateProfile(db: MockDb, req: MockRequest): MockResponse {
+  const body = isRecord(req.body) ? req.body : {}
+  const nome = text(body.nome).trim()
+  const telefone = text(body.telefone)
+  const email = emailOf(body.email)
+  if (nome === '' || !/^\d{10,11}$/.test(telefone) || !isEmail(email))
+    return businessError(400, 'PerfilException', 'Dados do perfil inválidos.')
+  const taken =
+    db.pessoas.some(person => person._email === email) ||
+    db.usuarios.some(
+      user => user.idPessoa !== db.perfil.id && user.email === email
+    )
+  if (taken)
+    return businessError(
+      409,
+      'EmailEmUsoException',
+      'Este e-mail já está em uso.'
+    )
+  Object.assign(db.perfil, { nome, telefone, email })
+  return ok(db.perfil)
+}
+
+// invariant: the order of the backend's password policy.
+function weakPassword(password: string): string | null {
+  if (password === '') return 'Senha é obrigatória'
+  if (password.length < 8) return 'A senha deve ter no mínimo 8 caracteres'
+  if (!/\p{L}/u.test(password) || !/\d/.test(password))
+    return 'A senha deve conter letras e números'
+  return /\s/.test(password) ? 'A senha não pode conter espaços' : null
+}
+
+function changePassword(db: MockDb, req: MockRequest): MockResponse {
+  const body = isRecord(req.body) ? req.body : {}
+  if (!filled(body.senhaAtual) || body.senhaAtual === WRONG_MOCK_PASSWORD)
+    return businessError(
+      422,
+      'SenhaAtualIncorretaException',
+      'A senha atual não confere.'
+    )
+  const weak = weakPassword(text(body.novaSenha))
+  return weak
+    ? businessError(422, 'SenhaFracaException', weak)
+    : issueSession(db, rolesOf(req))
+}
+
+const walletOf = (db: MockDb, user: RawPanelUser) =>
+  user.idPessoa === MENTOR_USER_ID ? db.carteiraMentor : user.carteira
+
+function panelUserItem(db: MockDb, user: RawPanelUser) {
+  const voce = user.idPessoa === db.perfil.id
+  const { nome, email } = voce ? db.perfil : user
+  return {
+    idPessoa: user.idPessoa,
+    nome,
+    email,
+    papeis: panelRolesOf(user.papeis),
+    carteira: user.papeis.includes('mentor') ? walletOf(db, user) : [],
+    voce
+  }
+}
+
+const inviteItem = (invite: RawInvite) => ({
+  ...invite,
+  papeis: panelRolesOf(invite.papeis),
+  situacao: Date.parse(invite.expiraEm) > Date.now() ? 'pendente' : 'expirado'
+})
+
+const withAccess = (db: MockDb) =>
+  db.usuarios.filter(user => panelRolesOf(user.papeis).length > 0)
+
+const listPanelUsers = adminOnly(db =>
+  ok({
+    usuarios: withAccess(db)
+      .map(user => panelUserItem(db, user))
+      .sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+    convites: db.convites
+      .map(inviteItem)
+      .sort(
+        (a, b) =>
+          Number(a.situacao === 'expirado') -
+            Number(b.situacao === 'expirado') ||
+          a.email.localeCompare(b.email, 'pt-BR')
+      )
+  })
+)
+
+const noRoleChosen = () =>
+  businessError(400, 'AcessoException', 'Escolha pelo menos um papel.')
+
+/** invariant: `null` when the list is empty or holds anything but a Painel
+ * role, `lider` included. */
+function rolesInput(value: unknown): Role[] | null {
+  if (!Array.isArray(value) || value.length === 0) return null
+  const roles = panelRolesOf(value)
+  return roles.length === new Set(value).size ? roles : null
+}
+
+/** invariant: every write skips the caller's own access (contract §6, §7). */
+const onAccess = (
+  change: (db: MockDb, user: RawPanelUser, req: MockRequest) => MockResponse
+): Handler =>
+  adminOnly((db, req, params) => {
+    const user = withAccess(db).find(
+      ({ idPessoa }) => idPessoa === params.idPessoa
+    )
+    if (!user) return noContent()
+    return user.idPessoa === db.perfil.id
+      ? businessError(
+          409,
+          'AcessoProprioException',
+          'Você não pode mudar o próprio acesso.'
+        )
+      : change(db, user, req)
+  })
+
+function setAccess(
+  db: MockDb,
+  user: RawPanelUser,
+  roles: Role[],
+  wallet: string[]
+) {
+  user.papeis = [...roles, ...user.papeis.filter(role => role === 'lider')]
+  if (user.idPessoa === MENTOR_USER_ID) db.carteiraMentor = wallet
+  else user.carteira = wallet
+}
+
+const updateAccess = onAccess((db, user, req) => {
+  const body = isRecord(req.body) ? req.body : {}
+  const roles = rolesInput(body.papeis)
+  if (!roles) return noRoleChosen()
+  const wallet: unknown[] = Array.isArray(body.carteira) ? body.carteira : []
+  const groups = db.gruposCrescimento
+    .map(({ id }) => id)
+    .filter(id => wallet.includes(id))
+  if (groups.length !== new Set(wallet).size)
+    return businessError(400, 'AcessoException', 'GC desconhecido.')
+  setAccess(db, user, roles, roles.includes('mentor') ? groups : [])
+  return ok(panelUserItem(db, user))
+})
+
+const removeAccess = onAccess((db, user) => {
+  setAccess(db, user, [], [])
+  return ok({})
+})
+
+const inviteExpiry = () =>
+  new Date(Date.now() + INVITE_DAYS * DAY_MS).toISOString()
+
+const createInvite = adminOnly((db, req) => {
+  const body = isRecord(req.body) ? req.body : {}
+  const email = emailOf(body.email)
+  if (!isEmail(email))
+    return businessError(400, 'ConviteException', 'Informe um e-mail válido.')
+  const papeis = rolesInput(body.papeis)
+  if (!papeis) return noRoleChosen()
+  if (withAccess(db).some(user => panelUserItem(db, user).email === email))
+    return businessError(
+      409,
+      'AcessoExistenteException',
+      'Este e-mail já tem acesso ao Painel.'
+    )
+  const invite: RawInvite = {
+    idConvite: `convite-${randomUUID()}`,
+    email,
+    papeis,
+    expiraEm: inviteExpiry()
+  }
+  db.convites = [...db.convites.filter(item => item.email !== email), invite]
+  return ok(inviteItem(invite), 201)
+})
+
+const findInvite = (db: MockDb, params: Params) =>
+  db.convites.find(({ idConvite }) => idConvite === params.idConvite)
+
+const resendInvite = adminOnly((db, _req, params) => {
+  const invite = findInvite(db, params)
+  if (!invite) return noContent()
+  invite.expiraEm = inviteExpiry()
+  return ok(inviteItem(invite))
+})
+
+const revokeInvite = adminOnly((db, _req, params) => {
+  const invite = findInvite(db, params)
+  if (!invite) return noContent()
+  if (inviteItem(invite).situacao === 'expirado')
+    return businessError(
+      409,
+      'ConviteExpiradoException',
+      'Este convite já expirou.'
+    )
+  db.convites = db.convites.filter(item => item !== invite)
+  return ok({})
+})
+
 const ROUTES: ReadonlyArray<Route> = [
   {
     method: 'POST',
@@ -1294,6 +1512,54 @@ const ROUTES: ReadonlyArray<Route> = [
     pattern: '/admin/solicitacoes/aprovar',
     authenticated: true,
     handler: approveRequests
+  },
+  {
+    method: 'PATCH',
+    pattern: '/admin/perfil',
+    authenticated: true,
+    handler: panelOnly(updateProfile)
+  },
+  {
+    method: 'POST',
+    pattern: '/admin/perfil/senha',
+    authenticated: true,
+    handler: panelOnly(changePassword)
+  },
+  {
+    method: 'GET',
+    pattern: '/admin/usuarios',
+    authenticated: true,
+    handler: listPanelUsers
+  },
+  {
+    method: 'PUT',
+    pattern: '/admin/usuarios/:idPessoa/acesso',
+    authenticated: true,
+    handler: updateAccess
+  },
+  {
+    method: 'DELETE',
+    pattern: '/admin/usuarios/:idPessoa/acesso',
+    authenticated: true,
+    handler: removeAccess
+  },
+  {
+    method: 'POST',
+    pattern: '/admin/convites',
+    authenticated: true,
+    handler: createInvite
+  },
+  {
+    method: 'POST',
+    pattern: '/admin/convites/:idConvite/reenviar',
+    authenticated: true,
+    handler: resendInvite
+  },
+  {
+    method: 'DELETE',
+    pattern: '/admin/convites/:idConvite',
+    authenticated: true,
+    handler: revokeInvite
   }
 ]
 
