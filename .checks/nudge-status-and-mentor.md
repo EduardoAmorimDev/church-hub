@@ -154,3 +154,5 @@ Provas: `npm test -w web -- <caminho> -t "N<n> "`. `home/` é `app/(panel)/home/
 - Rodada 1 do verificador: FAIL em N3 e N21. Correções: o recarregamento que falha mantém a lista e
   avisa (Unresolved 14), N3 cobre id, nome, `diasAtraso` e hora inválidos, e N18 nomeia os três
   avatares. As linhas 13 a 16 do Unresolved vêm dos achados que são decisão do dono.
+- Rodada 2 do verificador: PASS, 39 de 39, em d471691. Depois dela, sem nova rodada: o aviso de
+  lista desatualizada não aparece mais fora do Início, com teste, e a exceção entrou no domínio.
