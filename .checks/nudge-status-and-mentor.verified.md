@@ -1,10 +1,29 @@
 # Cobrado hoje, todos os líderes e visão do mentor: verificação
 
-**Verdict**: FAIL em 6d51639 (as 45 checks passam, mas 1 achado bloqueia: cobrança duplicada, rodada 5)
+**Verdict**: FAIL em 722dc83 (as 45 checks passam, mas 1 achado bloqueia: cobrança duplicada com o modal aberto, rodada 6)
 **Profile**: ui
-**Diff range**: 60ca887..6d51639 (nesta rodada: fbb8057..6d51639)
-**Round**: 5 - scoped (rodada 4: PASS em fbb8057; rodada 3: PASS em 0ae7c20; rodada 2: PASS em d471691; rodada 1: FAIL em cefa680; todas seguem abaixo)
+**Diff range**: 60ca887..722dc83 (nesta rodada: só 722dc83)
+**Round**: 6 - scoped (rodada 5: FAIL em 6d51639; rodada 4: PASS em fbb8057; rodada 3: PASS em 0ae7c20; rodada 2: PASS em d471691; rodada 1: FAIL em cefa680; todas seguem abaixo)
 **Verifier**: sub-agente independente (author != verifier), só leitura no repositório
+
+## Rodada 6
+
+Escopo: correção dos achados 1 e 2 da rodada 5, ambos resolvidos nos cenários descritos.
+
+**Execução.** NudgeHost, LateGroupsDrawer, nudgeStore e HomePage: 107 de 107. Falhas injetadas: duas
+de duas morreram (filtro de `send` e GCs que falharam presos em envio).
+
+1. **Bloqueia.** `nudgeStore.ts:251`: o filtro só vê o que está em envio agora, e o GC ainda sai duas
+   vezes se o modal é confirmado depois. O modal do GC, ou o lote com ele, está aberto; a pessoa clica
+   em "Tentar novamente", passam os 4 s, a cobrança é aceita e a lista é relida; então ela confirma o
+   modal. No lote, contraria a RN-22; no modal de um GC, falta o aviso da RN-23. Sugestão: no envio,
+   descartar também o GC que teve cobrança aceita depois que aquele modal abriu.
+
+**Busca por perda e duplicata.** Todas as sequências válidas de até 5 ações (abrir um GC, abrir lote,
+confirmar, reenviar, desfazer, esperar, fechar) depois de uma falha, com a lista relida ou pendente e
+com uma ou duas falhas: 3.439. Nenhuma perda; 10 duplicatas, todas do achado 1. A busca acusa os
+defeitos de controle: 96 duplicatas sem o filtro e 166 perdas com o reenvio quebrado. Falha parcial
+fica com os testes N35 e N37. Não testei em navegador.
 
 ## Rodada 5
 
