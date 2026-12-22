@@ -71,7 +71,7 @@ describe('buildNavigation — C17: the tree, its icons and destinations', () => 
         href
       }))
     ).toEqual([
-      { label: 'Configurações', iconName: 'settings', href: '/settings' }
+      { label: 'Configurações', iconName: 'settings', href: undefined }
     ])
   })
 })
@@ -116,8 +116,7 @@ describe('buildNavigation — C4: the Home marks Início', () => {
 describe('buildNavigation — C20: the under-construction areas', () => {
   it.each([
     ['/teaching', 'Ensino'],
-    ['/management', 'Gestão'],
-    ['/settings', 'Configurações']
+    ['/management', 'Gestão']
   ])('%s → %s', (pathname, label) => {
     expect(activated(pathname)).toEqual([label])
     expect(peopleSelected(pathname)).toBe(false)
@@ -185,7 +184,7 @@ describe('C6: menu destinations and the current sub-item in en-US', () => {
       '/people?tab=ministries',
       '/teaching',
       '/management',
-      '/settings'
+      undefined
     ])
   })
 
@@ -212,4 +211,23 @@ describe('C6: menu destinations and the current sub-item in en-US', () => {
       expect(activated('/people', tab)).toEqual(['Membros'])
     }
   )
+})
+
+describe('ST1: Configurações opens the modal', () => {
+  it('ST1 it is a button that opens a dialog and is never current', () => {
+    const onOpenSettings = jest.fn()
+    const [settings] = buildNavigation(
+      '/settings',
+      null,
+      onOpenSettings
+    ).footerItems
+
+    expect(settings).toMatchObject({
+      label: 'Configurações',
+      'aria-haspopup': 'dialog',
+      onClick: onOpenSettings
+    })
+    expect(settings).not.toHaveProperty('href')
+    expect(settings?.activated).toBeFalsy()
+  })
 })

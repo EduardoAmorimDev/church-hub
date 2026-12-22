@@ -10,11 +10,7 @@ export const PEOPLE_TABS = [
 
 export type PeopleTab = (typeof PEOPLE_TABS)[number]
 
-export const UNDER_CONSTRUCTION_SECTIONS = [
-  'teaching',
-  'management',
-  'settings'
-] as const
+export const UNDER_CONSTRUCTION_SECTIONS = ['teaching', 'management'] as const
 
 export type UnderConstructionSection =
   (typeof UNDER_CONSTRUCTION_SECTIONS)[number]
@@ -78,10 +74,13 @@ export type Navigation = {
 }
 
 // why: ibfc-server has no menu endpoint, so the tree lives here.
+// invariant: Configurações opens a modal over the page, so it is a button
+// and never the current page.
 // invariant: on `/people/{id}` and for an unknown `tab`, Membros is current.
 export function buildNavigation(
   pathname: string,
-  tab: string | null
+  tab: string | null,
+  onOpenSettings?: () => void
 ): Navigation {
   const inPeople = pathname === '/people' || pathname.startsWith('/people/')
   const currentTab: PeopleTab | null = !inPeople
@@ -116,6 +115,13 @@ export function buildNavigation(
       leaf('auto_stories', 'Ensino', 'teaching'),
       leaf('bar_chart', 'Gestão', 'management')
     ],
-    footerItems: [leaf('settings', 'Configurações', 'settings')]
+    footerItems: [
+      {
+        iconName: 'settings',
+        label: 'Configurações',
+        'aria-haspopup': 'dialog',
+        onClick: onOpenSettings
+      }
+    ]
   }
 }

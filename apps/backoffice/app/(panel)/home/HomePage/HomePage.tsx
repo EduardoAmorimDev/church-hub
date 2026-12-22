@@ -17,6 +17,7 @@ import {
   summaryWithout,
   useRequestHolds
 } from '~/lib/requestsStore'
+import { onProfileSaved } from '~/lib/profileEvents'
 import { useRequestsUrl } from '~/lib/requestsUrl'
 import { requestsRole } from '~/lib/requestText'
 import { useLatestLoad } from '~/lib/useLatestLoad'
@@ -137,6 +138,14 @@ export function HomePage() {
       active = false
     }
   }, [])
+
+  useEffect(
+    () =>
+      onProfileSaved(name =>
+        setProfile(current => current && { ...current, name })
+      ),
+    []
+  )
 
   // invariant: it never sets `loading`, so the drawer a nudge was sent from
   // stays open while the set reloads.

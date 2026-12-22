@@ -29,6 +29,7 @@ jest.mock('~/lib/nudgeStore', () => ({
 }))
 
 import { openNudge } from '~/lib/nudgeStore'
+import { profileSaved } from '~/lib/profileEvents'
 import { resetRequestHolds } from '~/lib/requestsStore'
 import { toNudgeTarget } from '~/lib/lateGroups'
 import { NUDGED, fakeLateGroup } from '~/test/home'
@@ -1172,5 +1173,20 @@ describe('HomePage — the requests card', () => {
     lists.release(jsonResponse({}))
     await advance(0)
     expect(within(requestsCell()).getByText('Ver as 3')).toBeInTheDocument()
+  })
+})
+
+describe('HomePage — the profile saved in the settings', () => {
+  it('ST12 the greeting takes the new name without a reload', async () => {
+    mockApi()
+    setup()
+    await screen.findByRole('heading', { level: 1, name: 'Boa noite, Denis' })
+
+    act(() => profileSaved('Beltrana Exemplo'))
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Boa noite, Beltrana' })
+    ).toBeInTheDocument()
+    expect(callsTo(PROFILE_URL)).toBe(1)
   })
 })

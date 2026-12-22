@@ -5,8 +5,13 @@ import { AppShell } from './AppShell'
 jest.mock('next/navigation', () => ({
   ...jest.requireActual('next/navigation'),
   usePathname: jest.fn(),
-  useSearchParams: jest.fn()
+  useSearchParams: jest.fn(),
+  useRouter: jest.fn()
 }))
+
+// why: full replacement — the shell only decides when the modal opens and for
+// whom; the modal has its own spec.
+jest.mock('../settings/SettingsModal', () => ({ SettingsModal: jest.fn() }))
 
 // why: full replacement — the profile request is the subject's input; the
 // service has its own spec.
@@ -28,14 +33,19 @@ jest.mock('@church/ui/molecules/Toast', () => ({
 import {
   ReadonlyURLSearchParams,
   usePathname,
+  useRouter,
   useSearchParams
 } from 'next/navigation'
 import { toast } from '@church/ui/molecules/Toast'
 import { logout } from '~/app/actions/auth'
+import { profileSaved } from '~/lib/profileEvents'
 import { profileService } from '~/services/profile'
 import type { Profile } from '~/types/profile'
+import { SettingsModal } from '../settings/SettingsModal'
 
 const mockGet = jest.mocked(profileService.get)
+const mockModal = jest.mocked(SettingsModal)
+const replace = jest.fn()
 
 // why: `motion` (inside NavItem) reads the reduced-motion preference through
 // matchMedia, which jsdom does not provide.
@@ -76,6 +86,16 @@ const profileOf = () => screen.queryByRole('button', { name: /Fulano Teste/ })
 beforeEach(() => {
   jest.clearAllMocks()
   at('/people')
+  mockModal.mockReturnValue(<p>Modal de teste</p>)
+  jest.mocked(useRouter).mockReturnValue({
+    bfcacheId: 'fake',
+    replace,
+    push: jest.fn(),
+    back: jest.fn(),
+    forward: jest.fn(),
+    refresh: jest.fn(),
+    prefetch: jest.fn()
+  })
   mockGet.mockResolvedValue(profileWith('admin'))
 })
 
@@ -106,8 +126,7 @@ describe('AppShell — C23: items with href are Next links', () => {
       '/people?tab=groups',
       '/people?tab=ministries',
       '/teaching',
-      '/management',
-      '/settings'
+      '/management'
     ])
     await waitFor(() => expect(profileOf()).toBeInTheDocument())
   })
@@ -201,7 +220,7 @@ describe('AppShell — C29: no profile while /api/profile is pending', () => {
     render(<AppShell>{BODY}</AppShell>)
 
     expect(
-      screen.getByRole('link', { name: 'Configurações' })
+      screen.getByRole('button', { name: 'Configurações' })
     ).toBeInTheDocument()
     expect(profileOf()).toBeNull()
     expect(
@@ -274,5 +293,78 @@ describe('AppShell — C7: the menu reads `tab`', () => {
       'page'
     )
     await waitFor(() => expect(profileOf()).toBeInTheDocument())
+  })
+})
+
+describe('AppShell — the settings', () => {
+  const props = () => mockModal.mock.lastCall?.[0]
+
+  it('ST1 Configurações writes the step over the current page', async () => {
+    at('/people', 'tab=visitors')
+    const user = userEvent.setup()
+    render(<AppShell>{BODY}</AppShell>)
+    await waitFor(() => expect(profileOf()).toBeInTheDocument())
+    expect(mockModal).not.toHaveBeenCalled()
+
+    const item = screen.getByRole('button', { name: 'Configurações' })
+    expect(item).toHaveAttribute('aria-haspopup', 'dialog')
+    await user.click(item)
+
+    expect(replace).toHaveBeenCalledWith(
+      '/people?tab=visitors&settings=profile',
+      { scroll: false }
+    )
+  })
+
+  it.each([
+    [['admin'], true],
+    [['mentor', 'admin'], true],
+    [['mentor'], false],
+    [['secretaria'], false]
+  ] as const)('ST3 roles %j → administrator %s', async (roles, isAdmin) => {
+    at('/people', 'settings=users')
+    mockGet.mockResolvedValue(profileWith(...roles))
+    render(<AppShell>{BODY}</AppShell>)
+
+    expect(await screen.findByText('Modal de teste')).toBeInTheDocument()
+    expect(props()).toMatchObject({ step: 'users', id: null, isAdmin })
+    expect(
+      screen.getByText('Conteúdo da página').closest('[inert]')
+    ).not.toBeNull()
+  })
+
+  it('ST3 waits for the roles, and a failed profile opens without them', async () => {
+    let fail: () => void = () => undefined
+    mockGet.mockReturnValue(
+      new Promise((_resolve, reject) => {
+        fail = () => reject(new Error('HTTP 500'))
+      })
+    )
+    at('/people', 'settings=profile')
+    render(<AppShell>{BODY}</AppShell>)
+    expect(mockModal).not.toHaveBeenCalled()
+
+    await act(async () => fail())
+    expect(props()).toMatchObject({ step: 'profile', isAdmin: false })
+  })
+
+  it('ST4 an unknown step opens nothing', async () => {
+    at('/people', 'settings=xyz')
+    render(<AppShell>{BODY}</AppShell>)
+    await waitFor(() => expect(profileOf()).toBeInTheDocument())
+
+    expect(mockModal).not.toHaveBeenCalled()
+  })
+
+  it('ST12 a saved profile changes the name in the menu', async () => {
+    render(<AppShell>{BODY}</AppShell>)
+    await waitFor(() => expect(profileOf()).toBeInTheDocument())
+
+    act(() => profileSaved('Beltrana Exemplo'))
+
+    expect(
+      screen.getByRole('button', { name: /Beltrana Exemplo/ })
+    ).toBeInTheDocument()
+    expect(mockGet).toHaveBeenCalledTimes(1)
   })
 })

@@ -33,7 +33,7 @@ beforeEach(() => {
 })
 
 describe('[section] — C26: the areas without a screen yet', () => {
-  it.each(['teaching', 'management', 'settings'])(
+  it.each(['teaching', 'management'])(
     '/%s renders "Em construção" after verifySession',
     async section => {
       render(await SectionRoute(paramsOf(section)))
