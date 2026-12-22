@@ -16,7 +16,7 @@ import {
   refuseTitle,
   requestedBy,
   reviewedText,
-  seesRequests,
+  requestsRole,
   summaryContext
 } from './requestText'
 import { FAKE_CHANGES, fakeRequest, fakeSummary } from '~/test/requests'
@@ -182,15 +182,18 @@ describe('summaryContext — criteria 1 and 2', () => {
   })
 })
 
-describe('seesRequests', () => {
+describe('requestsRole — N34', () => {
   it.each([
-    ['admin', true],
-    ['secretaria', true],
-    ['mentor', true],
-    ['lider', false],
-    [null, false]
-  ] as const)('%s → %s', (role, expected) => {
-    expect(seesRequests(role)).toBe(expected)
+    [['admin'], 'admin'],
+    [['secretaria'], 'secretaria'],
+    [['mentor'], 'mentor'],
+    [['admin', 'mentor'], 'admin'],
+    [['secretaria', 'mentor'], 'admin'],
+    [['mentor', 'lider'], 'mentor'],
+    [['lider'], null],
+    [[], null]
+  ] as const)('%j → %s', (roles, expected) => {
+    expect(requestsRole(roles)).toBe(expected)
   })
 })
 

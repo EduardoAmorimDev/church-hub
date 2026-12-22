@@ -63,9 +63,9 @@ function at(pathname: string, query = '') {
 }
 
 // invariant: synthetic data only (constitution, Principle V).
-const profileWith = (role: Profile['role']): Profile => ({
+const profileWith = (...roles: Profile['roles']): Profile => ({
   name: 'Fulano Teste',
-  role
+  roles
 })
 
 const BODY = <p>Conteúdo da página</p>
@@ -184,7 +184,7 @@ describe('AppShell — C28: the signed-in user in the footer', () => {
   })
 
   it('papel null → only the name', async () => {
-    mockGet.mockResolvedValue(profileWith(null))
+    mockGet.mockResolvedValue(profileWith())
     render(<AppShell>{BODY}</AppShell>)
 
     const profile = await screen.findByRole('button', { name: /Fulano Teste/ })

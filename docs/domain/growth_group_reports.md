@@ -41,6 +41,7 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
 - **RN-23.** Um GC cobrado hoje pode ser cobrado de novo, um por vez, com o aviso de quem cobrou e a hora. Fonte: .tasks/nudge-status-and-mentor.md critério 20
 - **RN-24.** Com todos os GCs atrasados cobrados hoje, o card deixa de ser a tarefa principal do Início. Fonte: .tasks/nudge-status-and-mentor.md critério 18
 - **RN-25.** O mentor sem GC na carteira vê "Sua carteira ainda não tem GCs". Fonte: .tasks/nudge-status-and-mentor.md critério 25
+- **RN-26.** Quem acumula papéis tem a soma dos acessos deles: administrador e mentor vê e cobra todos os GCs, e secretaria e mentor vê e cobra os da carteira. Fonte: .tasks/nudge-status-and-mentor.md critério 34
 
 ## Exceções e casos de borda
 
@@ -87,8 +88,8 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - **1 (bloqueia go-live).** A regra do produto (atrasado no dia seguinte à reunião) não existe no
   backend. Em uso: a situação `atrasado` do backend (RN-03); a contagem difere do que o design
   promete. Decide: produto com o backend.
-- **2.** Perfil acumulado (administrador que também é mentor). Em uso: vale a visão de
-  Administrador; o papel mentor só existe no mock.
+- **2 (respondida em 2026-12-22).** Perfil acumulado: vale a maior visibilidade (RN-26). O papel
+  mentor só existe no mock.
 - **3 (superada).** Quantas semanas fechadas olhar para trás? A rota nova traz todas (RN-02).
 - **4.** Regra do sufixo do GC atrasado. Em uso: dois ou mais relatórios devidos dão "N
   relatórios"; senão, 7 ou mais dias dão "há N semana(s)"; senão, "desde {dia da semana do
@@ -154,7 +155,6 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - **12.** O toast fica acima do rodapé do drawer? Em uso: no canto da tela, como no DS.
 - **14.** O que mostrar quando a lista não recarrega depois do envio? Em uso: a lista anterior, com o
   aviso para recarregar a página.
-- **16.** Quem é secretaria e mentor vê os atrasados da carteira? Em uso: não; vale a secretaria.
 
 `.tasks/ibfc-server-home-contracts.md`:
 
@@ -169,7 +169,7 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - **5 (bloqueia go-live).** Expor nascimento, idade e telefone para a secretaria exige validação
   LGPD com DPO e Jurídico. Em uso: aniversariantes não vão ao ar.
 - **6.** Que registro manter de quem leu indicadores e listas? Em uso: só os logs atuais.
-- **7.** Perfil acumulado (administrador e mentor): qual visão prevalece? Em uso: `admin` primeiro.
+- **7 (respondida em 2026-12-22).** Perfil acumulado: vale a maior visibilidade (RN-26).
 - **8.** Como alguém recebe o papel mentor? Em uso: pela rota de papéis que já existe; ter
   carteira não concede o papel.
 - **9.** "Ainda vão se reunir" conta os GCs cujo dia de reunião ainda não chegou? Em uso: sim.

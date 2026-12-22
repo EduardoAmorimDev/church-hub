@@ -89,10 +89,15 @@ export const isOldAge = (days: number): boolean => days > OLD_AFTER_DAYS
 /** invariant: the roles the contract gives requests to (RN-01). */
 export type RequestsRole = Exclude<Role, 'lider'>
 
-export const seesRequests = (
-  role: Role | null | undefined
-): role is RequestsRole =>
-  role === 'admin' || role === 'secretaria' || role === 'mentor'
+/** invariant: accumulated roles add up, so secretaria with mentor covers both
+ * kinds and reads them as the admin does; `null` sees no request. */
+export function requestsRole(roles: readonly Role[]): RequestsRole | null {
+  const secretaria = roles.includes('secretaria')
+  const mentor = roles.includes('mentor')
+  if (roles.includes('admin') || (secretaria && mentor)) return 'admin'
+  if (secretaria) return 'secretaria'
+  return mentor ? 'mentor' : null
+}
 
 export const REQUESTS_TITLE: Record<
   RequestsRole,

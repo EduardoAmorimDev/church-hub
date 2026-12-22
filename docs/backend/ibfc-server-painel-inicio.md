@@ -84,9 +84,9 @@ enum PapelUsuario {
 "Líder não acessa o Painel": o `lider` recebe 403 em todas as rotas desta página. Uma pessoa com
 os papéis `lider` e `admin` entra pelo papel `admin`.
 
-**⚠ Pendente P5 (perfil acumulado).** Quando a pessoa é `admin` **e** `mentor`, o escopo segue a
-regra "qualquer papel libera" e ela vê **todos** os GCs. Falta decidir se o Início mostra a visão
-do admin ou a do mentor.
+**P5, decidida pelo dono em 2026-12-22 (perfil acumulado).** Vale a maior visibilidade: o escopo é a
+**soma** do que cada papel alcança. `admin` e `mentor` vê todos os GCs; `secretaria` e `mentor` vê os
+atrasados da carteira e as solicitações de perfil mais as de GC da carteira.
 
 ---
 
@@ -526,7 +526,7 @@ recorte. Até existir, a carteira é preenchida direto em `mentoria_grupo_cresci
 | P2  | sim          | Limite de uma cobrança por GC por dia: (a) 409 ou (b) só aviso                                                          | Lucas com o Denis | (b)                                  |
 | P3  | não          | "Parabenizado" compartilhado entre as secretarias e zerado à meia-noite                                                 | Lucas com o Denis | como na §5                           |
 | P4  | sim (C5)     | Definições: "Visitantes na semana", fórmula da presença média (média por GC ou ponderada) e campo da "data de ingresso" | Lucas com o Denis | indicadores sem definição ficam fora |
-| P5  | não          | Perfil acumulado (admin e mentor): qual visão o Início mostra                                                           | Lucas com o Denis | admin prevalece                      |
+| P5  | não          | Perfil acumulado: decidida em 2026-12-22, vale a soma dos acessos (§1)                                                  | Dono              | soma dos acessos                     |
 | P6  | go-live      | Provedor real de push no lugar de `LogNotificacaoPushService`                                                           | backend           | cobrança registrada, sem notificação |
 | P7  | go-live (§5) | Validação LGPD de aniversariantes (idade e telefone via `wa.me`)                                                        | DPO / Jurídico    | §5 não vai ao ar                     |
 

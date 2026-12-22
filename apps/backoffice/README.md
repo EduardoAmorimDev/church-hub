@@ -21,7 +21,8 @@ handlers and actions never see it.
 
 The mock answers, with synthetic data kept in memory, the ibfc-server endpoints the
 backoffice consumes (`mock/handlers.ts`). Any non-empty e-mail and password sign in as
-"Admin Exemplo", with the role `admin`; `secretaria@example.test` and `mentor@example.test`
+"Admin Exemplo", with the role `admin`; `secretaria@example.test`, `mentor@example.test` and
+`secretaria-mentor@example.test`
 get the roles `secretaria` and `mentor`. A restart brings the seed back; `http://localhost:3333/_db` exposes the
 in-memory data through json-server's REST routes.
 

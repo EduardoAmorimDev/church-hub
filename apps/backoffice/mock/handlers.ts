@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { churchToday, daysBefore } from '~/lib/churchDate'
 import { weekStarts } from '~/lib/lateGroups'
 import { ageInDays, fieldLabel, firstName } from '~/lib/requestText'
-import { roleFromToken } from '~/lib/server/role'
+import { rolesFromToken } from '~/lib/server/role'
 import type { Gender, MemberItem } from '~/types/members'
 import type { Role } from '~/types/profile'
 import type {
@@ -84,28 +84,29 @@ const base64url = (value: object) =>
   Buffer.from(JSON.stringify(value)).toString('base64url')
 
 // invariant: any other e-mail signs in as admin (criterion 63).
-const ROLE_BY_EMAIL: ReadonlyMap<string, Role> = new Map<string, Role>([
-  ['secretaria@example.test', 'secretaria'],
-  ['mentor@example.test', 'mentor']
+const ROLES_BY_EMAIL: ReadonlyMap<string, Role[]> = new Map<string, Role[]>([
+  ['secretaria@example.test', ['secretaria']],
+  ['mentor@example.test', ['mentor']],
+  ['secretaria-mentor@example.test', ['secretaria', 'mentor']]
 ])
 
-/** invariant: the role travels in the refresh token, so two sessions on the
+/** invariant: the roles travel in the refresh token, so two sessions on the
  * same mock keep their own. */
-const roleOfRefresh = (token: string): Role =>
-  [...ROLE_BY_EMAIL.values()].find(role =>
-    token.startsWith(`mock-refresh-${role}-`)
-  ) ?? 'admin'
+const rolesOfRefresh = (token: string): Role[] =>
+  [...ROLES_BY_EMAIL.values()].find(roles =>
+    token.startsWith(`mock-refresh-${roles.join('+')}-`)
+  ) ?? ['admin']
 
 // why: the BFF only decodes the payload for `roles` (app/api/profile); the
 // mock never verifies a signature, so a fixed one is enough.
-function issueSession(db: MockDb, role: Role): MockResponse {
+function issueSession(db: MockDb, roles: Role[]): MockResponse {
   const expiresAt = Date.now() + ACCESS_TTL_MS
   const accessToken = [
     base64url({ alg: 'none', typ: 'JWT' }),
     base64url({
       sub: db.perfil.id,
       idCredencial: 'credencial-admin',
-      roles: [role],
+      roles,
       exp: Math.floor(expiresAt / 1000),
       jti: randomUUID()
     }),
@@ -114,7 +115,7 @@ function issueSession(db: MockDb, role: Role): MockResponse {
   return ok({
     accessToken,
     accessTokenExpiraEm: new Date(expiresAt).toISOString(),
-    refreshToken: `mock-refresh-${role}-${randomUUID()}`
+    refreshToken: `mock-refresh-${roles.join('+')}-${randomUUID()}`
   })
 }
 
@@ -128,7 +129,7 @@ function login(db: MockDb, req: MockRequest): MockResponse {
     )
   }
   const email = body.email.trim().toLowerCase()
-  return issueSession(db, ROLE_BY_EMAIL.get(email) ?? 'admin')
+  return issueSession(db, ROLES_BY_EMAIL.get(email) ?? ['admin'])
 }
 
 function refresh(db: MockDb, req: MockRequest): MockResponse {
@@ -140,7 +141,7 @@ function refresh(db: MockDb, req: MockRequest): MockResponse {
       'Refresh token não informado'
     )
   }
-  return issueSession(db, roleOfRefresh(body.refreshToken))
+  return issueSession(db, rolesOfRefresh(body.refreshToken))
 }
 
 function memberItem(person: RawPerson): MemberItem {
@@ -377,9 +378,9 @@ function compliance(db: MockDb, req: MockRequest): MockResponse {
 /** invariant: contract §1 - admin follows every GC, mentor the carteira; `null`
  * is a role without access. */
 function followedGroups(db: MockDb, req: MockRequest): GrowthGroup[] | null {
-  const role = roleOf(req)
-  if (role === 'admin') return db.gruposCrescimento
-  if (role === 'mentor')
+  const roles = rolesOf(req)
+  if (roles.includes('admin')) return db.gruposCrescimento
+  if (roles.includes('mentor'))
     return db.gruposCrescimento.filter(({ id }) =>
       db.carteiraMentor.includes(id)
     )
@@ -481,7 +482,7 @@ function lateGroups(db: MockDb, req: MockRequest): MockResponse {
 
   return ok({
     escopo: {
-      tipo: roleOf(req) === 'mentor' ? 'carteira' : 'todos',
+      tipo: rolesOf(req).includes('admin') ? 'todos' : 'carteira',
       totalGcs: groups.length
     },
     semanaAtual: {
@@ -905,22 +906,23 @@ const forbidden = (): MockResponse => ({
 })
 
 // why: the specs sign in with an opaque bearer, which reads as admin.
-function roleOf(req: MockRequest): Role | null {
+function rolesOf(req: MockRequest): Role[] {
   const token = (req.headers.authorization ?? '').replace(/^Bearer /, '')
-  return token.includes('.') ? roleFromToken(token) : 'admin'
+  return token.includes('.') ? rolesFromToken(token) : ['admin']
 }
 
 type InScope = (request: RawRequest) => boolean
 
-/** invariant: contract §1 - admin reads both kinds, secretaria `perfil`, and
- * mentor the GCs of the carteira; `null` is a role without access. */
-function requestScope(db: MockDb, role: Role | null): InScope | null {
-  if (role === 'admin') return () => true
-  if (role === 'secretaria') return ({ tipo }) => tipo === 'perfil'
-  if (role === 'mentor')
-    return ({ tipo, idAlvo }) =>
-      tipo === 'gc' && db.carteiraMentor.includes(idAlvo)
-  return null
+// invariant: contract §1, each role adds its own requests; null sees none.
+function requestScope(db: MockDb, roles: Role[]): InScope | null {
+  if (roles.includes('admin')) return () => true
+  const secretaria = roles.includes('secretaria')
+  const mentor = roles.includes('mentor')
+  if (!secretaria && !mentor) return null
+  return ({ tipo, idAlvo }) =>
+    tipo === 'perfil'
+      ? secretaria
+      : mentor && db.carteiraMentor.includes(idAlvo)
 }
 
 const scoped =
@@ -933,7 +935,7 @@ const scoped =
     ) => MockResponse
   ): Handler =>
   (db, req, params) => {
-    const inScope = requestScope(db, roleOf(req))
+    const inScope = requestScope(db, rolesOf(req))
     return inScope ? handler(db, req, params, inScope) : forbidden()
   }
 

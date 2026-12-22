@@ -18,7 +18,7 @@ import {
   useRequestHolds
 } from '~/lib/requestsStore'
 import { useRequestsUrl } from '~/lib/requestsUrl'
-import { seesRequests } from '~/lib/requestText'
+import { requestsRole } from '~/lib/requestText'
 import { useLatestLoad } from '~/lib/useLatestLoad'
 import { homeService } from '~/services/home'
 import { profileService } from '~/services/profile'
@@ -117,8 +117,10 @@ export function HomePage() {
   const latestLoad = useLatestLoad()
   const holds = useRequestHolds()
   const { update: updateRequestsUrl } = useRequestsUrl()
-  const seesLate = profile?.role === 'admin' || profile?.role === 'mentor'
-  const role = seesRequests(profile?.role) ? profile.role : null
+  const roles = profile?.roles ?? []
+  const isAdmin = roles.includes('admin')
+  const seesLate = isAdmin || roles.includes('mentor')
+  const role = requestsRole(roles)
 
   useEffect(() => {
     let active = true
@@ -309,7 +311,7 @@ export function HomePage() {
       <TaskGrid
         allClear={
           allClear &&
-          (profile?.role === 'mentor' && late.scopeSize === 0 ? (
+          (!isAdmin && late.scopeSize === 0 ? (
             <TaskCard size="hero" title="Sua carteira ainda não tem GCs" />
           ) : (
             <TaskCard

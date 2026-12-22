@@ -15,11 +15,11 @@ beforeEach(() => {
 
 describe('profileService.get — C31: GET /api/profile through apiFetch', () => {
   it('resolves the body of /api/profile', async () => {
-    mockApiFetch.mockResolvedValue({ name: 'Fulano Teste', role: 'lider' })
+    mockApiFetch.mockResolvedValue({ name: 'Fulano Teste', roles: ['lider'] })
 
     await expect(profileService.get()).resolves.toEqual({
       name: 'Fulano Teste',
-      role: 'lider'
+      roles: ['lider']
     })
     expect(mockApiFetch).toHaveBeenCalledTimes(1)
     expect(mockApiFetch).toHaveBeenCalledWith('/api/profile', {}, undefined)

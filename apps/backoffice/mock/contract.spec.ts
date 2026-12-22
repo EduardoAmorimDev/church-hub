@@ -90,7 +90,10 @@ describe('the BFF reads every mock answer — criterion 24', () => {
 
     const res = await profile()
 
-    expect(await res.json()).toEqual({ name: 'Admin Exemplo', role: 'admin' })
+    expect(await res.json()).toEqual({
+      name: 'Admin Exemplo',
+      roles: ['admin']
+    })
   })
 
   it('C12 /api/members totals read 30, 24 active and 6 inactive', async () => {

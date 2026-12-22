@@ -15,7 +15,7 @@ aplica telefone e e-mail direto, sem aprovação.
 
 ## Regras
 
-- **RN-01.** Secretaria vê e decide só os pedidos de perfil, mentor só os dos GCs da própria carteira e Administrador os dois; os outros papéis não têm acesso. Fonte: .tasks/change-requests.md critério 64
+- **RN-01.** Secretaria vê e decide só os pedidos de perfil, mentor só os dos GCs da própria carteira e Administrador os dois; os outros papéis não têm acesso; quem acumula papéis tem a soma dos acessos. Fonte: .tasks/change-requests.md critério 64 e .tasks/nudge-status-and-mentor.md critério 34
 - **RN-02.** Os pendentes são ordenados do mais antigo para o mais novo. Fonte: .tasks/change-requests.md critério 9
 - **RN-03.** Um pedido com mais de 7 dias é antigo e é destacado em atenção, sem mudar a ordem. Fonte: .tasks/change-requests.md critério 3 e critério 13
 - **RN-04.** Uma decisão fecha o pedido inteiro: cada campo sai aprovado ou recusado, e nenhum continua pendente. Fonte: .tasks/change-requests.md Decided
@@ -75,7 +75,7 @@ resposta provisória. As de texto e de layout ficam só na task.
 - **14.** A busca encontra quem pediu? Em uso: não; só a pessoa ou o GC do pedido.
 - **16.** Limite de caracteres do motivo? Em uso: 280.
 - **19.** Um pedido que espera o prazo de Desfazer entra no lote? Em uso: não.
-- **22.** Administrador que também é mentor? Em uso: vale a visão de Administrador.
+- **22 (respondida em 2026-12-22).** Perfil acumulado: vale a maior visibilidade (RN-01).
 - **24.** Alguém pode aprovar o próprio pedido, ou o mentor a edição do próprio GC? Em uso: sem trava
   no front.
 

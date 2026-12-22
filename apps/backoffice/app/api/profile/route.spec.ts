@@ -52,38 +52,58 @@ afterEach(() => {
   jest.restoreAllMocks()
 })
 
-describe('GET /api/profile — C11: { name, role } from /perfil and the token roles', () => {
+describe('GET /api/profile — C11: { name, roles } from /perfil and the token roles', () => {
   it.each([
-    [['admin'], 'admin'],
-    [['secretaria'], 'secretaria'],
-    [['lider'], 'lider'],
-    [['lider', 'secretaria'], 'secretaria'],
-    [['lider', 'admin', 'secretaria'], 'admin']
-  ])('roles %j → role %s', async (roles, role) => {
-    await signedInWith(fakeToken({ sub: 'id-fake-001', roles }))
-    const { callsTo } = mockBackend({ '/perfil': [() => json(backendProfile)] })
+    [['admin'], ['admin']],
+    [['secretaria'], ['secretaria']],
+    [['lider'], ['lider']],
+    [
+      ['lider', 'secretaria'],
+      ['secretaria', 'lider']
+    ],
+    [
+      ['lider', 'admin', 'secretaria'],
+      ['admin', 'secretaria', 'lider']
+    ]
+  ])(
+    'N34 roles %j → every role, the widest first %j',
+    async (roles, sorted) => {
+      await signedInWith(fakeToken({ sub: 'id-fake-001', roles }))
+      const { callsTo } = mockBackend({
+        '/perfil': [() => json(backendProfile)]
+      })
 
-    const res = await GET()
+      const res = await GET()
 
-    expect(res.status).toBe(200)
-    await expect(res.json()).resolves.toEqual({
-      name: 'Fulano Teste',
-      role: role
-    })
-    expect(callsTo('/perfil')).toHaveLength(1)
-  })
+      expect(res.status).toBe(200)
+      await expect(res.json()).resolves.toEqual({
+        name: 'Fulano Teste',
+        roles: sorted
+      })
+      expect(callsTo('/perfil')).toHaveLength(1)
+    }
+  )
 
   it.each([
-    [['mentor'], 'mentor'],
-    [['mentor', 'admin'], 'admin'],
-    [['lider', 'mentor'], 'mentor']
-  ])('CR85 roles %j → role %s', async (roles, role) => {
+    [['mentor'], ['mentor']],
+    [
+      ['mentor', 'admin'],
+      ['admin', 'mentor']
+    ],
+    [
+      ['mentor', 'secretaria'],
+      ['secretaria', 'mentor']
+    ]
+  ])('CR85 N34 roles %j → %j', async (roles, sorted) => {
     await signedInWith(fakeToken({ sub: 'id-fake-001', roles }))
     mockBackend({ '/perfil': [() => json(backendProfile)] })
 
     const res = await GET()
 
-    await expect(res.json()).resolves.toEqual({ name: 'Fulano Teste', role })
+    await expect(res.json()).resolves.toEqual({
+      name: 'Fulano Teste',
+      roles: sorted
+    })
   })
 
   it('decodes the renewed token when sessionFetch refreshes first', async () => {
@@ -108,12 +128,12 @@ describe('GET /api/profile — C11: { name, role } from /perfil and the token ro
 
     await expect(res.json()).resolves.toEqual({
       name: 'Fulano Teste',
-      role: 'admin'
+      roles: ['admin']
     })
   })
 })
 
-describe('GET /api/profile — C12: no decodable role → role null', () => {
+describe('GET /api/profile — C12: no decodable role → no roles', () => {
   it.each([
     ['a token without a payload', 'access-fake'],
     ['a payload that is not JSON', 'header.bmFvLWpzb24.sig'],
@@ -129,12 +149,12 @@ describe('GET /api/profile — C12: no decodable role → role null', () => {
     expect(res.status).toBe(200)
     await expect(res.json()).resolves.toEqual({
       name: 'Fulano Teste',
-      role: null
+      roles: []
     })
   })
 })
 
-describe('GET /api/profile — C13: only name and role leave the BFF', () => {
+describe('GET /api/profile — C13: only name and roles leave the BFF', () => {
   it('drops email, telefone, gc, id and the token', async () => {
     const token = fakeToken({ roles: ['admin'] })
     await signedInWith(token)
@@ -145,7 +165,7 @@ describe('GET /api/profile — C13: only name and role leave the BFF', () => {
 
     expect(Object.keys(JSON.parse(text) as object).sort()).toEqual([
       'name',
-      'role'
+      'roles'
     ])
     expect(text).not.toContain(token)
   })

@@ -4,7 +4,7 @@ Profile: `ui` · handoff: on, um lote.
 
 Sources:
 
-- `.tasks/nudge-status-and-mentor.md`: critérios 1 a 33, Out of scope, Impact e Unresolved. Os
+- `.tasks/nudge-status-and-mentor.md`: critérios 1 a 34, Out of scope, Impact e Unresolved. Os
   defaults 4 a 16 em aberto valem como estão escritos; 1, 2 e 3 bloqueiam o go-live.
 - Figma IBFC · Backoffice (`HQ5Vfbwug9vzIskrlSIXJW`), página 808:164. **Binding para a
   interface**: 831:203038 (um GC, dois líderes), 831:167621 (lote), 831:185094 (todos cobrados),
@@ -115,6 +115,9 @@ Provas: `npm test -w web -- <caminho> -t "N<n> "`. `home/` é `app/(panel)/home/
 - **N32** - "Cobrar todos" pula o GC em envio até a lista ser lida de novo; Desfazer e falha o
   devolvem; com todos em envio, só o toast. `lib/nudgeStore.spec.tsx`
 - **N33** - "Nenhum GC se reuniu ainda" só com `gcsQueJaSeReuniram` 0. `home/HomePage.spec.tsx`
+
+- **N34** - papéis acumulados somam os acessos, no BFF, na tela e no mock. `app/api/profile/route.spec.ts`,
+  `lib/requestText.spec.ts`, `home/HomePage.spec.tsx`, `mock/handlers.spec.ts`
 
 ## Screens (ui)
 

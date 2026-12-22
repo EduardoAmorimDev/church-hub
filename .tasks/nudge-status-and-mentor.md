@@ -18,7 +18,7 @@ cobrança vai para todos os líderes do GC, a mensagem cita o dia e a data da re
 cobra os GCs da carteira. O modal e o drawer passam a seguir as medidas do Figma. Os dados vêm da
 rota proposta `GET /admin/inicio/atrasados`, que só o mock responde hoje.
 
-33 critérios em 7 slices · 2 one-way doors · 13 em aberto: 3 bloqueiam o go-live e 10 não bloqueiam
+34 critérios em 7 slices · 2 one-way doors · 12 em aberto: 3 bloqueiam o go-live e 9 não bloqueiam
 
 ## Criteria
 
@@ -110,6 +110,10 @@ rota proposta `GET /admin/inicio/atrasados`, que só o mock responde hoje.
 33. "Nenhum GC se reuniu ainda nesta semana" aparece só quando `gcsQueJaSeReuniram` é 0 (contrato
     §3). Se algum GC já se reuniu e nenhum entregou, o texto é "0 de {total} relatórios entregues
     nesta semana".
+
+34. Quem acumula papéis tem a soma dos acessos deles. Secretaria e mentor vê os atrasados da carteira
+    e as solicitações de perfil e de GC da carteira, com o título "Solicitações para aprovar";
+    administrador com qualquer outro papel vê o que o administrador vê.
 
 ## States
 
@@ -208,6 +212,8 @@ stateDiagram-v2
   cobrado hoje pode ser cobrado de novo, com alerta, e fica fora do "Cobrar todos".
 - Dono, 2026-12-22 (chat): "pode seguir com as recomendações": critérios 32 e 33, e a linha já
   cobrada mantém "Cobrar" (19). Fecham os números 6, 13 e 15 do Unresolved, que não são reusados.
+- Dono, 2026-12-22 (chat): "se há sobrepossição de perfil de usuário, sempre siga pela maior
+  visibilidade": critério 34. Fecha o número 16 do Unresolved.
 
 This task is the record of decision. If a linked document diverges, ask before building.
 
@@ -227,4 +233,3 @@ This task is the record of decision. If a linked document diverges, ask before b
 | 11  | open           | "5 líderes cobrados" conta GCs ou pessoas, se um GC tem dois líderes?                                                           | Conta GCs, como no Figma (5 GCs, 7 líderes).                                                                    |
 | 12  | open           | Toast "acima do rodapé do drawer" (831:176402). O toast do DS fica no canto inferior direito da tela.                           | Fica onde está; mudar é uma decisão do DS.                                                                      |
 | 14  | open           | O recarregamento depois do envio falhou: o que a pessoa vê?                                                                     | A lista anterior continua, com o toast "Não foi possível atualizar a lista de atrasados. Recarregue a página.". |
-| 16  | open           | Quem é secretaria e mentor ao mesmo tempo vê os atrasados da carteira?                                                          | Não: vale a visão de secretaria.                                                                                |

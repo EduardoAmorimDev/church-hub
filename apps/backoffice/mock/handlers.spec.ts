@@ -1489,15 +1489,18 @@ describe('the role of a mock session — criterion 63', () => {
     ).roles
 
   it.each([
-    ['secretaria@example.test', 'secretaria'],
-    ['mentor@example.test', 'mentor'],
-    ['qualquer@example.test', 'admin']
-  ])('CR63 %s signs in and renews as %s', (email, role) => {
+    ['secretaria@example.test', ['secretaria']],
+    ['mentor@example.test', ['mentor']],
+    ['secretaria-mentor@example.test', ['secretaria', 'mentor']],
+    ['qualquer@example.test', ['admin']]
+  ])('CR63 %s signs in and renews as %j', (email, roles) => {
     const session = data<Record<string, string>>(
       answer('POST', '/auth/login', { body: { email, senha: 'senhaFake123' } })
     )
-    expect(rolesOf(session)).toEqual([role])
-    expect(session.refreshToken).toMatch(new RegExp(`^mock-refresh-${role}-`))
+    expect(rolesOf(session)).toEqual(roles)
+    expect(
+      session.refreshToken?.startsWith(`mock-refresh-${roles.join('+')}-`)
+    ).toBe(true)
 
     const renew = (refreshToken: unknown) =>
       data<Record<string, string>>(
@@ -1505,7 +1508,7 @@ describe('the role of a mock session — criterion 63', () => {
       )
     const first = renew(session.refreshToken)
     const second = renew(first.refreshToken)
-    expect([rolesOf(first), rolesOf(second)]).toEqual([[role], [role]])
+    expect([rolesOf(first), rolesOf(second)]).toEqual([roles, roles])
   })
 })
 
@@ -1535,6 +1538,24 @@ describe('the scope of each role — criterion 64', () => {
       'GC Exemplo 2',
       'GC Exemplo 3'
     ])
+  })
+
+  it('N34 secretaria with mentor reads every profile request and the carteira', () => {
+    const both = bearerWith('secretaria', 'mentor')
+    expect(summaryOf(both)).toMatchObject({ total: 10, dePerfil: 8, deGc: 2 })
+    // invariant: sol-21 is of a GC outside the carteira.
+    expect(answer('GET', `${LIST_PATH}/sol-21`, { headers: both })).toEqual(
+      GUARD_403
+    )
+    expect(
+      data<{ escopo: unknown }>(
+        answer('GET', '/admin/inicio/atrasados', { headers: both })
+      ).escopo
+    ).toEqual(
+      data<{ escopo: unknown }>(
+        answer('GET', '/admin/inicio/atrasados', { headers: MENTOR })
+      ).escopo
+    )
   })
 
   it('CR64 admin reads both, also with mentor accumulated', () => {

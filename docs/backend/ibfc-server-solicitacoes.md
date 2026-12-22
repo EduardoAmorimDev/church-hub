@@ -38,7 +38,8 @@ decisão aprova alguns campos, recusa os outros e fecha o pedido inteiro.
 - O escopo é aplicado no backend. A lista traz só o que o papel alcança; uma solicitação fora do
   escopo responde `403` nas rotas com `:idSolicitacao`.
 - O papel `mentor` e a carteira estão propostos em `ibfc-server-painel-inicio.md` §1 e §8. Quem é
-  `admin` e `mentor` tem o escopo de `admin` (P5 daquele arquivo).
+  `admin` e `mentor` tem o escopo de `admin`; quem é `secretaria` e `mentor` tem os pedidos de perfil
+  e os de GC da carteira (P5 daquele arquivo).
 - O resumo do card do Início está na §7 de `ibfc-server-painel-inicio.md` e não muda.
 
 ## 2. A solicitação

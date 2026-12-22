@@ -47,7 +47,7 @@ const PROFILE_URL = '/api/profile'
 const LATE_URL = '/api/home/late-groups'
 const SUMMARY_URL = '/api/requests/summary'
 
-const ADMIN: Profile = { name: 'Denis Fictício Teste', role: 'admin' }
+const ADMIN: Profile = { name: 'Denis Fictício Teste', roles: ['admin'] }
 
 /** invariant: synthetic, obviously fake GCs and leaders only. */
 const GROUPS: LateGroup[] = [
@@ -443,9 +443,9 @@ describe('HomePage — S4: the late GCs card', () => {
   })
 
   it.each([
-    ['secretaria', { name: 'Fulano de Teste', role: 'secretaria' }],
-    ['lider', { name: 'Fulano de Teste', role: 'lider' }],
-    ['null', { name: 'Fulano de Teste', role: null }]
+    ['secretaria', { name: 'Fulano de Teste', roles: ['secretaria'] }],
+    ['lider', { name: 'Fulano de Teste', roles: ['lider'] }],
+    ['null', { name: 'Fulano de Teste', roles: [] }]
   ] as const)(
     'N26 C48 role %s never calls the set and shows "Em construção"',
     async (_role, profile) => {
@@ -668,7 +668,7 @@ describe('HomePage — a reload that fails', () => {
 })
 
 describe('HomePage — the mentor', () => {
-  const MENTOR = json({ name: 'Fulano de Teste', role: 'mentor' })
+  const MENTOR = json({ name: 'Fulano de Teste', roles: ['mentor'] })
 
   it('N23 sees the late card of the carteira as the hero, its drawer and the batch', async () => {
     const mine = GROUPS.slice(0, 3)
@@ -740,9 +740,57 @@ describe('HomePage — the mentor', () => {
   })
 })
 
+describe('HomePage — accumulated roles', () => {
+  const both = json({
+    name: 'Fulano de Teste',
+    roles: ['secretaria', 'mentor']
+  })
+
+  it('N34 secretaria who is also mentor sees the late GCs and both kinds of request', async () => {
+    const requests = fakeRequestsApi()
+    requests.routes.summary = () => jsonResponse({ data: fakeSummary() })
+    mockApi({ profile: both, requests })
+    setup()
+
+    expect(
+      await screen.findByRole('heading', { name: 'GCs com relatório atrasado' })
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: 'Solicitações para aprovar' })
+    ).toBeInTheDocument()
+    expect(screen.getByText(/8 de perfil · 2 de GC/)).toBeInTheDocument()
+  })
+
+  it('N34 with an empty carteira still reads that it has no GC', async () => {
+    mockApi({
+      profile: both,
+      late: [
+        lateBody([], { gcsEntregues: 0, gcsQueJaSeReuniram: 0, totalGcs: 0 }, 0)
+      ]
+    })
+    setup()
+
+    expect(
+      await screen.findByText('Sua carteira ainda não tem GCs')
+    ).toBeInTheDocument()
+  })
+
+  it('N34 admin who is also mentor keeps the admin view', async () => {
+    mockApi({
+      profile: json({ name: 'Fulano de Teste', roles: ['admin', 'mentor'] }),
+      late: [
+        lateBody([], { gcsEntregues: 0, gcsQueJaSeReuniram: 0, totalGcs: 0 }, 0)
+      ]
+    })
+    setup()
+
+    expect(await screen.findByText('Tudo em dia')).toBeInTheDocument()
+  })
+})
+
 describe('HomePage — the requests card', () => {
-  const SECRETARIA: Profile = { name: 'Fulano de Teste', role: 'secretaria' }
-  const MENTOR: Profile = { name: 'Fulano de Teste', role: 'mentor' }
+  const SECRETARIA: Profile = { name: 'Fulano de Teste', roles: ['secretaria'] }
+  const MENTOR: Profile = { name: 'Fulano de Teste', roles: ['mentor'] }
   const NO_LATE = lateBody([], {
     gcsEntregues: 15,
     gcsQueJaSeReuniram: 15,

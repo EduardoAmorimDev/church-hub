@@ -29,9 +29,10 @@ const PROFILE_MENU: MenuItemProps[] = [
 ]
 
 function toNavUser(profile: Profile): NavUser {
+  const [mainRole] = profile.roles
   return {
     name: profile.name,
-    role: profile.role ? ROLE_LABEL[profile.role] : undefined
+    role: mainRole && ROLE_LABEL[mainRole]
   }
 }
 
