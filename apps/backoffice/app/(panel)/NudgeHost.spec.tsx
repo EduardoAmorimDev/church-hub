@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ToastContainer, toast } from '@church/ui/molecules/Toast'
 import { NudgeHost } from './NudgeHost'
-import { closeNudge, openNudge } from '~/lib/nudgeStore'
+import { openNudge, resetNudges } from '~/lib/nudgeStore'
 import { farol, semear, vidaNova } from '~/test/nudge'
 
 // why: full replacement — navigate wraps window.location; not available in jsdom test environment.
@@ -59,7 +59,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => closeNudge())
+  act(() => resetNudges())
   jest.clearAllTimers()
   jest.useRealTimers()
   jest.restoreAllMocks()

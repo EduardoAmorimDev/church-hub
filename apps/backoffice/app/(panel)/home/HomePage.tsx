@@ -86,8 +86,12 @@ const SKELETON_CARDS: GridCard[] = [
   }
 ]
 
-function allClearContext({ gcsEntregues, totalGcs }: LateGroupsKpis): string {
-  return gcsEntregues === 0
+function allClearContext({
+  gcsEntregues,
+  gcsQueJaSeReuniram,
+  totalGcs
+}: LateGroupsKpis): string {
+  return gcsQueJaSeReuniram === 0
     ? 'Nenhum GC se reuniu ainda nesta semana'
     : `${gcsEntregues} de ${totalGcs} relatórios entregues nesta semana`
 }

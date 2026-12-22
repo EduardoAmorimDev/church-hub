@@ -18,7 +18,7 @@ cobrança vai para todos os líderes do GC, a mensagem cita o dia e a data da re
 cobra os GCs da carteira. O modal e o drawer passam a seguir as medidas do Figma. Os dados vêm da
 rota proposta `GET /admin/inicio/atrasados`, que só o mock responde hoje.
 
-31 critérios em 6 slices · 2 one-way doors · 16 em aberto: 3 bloqueiam o go-live e 13 não bloqueiam
+33 critérios em 7 slices · 2 one-way doors · 13 em aberto: 3 bloqueiam o go-live e 10 não bloqueiam
 
 ## Criteria
 
@@ -101,6 +101,15 @@ rota proposta `GET /admin/inicio/atrasados`, que só o mock responde hoje.
 30. No drawer, "Cobrar todos" fica centralizado no rodapé.
 31. No drawer, a linha mostra os primeiros nomes dos líderes ("Ana e Marcos · desde ter"); a busca
     encontra pelo nome do GC ou pelo nome completo de qualquer líder.
+
+### Slice 7: Decisões do dono depois da entrega (2026-12-22)
+
+32. "Cobrar todos" deixa de fora o GC cuja cobrança ainda está em envio: desde a confirmação até a
+    lista ser lida de novo. Desfazer ou falhar devolve o GC ao lote. Se todos estiverem em envio, o
+    modal não abre e um toast diz "Estas cobranças já estão sendo enviadas.".
+33. "Nenhum GC se reuniu ainda nesta semana" aparece só quando `gcsQueJaSeReuniram` é 0 (contrato
+    §3). Se algum GC já se reuniu e nenhum entregou, o texto é "0 de {total} relatórios entregues
+    nesta semana".
 
 ## States
 
@@ -197,6 +206,8 @@ stateDiagram-v2
 - Dono, 2026-12-22 (chat): "pode seguir com as três recomendações", isto é: entram os itens 1 a 4
   e os ajustes visuais, com o atraso longo em vermelho mantido; troca para a rota proposta; GC
   cobrado hoje pode ser cobrado de novo, com alerta, e fica fora do "Cobrar todos".
+- Dono, 2026-12-22 (chat): "pode seguir com as recomendações": critérios 32 e 33, e a linha já
+  cobrada mantém "Cobrar" (19). Fecham os números 6, 13 e 15 do Unresolved, que não são reusados.
 
 This task is the record of decision. If a linked document diverges, ask before building.
 
@@ -209,14 +220,11 @@ This task is the record of decision. If a linked document diverges, ask before b
 | 3   | blocks go-live | P1 e P6: regra de atraso do produto e provedor real de push.                                                                    | O front mostra o atraso que o backend calcular; nenhuma notificação chega.                                      |
 | 4   | open           | Uma resposta perdida seguida de novo envio cobra duas vezes.                                                                    | Sem trava, como hoje.                                                                                           |
 | 5   | open           | Dois mentores cobram o mesmo GC antes de recarregar a página.                                                                   | As duas saem; a marca mostra a última.                                                                          |
-| 6   | open           | A linha cobrada mantém "Cobrar"? A nota sugere que o texto ocupa o lugar do botão.                                              | Mantém, para o alerta (20) ser alcançável.                                                                      |
 | 7   | open           | "desde {dia}" é o dia da reunião ou o primeiro dia de atraso? O Figma escreve "de terça (29/09)" e "desde ter" para o mesmo GC. | Primeiro dia de atraso, como diz o contrato §3.                                                                 |
 | 8   | open           | Desmarcar um líder deve tirar o nome dele da saudação já preenchida?                                                            | O texto não muda; a pessoa edita.                                                                               |
 | 9   | open           | Mensagem que passa de 280 só depois da troca das variáveis.                                                                     | O BFF recusa e o modal reabre com o erro, como hoje.                                                            |
 | 10  | open           | Texto de apoio do card "Sua carteira ainda não tem GCs".                                                                        | Sem texto de apoio.                                                                                             |
 | 11  | open           | "5 líderes cobrados" conta GCs ou pessoas, se um GC tem dois líderes?                                                           | Conta GCs, como no Figma (5 GCs, 7 líderes).                                                                    |
 | 12  | open           | Toast "acima do rodapé do drawer" (831:176402). O toast do DS fica no canto inferior direito da tela.                           | Fica onde está; mudar é uma decisão do DS.                                                                      |
-| 13  | open           | Depois de cobrar um GC, "Cobrar todos" dentro dos 4 s de Desfazer inclui o mesmo GC.                                            | As duas cobranças saem.                                                                                         |
 | 14  | open           | O recarregamento depois do envio falhou: o que a pessoa vê?                                                                     | A lista anterior continua, com o toast "Não foi possível atualizar a lista de atrasados. Recarregue a página.". |
-| 15  | open           | "Nenhum GC se reuniu ainda" deve usar `gcsQueJaSeReuniram` (contrato §3) em vez de zero entregues (`home.md` 22)?               | Zero entregues, como hoje.                                                                                      |
 | 16  | open           | Quem é secretaria e mentor ao mesmo tempo vê os atrasados da carteira?                                                          | Não: vale a visão de secretaria.                                                                                |

@@ -80,7 +80,11 @@ const withNudged = (count: number): LateGroup[] =>
     index >= GROUPS.length - count ? { ...group, nudgedToday: NUDGED } : group
   )
 
-const KPIS: LateGroupsKpis = { gcsEntregues: 12, totalGcs: 15 }
+const KPIS: LateGroupsKpis = {
+  gcsEntregues: 12,
+  gcsQueJaSeReuniram: 15,
+  totalGcs: 15
+}
 
 type Answer = () => Promise<Response>
 
@@ -346,7 +350,11 @@ describe('HomePage — S4: the late GCs card', () => {
   })
 
   it('C45 with no late GC the hero is "Tudo em dia", positive, without CTA', async () => {
-    mockApi({ late: [lateBody([], { gcsEntregues: 15, totalGcs: 15 })] })
+    mockApi({
+      late: [
+        lateBody([], { gcsEntregues: 15, gcsQueJaSeReuniram: 15, totalGcs: 15 })
+      ]
+    })
     setup()
 
     const title = await screen.findByRole('heading', { name: 'Tudo em dia' })
@@ -359,8 +367,30 @@ describe('HomePage — S4: the late GCs card', () => {
     expect(within(card).queryByRole('button')).toBeNull()
   })
 
-  it('C45 with gcsEntregues 0 the context says no GC met yet', async () => {
-    mockApi({ late: [lateBody([], { gcsEntregues: 0, totalGcs: 15 })] })
+  it('N33 with GCs that met and none delivered it does not say no GC met', async () => {
+    mockApi({
+      late: [
+        lateBody([], { gcsEntregues: 0, gcsQueJaSeReuniram: 2, totalGcs: 15 })
+      ]
+    })
+    setup()
+
+    expect(
+      await screen.findByText('0 de 15 relatórios entregues nesta semana')
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/Nenhum GC se reuniu/)).toBeNull()
+  })
+
+  it('N33 with no GC past its meeting day the context says no GC met yet', async () => {
+    mockApi({
+      late: [
+        lateBody([], {
+          gcsEntregues: 0,
+          gcsQueJaSeReuniram: 0,
+          totalGcs: 15
+        })
+      ]
+    })
     setup()
 
     expect(
@@ -644,7 +674,13 @@ describe('HomePage — the mentor', () => {
     const mine = GROUPS.slice(0, 3)
     mockApi({
       profile: MENTOR,
-      late: [lateBody(mine, { gcsEntregues: 9, totalGcs: 12 }, 12)]
+      late: [
+        lateBody(
+          mine,
+          { gcsEntregues: 9, gcsQueJaSeReuniram: 12, totalGcs: 12 },
+          12
+        )
+      ]
     })
     const { user } = setup()
     await screen.findByText('3')
@@ -671,7 +707,9 @@ describe('HomePage — the mentor', () => {
   it('N25 with an empty carteira the hero says so, neutral, with no number or action', async () => {
     mockApi({
       profile: MENTOR,
-      late: [lateBody([], { gcsEntregues: 0, totalGcs: 0 }, 0)]
+      late: [
+        lateBody([], { gcsEntregues: 0, gcsQueJaSeReuniram: 0, totalGcs: 0 }, 0)
+      ]
     })
     setup()
 
@@ -690,7 +728,9 @@ describe('HomePage — the mentor', () => {
   it('with GCs and none late sees "Tudo em dia"', async () => {
     mockApi({
       profile: MENTOR,
-      late: [lateBody([], { gcsEntregues: 3, totalGcs: 3 }, 3)]
+      late: [
+        lateBody([], { gcsEntregues: 3, gcsQueJaSeReuniram: 3, totalGcs: 3 }, 3)
+      ]
     })
     setup()
 
@@ -703,7 +743,11 @@ describe('HomePage — the mentor', () => {
 describe('HomePage — the requests card', () => {
   const SECRETARIA: Profile = { name: 'Fulano de Teste', role: 'secretaria' }
   const MENTOR: Profile = { name: 'Fulano de Teste', role: 'mentor' }
-  const NO_LATE = lateBody([], { gcsEntregues: 15, totalGcs: 15 })
+  const NO_LATE = lateBody([], {
+    gcsEntregues: 15,
+    gcsQueJaSeReuniram: 15,
+    totalGcs: 15
+  })
 
   const withSummary = (extra: Partial<RequestsSummary> = {}) => {
     const api = fakeRequestsApi()

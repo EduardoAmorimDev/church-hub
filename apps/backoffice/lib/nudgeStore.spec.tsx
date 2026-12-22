@@ -2,7 +2,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from '@church/ui/molecules/Toast'
 import { NudgeHost } from '~/app/(panel)/NudgeHost'
-import { closeNudge, onNudgesSent, openNudge } from './nudgeStore'
+import { closeNudge, onNudgesSent, openNudge, resetNudges } from './nudgeStore'
 import { farol, semear } from '~/test/nudge'
 
 // why: full replacement — navigate wraps window.location; not available in jsdom test environment.
@@ -37,7 +37,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  act(() => closeNudge())
+  act(() => resetNudges())
   jest.clearAllTimers()
   jest.useRealTimers()
   jest.restoreAllMocks()
@@ -123,5 +123,88 @@ describe('nudgeStore — C18: sent listeners', () => {
     await screen.findByRole('dialog', { name: 'Cobrar 2 GCs' })
     expect(listener).not.toHaveBeenCalled()
     unsubscribe()
+  })
+})
+
+describe('nudgeStore — N32: "Cobrar todos" over a nudge still going out', () => {
+  const press = async (name: string) => {
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+    await user.click(screen.getAllByRole('button', { name })[0])
+  }
+  const wait = (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms)
+    })
+  const openBatch = () =>
+    act(() => openNudge({ mode: 'batch', targets: [farol, semear] }))
+
+  async function nudgeFarol() {
+    render(<NudgeHost />)
+    act(() => openNudge({ mode: 'single', targets: [farol] }))
+    await press('Enviar cobrança')
+  }
+
+  it('N32 leaves the GC out until the late GCs were read again', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    let reread: () => void = () => undefined
+    const unsubscribe = onNudgesSent(
+      () =>
+        new Promise<void>(resolve => {
+          reread = resolve
+        })
+    )
+    await nudgeFarol()
+
+    openBatch()
+    expect(screen.getByRole('dialog', { name: 'Cobrar 1 GC' })).toBeVisible()
+    expect(screen.queryByRole('checkbox', { name: 'GC Farol' })).toBeNull()
+    act(() => closeNudge())
+
+    await wait(4000)
+    openBatch()
+    expect(screen.getByRole('dialog', { name: 'Cobrar 1 GC' })).toBeVisible()
+    act(() => closeNudge())
+
+    await act(async () => reread())
+    openBatch()
+    expect(screen.getByRole('dialog', { name: 'Cobrar 2 GCs' })).toBeVisible()
+    unsubscribe()
+  })
+
+  it('N32 Desfazer puts the GC back in the batch', async () => {
+    const success = jest.spyOn(toast, 'success')
+    await nudgeFarol()
+
+    act(() => success.mock.calls[0]?.[0].action?.onClick())
+    openBatch()
+
+    expect(screen.getByRole('dialog', { name: 'Cobrar 2 GCs' })).toBeVisible()
+  })
+
+  it('N32 a failed send puts the GC back in the batch', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => failed())
+    await nudgeFarol()
+    await wait(4000)
+    act(() => closeNudge())
+
+    openBatch()
+
+    expect(screen.getByRole('dialog', { name: 'Cobrar 2 GCs' })).toBeVisible()
+  })
+
+  it('N32 with every GC going out it opens nothing and says so', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    const info = jest.spyOn(toast, 'info')
+    await nudgeFarol()
+
+    act(() => openNudge({ mode: 'batch', targets: [farol] }))
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(info).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Estas cobranças já estão sendo enviadas.'
+      })
+    )
+    await wait(4000)
   })
 })

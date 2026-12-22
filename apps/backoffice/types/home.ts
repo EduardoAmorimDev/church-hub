@@ -23,6 +23,8 @@ export type LateGroup = {
 export type LateGroupsKpis = {
   gcsEntregues: number
   totalGcs: number
+  /** invariant: the GCs whose meeting day this week is today or past. */
+  gcsQueJaSeReuniram: number
 }
 
 export type LateGroupsResponse = {

@@ -119,7 +119,7 @@ describe('GET /api/home/late-groups — the late GCs', () => {
     expect(res.status).toBe(200)
     await expect(res.json()).resolves.toEqual({
       data: {
-        kpis: { gcsEntregues: 12, totalGcs: 15 },
+        kpis: { gcsEntregues: 12, gcsQueJaSeReuniram: 14, totalGcs: 15 },
         scopeSize: 16,
         groups: [
           {
@@ -205,6 +205,10 @@ describe('GET /api/home/late-groups — failures', () => {
     ['no data', {}],
     ['no escopo', { data: data({ escopo: undefined }) }],
     ['no semanaAtual', { data: data({ semanaAtual: undefined }) }],
+    [
+      'no gcsQueJaSeReuniram',
+      { data: data({ semanaAtual: { gcsEntregues: 12, totalGcs: 15 } }) }
+    ],
     ['no itens', { data: data({ itens: undefined }) }],
     [
       'a GC with no leader',

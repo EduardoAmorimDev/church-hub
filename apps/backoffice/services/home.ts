@@ -25,6 +25,7 @@ function readBody(body: LateGroupsResponse | null): LateGroupsResult {
     !data ||
     !isNumber(data.kpis?.gcsEntregues) ||
     !isNumber(data.kpis?.totalGcs) ||
+    !isNumber(data.kpis?.gcsQueJaSeReuniram) ||
     !isNumber(data.scopeSize) ||
     !Array.isArray(data.groups)
   ) {

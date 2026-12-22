@@ -4,8 +4,8 @@ Profile: `ui` · handoff: on, um lote.
 
 Sources:
 
-- `.tasks/nudge-status-and-mentor.md`: critérios 1 a 31, Out of scope, Impact e Unresolved. Os
-  defaults 4 a 16 valem como estão escritos; 1, 2 e 3 bloqueiam o go-live.
+- `.tasks/nudge-status-and-mentor.md`: critérios 1 a 33, Out of scope, Impact e Unresolved. Os
+  defaults 4 a 16 em aberto valem como estão escritos; 1, 2 e 3 bloqueiam o go-live.
 - Figma IBFC · Backoffice (`HQ5Vfbwug9vzIskrlSIXJW`), página 808:164. **Binding para a
   interface**: 831:203038 (um GC, dois líderes), 831:167621 (lote), 831:185094 (todos cobrados),
   831:188721 (mentor), 831:190127 (lote do mentor), 831:175874 (drawer depois do envio). Abertos
@@ -110,6 +110,12 @@ Provas: `npm test -w web -- <caminho> -t "N<n> "`. `home/` é `app/(panel)/home/
 - **N30** - "Cobrar todos" com `mx-auto` no rodapé. `home/LateGroupsDrawer.spec.tsx`
 - **N31** - Linha com primeiros nomes; a busca acha pelo nome completo do segundo líder. `home/LateGroupsDrawer.spec.tsx`
 
+### S7 - Decisões do dono depois da entrega
+
+- **N32** - "Cobrar todos" pula o GC em envio até a lista ser lida de novo; Desfazer e falha o
+  devolvem; com todos em envio, só o toast. `lib/nudgeStore.spec.tsx`
+- **N33** - "Nenhum GC se reuniu ainda" só com `gcsQueJaSeReuniram` 0. `home/HomePage.spec.tsx`
+
 ## Screens (ui)
 
 | Tela                      | Texto e elementos | Arranjo                                                       | Visual sem prova                 |
@@ -156,3 +162,4 @@ Provas: `npm test -w web -- <caminho> -t "N<n> "`. `home/` é `app/(panel)/home/
   avatares. As linhas 13 a 16 do Unresolved vêm dos achados que são decisão do dono.
 - Rodada 2 do verificador: PASS, 39 de 39, em d471691. Depois dela, sem nova rodada: o aviso de
   lista desatualizada não aparece mais fora do Início, com teste, e a exceção entrou no domínio.
+- S7 entrou depois da rodada 2 e não passou pelo verificador: provas, tipos e lint pelo autor.

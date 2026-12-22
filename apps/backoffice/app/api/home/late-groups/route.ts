@@ -72,13 +72,22 @@ function readGroup(value: unknown): LateGroup | null {
 function readBody(body: unknown): LateGroupsResponse | null {
   const data = asRecord(asRecord(body).data)
   const scopeSize = asRecord(data.escopo).totalGcs
-  const { gcsEntregues, totalGcs } = asRecord(data.semanaAtual)
+  const { gcsEntregues, gcsQueJaSeReuniram, totalGcs } = asRecord(
+    data.semanaAtual
+  )
   if (!isNumber(scopeSize) || !isNumber(gcsEntregues) || !isNumber(totalGcs))
     return null
+  if (!isNumber(gcsQueJaSeReuniram)) return null
   if (!Array.isArray(data.itens)) return null
   const groups = data.itens.map(readGroup).filter(group => group !== null)
   if (groups.length !== data.itens.length) return null
-  return { data: { kpis: { gcsEntregues, totalGcs }, scopeSize, groups } }
+  return {
+    data: {
+      kpis: { gcsEntregues, gcsQueJaSeReuniram, totalGcs },
+      scopeSize,
+      groups
+    }
+  }
 }
 
 export async function GET() {

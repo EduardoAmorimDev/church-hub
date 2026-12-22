@@ -23,7 +23,7 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
 - **RN-05.** Os GCs atrasados são ordenados com os não cobrados hoje primeiro e, em cada grupo, do maior atraso para o menor. Fonte: .tasks/nudge-status-and-mentor.md critério 4
 - **RN-06.** Atraso de mais de 14 dias é atraso longo e é destacado como crítico, sem mudar a ordem. Fonte: .tasks/home.md critério 20
 - **RN-07.** A conformidade da semana é "{GCs que entregaram} de {total de GCs}", com os números da semana atual e do escopo de quem vê (todos ou carteira). Fonte: .tasks/nudge-status-and-mentor.md critério 23
-- **RN-08.** Sem nenhum GC atrasado, o Administrador e o mentor veem "Tudo em dia"; quando nenhum GC entregou ainda, a página diz que nenhum GC se reuniu nesta semana. Fonte: .tasks/home.md critério 22 e .tasks/nudge-status-and-mentor.md critério 23
+- **RN-08.** Sem nenhum GC atrasado, o Administrador e o mentor veem "Tudo em dia"; enquanto nenhum GC chegou ao dia da reunião desta semana, a página diz que nenhum GC se reuniu ainda. Fonte: .tasks/home.md critério 22 e .tasks/nudge-status-and-mentor.md critério 33
 - **RN-09.** O número do card e a lista dos atrasados são exatamente o mesmo conjunto. Fonte: .tasks/home.md critério 21
 - **RN-10.** Os atrasados são carregados ao abrir a página e de novo depois de um envio em que ao menos uma cobrança deu certo; não há atualização automática. Fonte: .tasks/nudge-status-and-mentor.md critério 21
 - **RN-11.** Só GC atrasado é cobrado; o front nunca usa a cobrança em massa do backend, porque ela também cobra GCs no prazo. Fonte: .tasks/report-nudge.md critério 14
@@ -37,7 +37,7 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
 - **RN-19.** Quando parte do lote falha, só os GCs que falharam voltam para reenvio; os que deram certo não são cobrados de novo. Fonte: .tasks/report-nudge.md critério 18
 - **RN-20.** O BFF recusa uma cobrança sem GC, sem destinatário, com mensagem vazia ou acima de 280 caracteres, sem chamar o backend. Fonte: .tasks/nudge-status-and-mentor.md critério 10
 - **RN-21.** Uma cobrança marca o GC como cobrado hoje para o Administrador e para todos os mentores, com o nome de quem cobrou, até a meia-noite de `America/Sao_Paulo`. Fonte: .tasks/nudge-status-and-mentor.md critério 22
-- **RN-22.** "Cobrar todos" cobra só os GCs não cobrados hoje. Fonte: .tasks/nudge-status-and-mentor.md critério 17
+- **RN-22.** "Cobrar todos" cobra só os GCs não cobrados hoje e sem cobrança em envio. Fonte: .tasks/nudge-status-and-mentor.md critério 17 e critério 32
 - **RN-23.** Um GC cobrado hoje pode ser cobrado de novo, um por vez, com o aviso de quem cobrou e a hora. Fonte: .tasks/nudge-status-and-mentor.md critério 20
 - **RN-24.** Com todos os GCs atrasados cobrados hoje, o card deixa de ser a tarefa principal do Início. Fonte: .tasks/nudge-status-and-mentor.md critério 18
 - **RN-25.** O mentor sem GC na carteira vê "Sua carteira ainda não tem GCs". Fonte: .tasks/nudge-status-and-mentor.md critério 25
@@ -102,9 +102,9 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - **7.** Contagem no header do drawer de atrasados. Em uso: aparece no desktop e no tablet.
 - **8 (superada).** GC atrasado cujo relatório nunca foi gerado. O contrato garante um relatório
   para todo GC atrasado (RN-13).
-- **9.** Texto do "Tudo em dia" quando nem todos entregaram, e o critério de "nenhum GC se
-  reuniu". Em uso: "{entregues} de {total} relatórios entregues nesta semana"; zero entregues dá
-  "Nenhum GC se reuniu ainda nesta semana".
+- **9 (respondida em parte).** Texto do "Tudo em dia" quando nem todos entregaram. Em uso:
+  "{entregues} de {total} relatórios entregues nesta semana". O critério de "nenhum GC se reuniu" foi
+  decidido em 2026-12-22 (RN-08).
 - **10.** Largura do drawer no tablet. Em uso: a do DS.
 - **11.** Texto do vazio da busca no drawer. Em uso: "Nenhum GC encontrado".
 - **12.** Stories dos componentes locais. Em uso: só specs.
@@ -144,7 +144,6 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
   contrato). Em uso: o atraso que o backend calcular; nenhuma notificação chega.
 - **5.** Dois mentores cobram o mesmo GC antes de recarregar a página. Em uso: as duas saem, e a
   marca mostra a última.
-- **6.** A linha já cobrada mantém o botão "Cobrar"? Em uso: mantém.
 - **7.** "desde {dia}" é o dia da reunião ou o primeiro dia de atraso? Em uso: o primeiro dia de
   atraso, como no contrato §3.
 - **8.** Desmarcar um líder tira o nome dele da saudação já preenchida? Em uso: não; a pessoa edita.
@@ -153,12 +152,8 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - **10.** Texto de apoio de "Sua carteira ainda não tem GCs". Em uso: nenhum.
 - **11.** "5 líderes cobrados" conta GCs ou pessoas? Em uso: GCs.
 - **12.** O toast fica acima do rodapé do drawer? Em uso: no canto da tela, como no DS.
-- **13.** "Cobrar todos" dentro dos 4 segundos de Desfazer inclui o GC que acabou de ser cobrado? Em
-  uso: inclui, e as duas cobranças saem.
 - **14.** O que mostrar quando a lista não recarrega depois do envio? Em uso: a lista anterior, com o
   aviso para recarregar a página.
-- **15.** "Nenhum GC se reuniu ainda" (RN-08) deve usar os GCs que já se reuniram, como pede o
-  contrato §3? Em uso: zero relatórios entregues, o que é falso se o GC se reuniu e não entregou.
 - **16.** Quem é secretaria e mentor vê os atrasados da carteira? Em uso: não; vale a secretaria.
 
 `.tasks/ibfc-server-home-contracts.md`:

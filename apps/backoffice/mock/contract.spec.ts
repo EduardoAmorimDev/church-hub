@@ -137,7 +137,11 @@ describe('the BFF reads every mock answer — criterion 24', () => {
 
     expect(res.status).toBe(200)
     const { data } = await res.json()
-    expect(data.kpis).toEqual({ gcsEntregues: 5, totalGcs: 8 })
+    expect(data.kpis).toEqual({
+      gcsEntregues: 5,
+      gcsQueJaSeReuniram: 7,
+      totalGcs: 8
+    })
     expect(
       data.groups.map(
         (group: {
