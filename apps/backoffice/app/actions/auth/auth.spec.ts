@@ -45,9 +45,7 @@ describe('login — C1: valid credentials → sealed cookie + /home', () => {
   it('C1 stores the three tokens in church_session and redirects to /home', async () => {
     const { callsTo } = mockBackend({ '/auth/login': [loginOk] })
 
-    await expect(login({ ...CREDENTIALS, rememberMe: false })).rejects.toThrow(
-      'NEXT_REDIRECT /home'
-    )
+    await expect(login(CREDENTIALS)).rejects.toThrow('NEXT_REDIRECT /home')
 
     expect(JSON.parse(String(callsTo('/auth/login')[0][1]?.body))).toEqual({
       email: CREDENTIALS.email,
@@ -76,9 +74,7 @@ describe('login — C1: valid credentials → sealed cookie + /home', () => {
     })
     mockBackend({ '/auth/login': [loginOk] })
 
-    await expect(login({ ...CREDENTIALS, rememberMe: false })).rejects.toThrow(
-      'NEXT_REDIRECT /home'
-    )
+    await expect(login(CREDENTIALS)).rejects.toThrow('NEXT_REDIRECT /home')
 
     expect(mockCookies.writes[0]?.options.secure).toBe(true)
   })
@@ -86,9 +82,7 @@ describe('login — C1: valid credentials → sealed cookie + /home', () => {
   it('deletes the legacy /api/auth cookies', async () => {
     mockBackend({ '/auth/login': [loginOk] })
 
-    await expect(login({ ...CREDENTIALS, rememberMe: false })).rejects.toThrow(
-      'NEXT_REDIRECT /home'
-    )
+    await expect(login(CREDENTIALS)).rejects.toThrow('NEXT_REDIRECT /home')
 
     expect(mockCookies.deletes).toEqual([
       { name: 'refreshToken', path: '/api/auth' },
@@ -101,7 +95,7 @@ describe('login — C2: no token reaches the browser', () => {
   it('returns no value on success and the cookie holds no plain token', async () => {
     mockBackend({ '/auth/login': [loginOk] })
 
-    const outcome = await login({ ...CREDENTIALS, rememberMe: false }).then(
+    const outcome = await login(CREDENTIALS).then(
       value => ({ value }),
       (error: Error) => ({ error: error.message })
     )
@@ -113,84 +107,94 @@ describe('login — C2: no token reaches the browser', () => {
   })
 })
 
-describe('login — C3: rememberMe decides the cookie lifetime', () => {
-  it('sets Max-Age=2592000 with rememberMe', async () => {
+describe('login — SI6: the session ends with the browser', () => {
+  it('SI6 writes neither Max-Age nor Expires', async () => {
     mockBackend({ '/auth/login': [loginOk] })
 
-    await login({ ...CREDENTIALS, rememberMe: true }).catch(() => undefined)
-
-    expect(mockCookies.lastWrite()?.options.maxAge).toBe(2592000)
-  })
-
-  it('sets neither Max-Age nor Expires without rememberMe', async () => {
-    mockBackend({ '/auth/login': [loginOk] })
-
-    await login({ ...CREDENTIALS, rememberMe: false }).catch(() => undefined)
+    await login(CREDENTIALS).catch(() => undefined)
 
     const options = mockCookies.lastWrite()?.options
+    expect(options).toBeDefined()
     expect(options?.maxAge).toBeUndefined()
     expect(options?.expires).toBeUndefined()
   })
 })
 
-describe('login — C4: backend refuses → message, no cookie', () => {
-  it('returns the backend message on 401', async () => {
-    mockBackend({
-      '/auth/login': [
-        () => json({ message: 'E-mail ou senha inválidos.' }, 401)
-      ]
-    })
+describe('login — SI5, SI23 and SI25: where it lands', () => {
+  it.each([
+    ['SI5 without a kept page', undefined, '/home'],
+    ['SI23 back to the page', '/members', '/members'],
+    ['SI23 without its query', '/members?q=exemplo', '/members'],
+    ['SI25 never on another site', '//example.test/x', '/home'],
+    ['SI25 never on an access page', '/invite', '/home']
+  ])('%s', async (_name, from, target) => {
+    mockBackend({ '/auth/login': [loginOk] })
 
-    await expect(login({ ...CREDENTIALS, rememberMe: false })).resolves.toEqual(
-      {
-        message: 'E-mail ou senha inválidos.'
-      }
+    await expect(login({ ...CREDENTIALS, from })).rejects.toThrow(
+      new Error(`NEXT_REDIRECT ${target}`)
     )
-    expect(mockCookies.writes).toHaveLength(0)
-  })
-
-  it('falls back to "Falha ao fazer login." when no message comes', async () => {
-    mockBackend({ '/auth/login': [() => json({}, 423)] })
-
-    await expect(login({ ...CREDENTIALS, rememberMe: false })).resolves.toEqual(
-      {
-        message: 'Falha ao fazer login.'
-      }
-    )
-    expect(mockCookies.writes).toHaveLength(0)
   })
 })
 
-describe('login — C5: 2xx without the three fields', () => {
-  it('returns the invalid-response message and writes no cookie', async () => {
-    mockBackend({
-      '/auth/login': [() => json({ data: { accessToken: 'access-fake' } })]
-    })
+describe('login — SI7 to SI13: each refusal', () => {
+  const until = () => minutesFromNow(15)
 
-    await expect(login({ ...CREDENTIALS, rememberMe: false })).resolves.toEqual(
-      {
-        message: 'Resposta inválida do servidor de autenticação.'
-      }
-    )
+  it.each([
+    ['SI7 a 401', () => json({ message: 'x' }, 401), false],
+    ['SI7 with 2 left', () => json({ tentativasRestantes: 2 }, 401), false],
+    ['SI8 with 1 left', () => json({ tentativasRestantes: 1 }, 401), true]
+  ])('%s is a wrong credential', async (_name, answer, lastAttempt) => {
+    mockBackend({ '/auth/login': [answer] })
+
+    await expect(login(CREDENTIALS)).resolves.toEqual({
+      kind: 'credentials',
+      lastAttempt
+    })
     expect(mockCookies.writes).toHaveLength(0)
   })
-})
 
-describe('login — C6: network failure', () => {
-  it('returns the generic message without throwing', async () => {
-    mockBackend({
-      '/auth/login': [
-        () => {
-          throw new TypeError('fetch failed')
-        }
-      ]
+  it('SI9 a 423 says until when', async () => {
+    const bloqueadoAte = until()
+    mockBackend({ '/auth/login': [() => json({ bloqueadoAte }, 423)] })
+
+    const failure = await login(CREDENTIALS)
+
+    expect(failure).toEqual({
+      kind: 'blocked',
+      until: bloqueadoAte,
+      waitMs: expect.any(Number)
     })
+    const waitMs = failure.kind === 'blocked' ? failure.waitMs : 0
+    expect(waitMs).toBeGreaterThan(14 * 60_000)
+    expect(waitMs).toBeLessThanOrEqual(15 * 60_000)
+  })
 
-    await expect(login({ ...CREDENTIALS, rememberMe: false })).resolves.toEqual(
-      {
-        message: 'Algo deu errado. Tente novamente em instantes.'
+  it.each([undefined, 'ontem', 15, minutesFromNow(-1)])(
+    'SI11 a 423 with bloqueadoAte %p has no hour',
+    async bloqueadoAte => {
+      mockBackend({ '/auth/login': [() => json({ bloqueadoAte }, 423)] })
+
+      await expect(login(CREDENTIALS)).resolves.toEqual({
+        kind: 'blocked',
+        until: null,
+        waitMs: 0
+      })
+    }
+  )
+
+  it.each([
+    ['a 500', () => json({ message: 'detalhe interno' }, 500)],
+    ['a 200 off contract', () => json({ data: { accessToken: 'a' } })],
+    [
+      'a backend out of reach',
+      () => {
+        throw new TypeError('fetch failed')
       }
-    )
+    ]
+  ])('SI13 %s is unavailable, without a cookie', async (_name, answer) => {
+    mockBackend({ '/auth/login': [answer] })
+
+    await expect(login(CREDENTIALS)).resolves.toEqual({ kind: 'unavailable' })
     expect(mockCookies.writes).toHaveLength(0)
   })
 })

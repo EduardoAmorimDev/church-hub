@@ -29,6 +29,7 @@ em pt-BR). Cada doc tem dono e status de validação; o protocolo está no `AGEN
 | Visitantes: lista, cadastro, edição e duplicata             | `docs/domain/visitors.md`             |
 | Solicitações: aprovar, recusar, lote e histórico            | `docs/domain/change_requests.md`      |
 | Configurações: meu perfil, usuários, convites e carteira    | `docs/domain/settings.md`             |
+| Acesso ao Painel: login, senha e criação por convite        | `docs/domain/sign_in.md`              |
 
 ## Backend
 
@@ -40,6 +41,7 @@ em pt-BR). Cada doc tem dono e status de validação; o protocolo está no `AGEN
 | `docs/backend/ibfc-server-visitantes.md`    | proposta de contrato de Visitantes do painel (não implementada)                      |
 | `docs/backend/ibfc-server-solicitacoes.md`  | proposta de contrato de Solicitações do painel (não implementada)                    |
 | `docs/backend/ibfc-server-configuracoes.md` | proposta de contrato de Configurações do painel (não implementada)                   |
+| `docs/backend/ibfc-server-acesso.md`        | proposta de contrato de login, senha e convite do painel (não implementada)          |
 
 ## Figma
 

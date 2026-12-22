@@ -32,7 +32,7 @@ O plano está em `.tasks/settings.md`. A tela roda só sobre o mock, que respond
 - **RN-17.** Quem foi desativado sai da lista e só volta com um convite novo. Fonte: .tasks/settings.md critério 54
 - **RN-18.** Ninguém muda nem desativa o próprio acesso. Fonte: .tasks/settings.md critério 26 e critério 62
 - **RN-19.** Desativar e revogar pedem confirmação; reenviar, não. Fonte: .tasks/settings.md critério 53, critério 55 e critério 56
-- **RN-20.** Dados pessoais, senha e link de convite nunca vão para a URL nem para log, e o link do convite não chega ao navegador. Fonte: .tasks/settings.md critério 6, critério 21 e critério 41
+- **RN-20.** Dados pessoais, senha e link de convite nunca vão para a URL nem para log, e o link do convite não chega ao navegador de quem convida; a exceção é o endereço que a pessoa abre pelo e-mail, que leva o código do link. Fonte: .tasks/settings.md critério 6, critério 21 e critério 41; .tasks/sign-in.md critério 43
 - **RN-21.** O login do Painel só exige a senha preenchida; a política de senha vale para quem define ou troca a senha. Fonte: .tasks/settings.md Decided
 
 ## Exceções e casos de borda
@@ -69,7 +69,7 @@ Linhas do Unresolved de `.tasks/settings.md` que tocam regra de negócio, com a 
 
 - `.tasks/settings.md`: o plano, com os critérios e as decisões.
 - `docs/backend/ibfc-server-configuracoes.md`: o contrato (proposta).
-- `apps/backoffice/app/login/LoginPage/`: a validação do login (RN-21).
+- `apps/backoffice/app/(access)/login/LoginPage/`: a validação do login (RN-21).
 - `apps/backoffice/app/(panel)/settings/`: o modal, os passos e o redirecionamento de `/settings`.
 - `apps/backoffice/lib/settingsUrl/` e `apps/backoffice/lib/settingsSchema/`: o estado na URL e as validações.
 - `apps/backoffice/app/api/settings/` e `apps/backoffice/lib/server/settingsRoute/`: o BFF.

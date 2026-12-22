@@ -34,7 +34,7 @@ describe('route tree — C22: only the (panel) group gets the shell', () => {
   })
 
   it('/login and / live outside the (panel) group', () => {
-    expect(exists('login', 'page.tsx')).toBe(true)
+    expect(exists('(access)', 'login', 'page.tsx')).toBe(true)
     expect(exists('page.tsx')).toBe(true)
     expect(exists('(panel)', 'login')).toBe(false)
     expect(exists('(panel)', 'page.tsx')).toBe(false)
