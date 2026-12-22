@@ -253,8 +253,7 @@ export function submitNudge(
   send(submission, modalKey)
 }
 
-/** invariant: every nudge leaves through here, so a GC already going out is
- * dropped, as is one nudged since the modal opened; it never touches the open modal. */
+// invariant: the only way out for a nudge, so no path repeats a GC.
 function send(asked: NudgeSubmission, modalKey = nextKey): void {
   const idle = asked.targets.filter(({ groupId }) => !inFlightIds.has(groupId))
   const submission = {
