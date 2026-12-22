@@ -1,10 +1,30 @@
 # Cobrado hoje, todos os líderes e visão do mentor: verificação
 
-**Verdict**: PASS em fbb8057 (45 de 45 checks provadas; restam 1 achado médio e 4 baixos na rodada 4)
+**Verdict**: FAIL em 6d51639 (as 45 checks passam, mas 1 achado bloqueia: cobrança duplicada, rodada 5)
 **Profile**: ui
-**Diff range**: 60ca887..fbb8057 (nesta rodada: 8b0c8ae..fbb8057)
-**Round**: 4 - scoped (rodada 3: PASS em 0ae7c20; rodada 2: PASS em d471691; rodada 1: FAIL em cefa680; todas seguem abaixo)
+**Diff range**: 60ca887..6d51639 (nesta rodada: fbb8057..6d51639)
+**Round**: 5 - scoped (rodada 4: PASS em fbb8057; rodada 3: PASS em 0ae7c20; rodada 2: PASS em d471691; rodada 1: FAIL em cefa680; todas seguem abaixo)
 **Verifier**: sub-agente independente (author != verifier), só leitura no repositório
+
+## Rodada 5
+
+Escopo: correções dos achados 1, 2, 4 e 5 da rodada 4. O achado 3 segue aberto, com o dono.
+
+**Execução.** Toast: 28 de 28. NudgeHost, LateGroupsDrawer e nudgeStore: 41 de 41. Os quatro achados
+estão corrigidos nos cenários descritos. Falhas injetadas: duas de três morreram (limpeza de
+`failures` e condição do foco); a dos GCs que falharam sobreviveu (achado 2).
+
+1. **Bloqueia.** `nudgeStore.ts:241`: `submitNudge` não confere o que já está em envio, e o GC é
+   cobrado duas vezes. A cobrança falha e vira toast; a pessoa abre o modal do mesmo GC, ou
+   "Cobrar todos" com ele, clica em "Tentar novamente" e depois confirma o modal. Reproduzido nos
+   dois modais: três envios, um que falhou e dois aceitos. Já existia em fbb8057. Sugestão: tirar do
+   envio os GCs já em envio e, se não sobrar nenhum, mostrar o aviso `ALL_IN_FLIGHT`.
+2. **Baixo (teste).** `nudgeStore.ts:216`: manter os que falharam em envio até a releitura não quebra
+   nenhum teste, porque o reenvio não consulta mais essa lista. Falta conferir que o GC que falhou
+   volta a poder ser cobrado durante a releitura (RN-27).
+
+**Sem defeito nas sondas:** reenviar e desfazer; dois toasts de falha de um lote; modal reaberto sem
+outro modal aberto; toast que expira sozinho. Não testei em navegador.
 
 ## Rodada 4
 
