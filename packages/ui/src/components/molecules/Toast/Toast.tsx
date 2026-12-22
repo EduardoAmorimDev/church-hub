@@ -1,6 +1,6 @@
 'use client'
 
-import { FocusEvent, ReactNode } from 'react'
+import { FocusEvent, ReactNode, useLayoutEffect, useRef } from 'react'
 import {
   Id,
   ToastContainer as ToastfyContainer,
@@ -42,10 +42,24 @@ export const Toast = ({
 }: ToastProps) => {
   const toastId = toastProps?.toastId
   const icon = TOAST_ICON[variant]
+  const box = useRef<HTMLDivElement>(null)
+  const cameFrom = useRef<HTMLElement | null>(null)
+
+  // hazard: removing a focused toast drops the focus to the page, and a drawer
+  // or modal below stops hearing Tab and Escape; so it goes back where it was.
+  useLayoutEffect(() => {
+    const element = box.current
+    return () => {
+      if (element?.contains(document.activeElement)) cameFrom.current?.focus()
+    }
+  }, [])
 
   // why: react-toastify pauses on hover only; Lamb also pauses while focus is
   // inside the toast, so a keyboard user can reach its action in time.
-  const pause = () => {
+  const pause = (event: FocusEvent<HTMLDivElement>) => {
+    const from = event.relatedTarget
+    if (from instanceof HTMLElement && !event.currentTarget.contains(from))
+      cameFrom.current = from
     if (toastId != null) toastify.pause({ id: toastId })
   }
   const play = (event: FocusEvent<HTMLDivElement>) => {
@@ -60,6 +74,7 @@ export const Toast = ({
       className="flex w-full items-start gap-3"
       onBlur={play}
       onFocus={pause}
+      ref={box}
     >
       {icon && (
         <Icon

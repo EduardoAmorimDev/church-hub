@@ -310,6 +310,53 @@ describe('Toast', () => {
     }
   )
 
+  it.each(['Desfazer', 'Fechar notificação'])(
+    'gives the focus back to where it was when it leaves with "%s" focused',
+    async name => {
+      const user = userEvent.setup()
+      const page = (shown: boolean) => (
+        <>
+          <button type="button">Origem fictícia</button>
+          {shown && (
+            <Toast
+              action={{ label: 'Desfazer', onClick: jest.fn() }}
+              title="Título fictício"
+              toastProps={{ closeToast: jest.fn() }}
+            />
+          )}
+        </>
+      )
+      const { rerender } = render(page(true))
+      const origin = screen.getByRole('button', { name: 'Origem fictícia' })
+      origin.focus()
+      await user.click(screen.getByRole('button', { name }))
+      expect(screen.getByRole('button', { name })).toHaveFocus()
+
+      rerender(page(false))
+
+      expect(origin).toHaveFocus()
+    }
+  )
+
+  it('leaves the focus alone when it goes away without holding it', () => {
+    const page = (shown: boolean) => (
+      <>
+        <button type="button">Origem fictícia</button>
+        <button type="button">Outro fictício</button>
+        {shown && <Toast title="Título fictício" />}
+      </>
+    )
+    const { rerender } = render(page(true))
+    screen.getByRole('button', { name: 'Origem fictícia' }).focus()
+    screen.getByRole('button', { name: 'Fechar notificação' }).focus()
+    const other = screen.getByRole('button', { name: 'Outro fictício' })
+    other.focus()
+
+    rerender(page(false))
+
+    expect(other).toHaveFocus()
+  })
+
   it('M073 a toast with an action shows one 32px Secondary feedback button', async () => {
     const user = userEvent.setup()
     const onClick = jest.fn()
