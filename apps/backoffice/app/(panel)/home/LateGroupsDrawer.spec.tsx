@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LateGroupsDrawer } from './LateGroupsDrawer'
+import { NUDGED, fakeLateGroup } from '~/test/home'
+import { toNudgeTarget } from '~/lib/lateGroups'
 import type { LateGroup } from '~/types/home'
 
 jest.mock('~/lib/nudgeStore', () => ({
@@ -10,65 +12,34 @@ jest.mock('~/lib/nudgeStore', () => ({
 
 import { openNudge } from '~/lib/nudgeStore'
 
-// why: Wednesday, 7 October 2026, in São Paulo.
-const TODAY = new Date('2026-10-07T15:00:00Z')
-
 /** invariant: synthetic, obviously fake GCs and leaders only. */
 const GROUPS: LateGroup[] = [
-  {
-    groupId: 'gc-fake-alvorada',
+  fakeLateGroup('alvorada', ['Beltrana Fictícia'], {
     groupName: 'GC Alvorada Fictícia',
-    leaderName: 'Beltrana Fictícia',
-    reportId: 'rel-fake-alvorada',
-    lateDays: 15,
-    reportCount: 1
-  },
-  {
-    groupId: 'gc-fake-monte',
+    lateDays: 15
+  }),
+  fakeLateGroup('monte', ['Ciclano Exemplo'], {
     groupName: 'GC Monte Fictício',
-    leaderName: 'Ciclano Exemplo',
-    reportId: 'rel-fake-monte',
-    lateDays: 14,
-    reportCount: 1
-  },
-  {
-    groupId: 'gc-fake-sem-relatorio',
-    groupName: 'GC Sem Relatório',
-    leaderName: 'Pessoa Fictícia',
-    reportId: null,
-    lateDays: 9,
-    reportCount: 1
-  },
-  {
-    groupId: 'gc-fake-vida',
+    lateDays: 14
+  }),
+  fakeLateGroup('vida', ['Fulano de Teste', 'Sicrano Fictício'], {
     groupName: 'GC Vida Fictícia',
-    leaderName: 'Fulano de Teste',
-    reportId: 'rel-fake-vida',
     lateDays: 2,
     reportCount: 2
-  },
-  {
-    groupId: 'gc-fake-farol',
+  }),
+  fakeLateGroup('farol', ['Denis Fictício Teste'], {
     groupName: 'GC Farol',
-    leaderName: 'Denis Fictício Teste',
-    reportId: 'rel-fake-farol',
-    lateDays: 1,
-    reportCount: 1
-  }
+    lateDays: 1
+  }),
+  fakeLateGroup('semear', ['Pessoa Fictícia'], {
+    groupName: 'GC Semear Fictício',
+    lateDays: 20,
+    nudgedToday: NUDGED
+  })
 ]
 
-const target = ({
-  groupId,
-  groupName,
-  leaderName,
-  reportId,
-  lateDays
-}: LateGroup) => ({ groupId, groupName, leaderName, reportId, lateDays })
-
 function setup(groups: LateGroup[] = GROUPS) {
-  render(
-    <LateGroupsDrawer groups={groups} onClose={jest.fn()} open today={TODAY} />
-  )
+  render(<LateGroupsDrawer groups={groups} onClose={jest.fn()} open />)
   return screen.getByRole('dialog', { name: 'GCs com relatório atrasado' })
 }
 
@@ -90,7 +61,7 @@ describe('LateGroupsDrawer — C50: dialog and header count', () => {
 })
 
 describe('LateGroupsDrawer — C52/C53: the rows', () => {
-  it('C52 each row has diversity_3, the GC, "{leader} · {suffix}" and a plain "Cobrar"', () => {
+  it('N31 each row has diversity_3, the GC, "{first names} · {suffix}" and a plain "Cobrar"', () => {
     setup()
 
     expect(titles()).toEqual(GROUPS.map(group => group.groupName))
@@ -100,32 +71,30 @@ describe('LateGroupsDrawer — C52/C53: the rows', () => {
       'diversity_3'
     )
     expect(
-      within(first).getByText('Beltrana Fictícia · há 2 semanas')
+      within(first).getByText('Beltrana · há 2 semanas')
     ).toBeInTheDocument()
     const cobrar = within(first).getByRole('button', { name: 'Cobrar' })
     expect(cobrar.querySelector('.material-symbols-outlined')).toBeNull()
     expect(
-      screen.getByText('Fulano de Teste · 2 relatórios')
+      screen.getByText('Fulano e Sicrano · 2 relatórios')
     ).toBeInTheDocument()
-    expect(
-      screen.getByText('Denis Fictício Teste · desde qua')
-    ).toBeInTheDocument()
+    expect(screen.getByText('Denis · desde qua')).toBeInTheDocument()
   })
 
   it('C53 a 15-day row reads in text-danger and a 14-day one does not', () => {
     setup()
 
-    expect(screen.getByText('Beltrana Fictícia · há 2 semanas')).toHaveClass(
+    expect(screen.getByText('Beltrana · há 2 semanas')).toHaveClass(
       'text-danger'
     )
-    expect(screen.getByText('Ciclano Exemplo · há 2 semanas')).not.toHaveClass(
+    expect(screen.getByText('Ciclano · há 2 semanas')).not.toHaveClass(
       'text-danger'
     )
   })
 })
 
 describe('LateGroupsDrawer — C54/C55: nudging', () => {
-  it('C54 a row\'s "Cobrar" opens the single nudge for that GC with its reportId', async () => {
+  it('C54 a row\'s "Cobrar" opens the single nudge for that GC', async () => {
     setup()
 
     const row = screen.getByText('GC Farol').closest('li')
@@ -135,32 +104,26 @@ describe('LateGroupsDrawer — C54/C55: nudging', () => {
     expect(openNudge).toHaveBeenCalledTimes(1)
     expect(openNudge).toHaveBeenCalledWith({
       mode: 'single',
-      targets: [
-        {
-          groupId: 'gc-fake-farol',
-          groupName: 'GC Farol',
-          leaderName: 'Denis Fictício Teste',
-          reportId: 'rel-fake-farol',
-          lateDays: 1
-        }
-      ]
+      targets: GROUPS.filter(({ groupName }) => groupName === 'GC Farol').map(
+        toNudgeTarget
+      )
     })
   })
 
-  it('C55 the footer "Cobrar todos" opens the batch with every row', async () => {
+  it('N17 the footer "Cobrar todos" opens the batch without the GC nudged today', async () => {
     setup()
 
     await userEvent.click(screen.getByRole('button', { name: 'Cobrar todos' }))
 
     expect(openNudge).toHaveBeenCalledWith({
       mode: 'batch',
-      targets: GROUPS.map(target)
+      targets: GROUPS.slice(0, 4).map(toNudgeTarget)
     })
   })
 })
 
 describe('LateGroupsDrawer — C56: the search', () => {
-  it('C56 filters by GC or leader, any case, and clearing brings all back', async () => {
+  it('N31 filters by GC or by full leader name, any case, and clearing brings all back', async () => {
     const user = userEvent.setup()
     setup()
     const search = screen.getByRole('searchbox', { name: 'Buscar por nome' })
@@ -173,19 +136,50 @@ describe('LateGroupsDrawer — C56: the search', () => {
     expect(titles()).toEqual(['GC Monte Fictício'])
 
     await user.clear(search)
+    await user.type(search, 'sicrano fic')
+    expect(titles()).toEqual(['GC Vida Fictícia'])
+
+    await user.clear(search)
     expect(rows()).toHaveLength(5)
   })
 })
 
-describe('LateGroupsDrawer — C57: a GC without a report', () => {
-  it('C57 has no "Cobrar" but stays listed and counted', () => {
-    const dialog = setup()
-
-    const row = screen.getByText('GC Sem Relatório').closest('li')
+describe('LateGroupsDrawer — nudged today', () => {
+  it('N19 the row says who nudged it, in positive, and keeps "Cobrar"', async () => {
+    setup()
+    const row = screen.getByText('GC Semear Fictício').closest('li')
     if (!row) throw new Error('no row')
-    expect(within(row).queryByRole('button', { name: 'Cobrar' })).toBeNull()
+
+    expect(
+      within(row).getByText('Cobrado hoje por Mentor Fictício')
+    ).toHaveClass('text-positive')
+    expect(row).toHaveTextContent('Pessoa · Cobrado hoje por Mentor Fictício')
+    expect(row).not.toHaveTextContent('semanas')
+    expect(row.querySelector('.text-danger')).toBeNull()
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Cobrar' }))
+    expect(openNudge).toHaveBeenCalledWith({
+      mode: 'single',
+      targets: [expect.objectContaining({ nudgedToday: NUDGED })]
+    })
+  })
+
+  it('N19 with every GC nudged there is no footer', () => {
+    const dialog = setup(
+      GROUPS.map(group => ({ ...group, nudgedToday: NUDGED }))
+    )
+
+    expect(screen.queryByRole('button', { name: 'Cobrar todos' })).toBeNull()
+    expect(dialog.querySelector('.border-t')).toBeNull()
     expect(rows()).toHaveLength(5)
-    expect(within(dialog).getByText('5')).toBeInTheDocument()
+  })
+
+  it('N30 centres "Cobrar todos" in the footer', () => {
+    setup()
+
+    expect(screen.getByRole('button', { name: 'Cobrar todos' })).toHaveClass(
+      'mx-auto'
+    )
   })
 })
 

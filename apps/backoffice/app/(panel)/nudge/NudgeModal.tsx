@@ -8,10 +8,13 @@ import { Typography } from '@church/ui/atoms/Typography'
 import { Alert } from '@church/ui/molecules/Alert'
 import { TextArea } from '@church/ui/molecules/TextArea'
 import { Modal } from '@church/ui/organisms/Modal'
+import { tv } from '@church/ui/lib/tailwind-variants'
+import { churchTime } from '~/lib/churchDate'
 import {
   MAX_NUDGE_LENGTH,
   NUDGE_VARIABLES,
   fillNudgeMessage,
+  fullNames,
   groupLabel,
   lateDaysLabel
 } from '~/lib/nudgeMessage'
@@ -23,10 +26,34 @@ type Props = {
   onSubmit: (submission: NudgeSubmission) => void
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+// why: Figma 831:203066 sets the recipients 8 apart, 831:167892 the GCs 12;
+// a legend is not a flex item, so its margin repeats the gap.
+const group = tv({
+  slots: { root: 'flex flex-col', title: '' },
+  variants: {
+    gap: {
+      small: { root: 'gap-2', title: 'mb-2' },
+      medium: { root: 'gap-3', title: 'mb-3' }
+    },
+    titleHidden: { true: { title: 'sr-only' }, false: {} }
+  }
+})
+
+function Group({
+  children,
+  gap = 'small',
+  title,
+  titleHidden = false
+}: {
+  children: ReactNode
+  gap?: 'small' | 'medium'
+  title: string
+  titleHidden?: boolean
+}) {
+  const slots = group({ gap, titleHidden })
   return (
-    <fieldset className="flex flex-col gap-2">
-      <Typography as="legend" variant="f2" className="mb-2">
+    <fieldset className={slots.root()}>
+      <Typography as="legend" variant="f2" className={slots.title()}>
         {title}
       </Typography>
       {children}
@@ -43,24 +70,38 @@ function failureText(draft: NudgeDraft): string | null {
   return `Não foi possível enviar ${draft.failed} cobranças. Tente de novo.`
 }
 
+/** invariant: the ticked ids are leaders in `single` and GCs in `batch`. */
+function initiallyChecked({ mode, recipientIds, targets }: NudgeDraft) {
+  if (mode === 'batch') return targets.map(target => target.groupId)
+  return (
+    recipientIds ??
+    targets.flatMap(({ leaders }) => leaders.map(leader => leader.id))
+  )
+}
+
 export function NudgeModal({ draft, onClose, onSubmit }: Props) {
   const [message, setMessage] = useState(draft.message)
   const [checked, setChecked] = useState<ReadonlySet<string>>(
-    () => new Set(draft.targets.map(target => target.groupId))
+    () => new Set(initiallyChecked(draft))
   )
   const textAreaRef = useRef<HTMLTextAreaElement>(null)
 
   const single = draft.mode === 'single'
+  const leaders = single ? draft.targets.flatMap(target => target.leaders) : []
+  const recipientIds = leaders
+    .filter(leader => checked.has(leader.id))
+    .map(leader => leader.id)
   const selected = draft.targets.filter(target => checked.has(target.groupId))
   const firstSelected = selected[0]
+  const nudgedToday = single ? draft.targets[0]?.nudgedToday : null
   const blank = message.trim() === ''
   const failure = failureText(draft)
 
-  const toggle = (groupId: string, isChecked: boolean) =>
+  const toggle = (id: string, isChecked: boolean) =>
     setChecked(previous => {
       const next = new Set(previous)
-      if (isChecked) next.add(groupId)
-      else next.delete(groupId)
+      if (isChecked) next.add(id)
+      else next.delete(id)
       return next
     })
 
@@ -78,7 +119,7 @@ export function NudgeModal({ draft, onClose, onSubmit }: Props) {
     })
   }
 
-  const count = selected.length
+  const count = single ? recipientIds.length : selected.length
   const title = single
     ? `Cobrar relatório · ${groupLabel(draft.targets[0]?.groupName ?? '')}`
     : `Cobrar ${draft.targets.length} ${draft.targets.length === 1 ? 'GC' : 'GCs'}`
@@ -97,36 +138,42 @@ export function NudgeModal({ draft, onClose, onSubmit }: Props) {
         iconName: 'send',
         disabled: blank || count === 0,
         onClick: () =>
-          onSubmit({ mode: draft.mode, targets: selected, message })
+          onSubmit({
+            mode: draft.mode,
+            targets: single ? draft.targets : selected,
+            recipientIds: single ? recipientIds : null,
+            message
+          })
       }}
       secondaryAction={{ label: 'Cancelar', onClick: onClose }}
     >
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-4">
         {failure && <Alert variant="error" title={failure} live />}
+        {nudgedToday && (
+          <Alert
+            variant="warning"
+            title={`Cobrado hoje por ${nudgedToday.by} às ${churchTime(new Date(nudgedToday.at))}`}
+          />
+        )}
 
         {single ? (
           <Group title="Para">
-            {draft.targets.map(target => (
+            {leaders.map(({ id, name }) => (
               <Checkbox
-                key={target.groupId}
-                checked={checked.has(target.groupId)}
-                onCheckedChange={isChecked => toggle(target.groupId, isChecked)}
+                key={id}
+                checked={checked.has(id)}
+                onCheckedChange={isChecked => toggle(id, isChecked)}
                 label={
                   <span className="flex items-center gap-2">
-                    <Avatar
-                      alt={target.leaderName}
-                      decorative
-                      size="small"
-                      src=""
-                    />
-                    {target.leaderName}
+                    <Avatar alt={name} decorative size="small" src="" />
+                    {name}
                   </span>
                 }
               />
             ))}
           </Group>
         ) : (
-          <Group title="GCs">
+          <Group gap="medium" title="GCs">
             {draft.targets.map(target => (
               <Checkbox
                 key={target.groupId}
@@ -136,7 +183,7 @@ export function NudgeModal({ draft, onClose, onSubmit }: Props) {
                 // without this the GC's name would carry the late-days text.
                 aria-label={groupLabel(target.groupName)}
                 label={groupLabel(target.groupName)}
-                description={`${lateDaysLabel(target.lateDays)} · ${target.leaderName}`}
+                description={`${lateDaysLabel(target.lateDays)} · ${fullNames(target)}`}
               />
             ))}
           </Group>
@@ -157,7 +204,7 @@ export function NudgeModal({ draft, onClose, onSubmit }: Props) {
         />
 
         {!single && (
-          <Group title="Variáveis">
+          <Group title="Variáveis" titleHidden>
             <div className="flex flex-wrap gap-2">
               {NUDGE_VARIABLES.map(variable => (
                 <Chip key={variable} onClick={() => insertVariable(variable)}>
@@ -171,7 +218,7 @@ export function NudgeModal({ draft, onClose, onSubmit }: Props) {
         {!single && firstSelected && (
           <section
             aria-label="Prévia"
-            className="bg-subtle flex flex-col gap-1 rounded-lg p-4"
+            className="bg-subtle rounded-10 flex flex-col gap-1 p-3"
           >
             <Typography variant="p3" className="text-secondary">
               {`Prévia para o ${groupLabel(firstSelected.groupName)}`}

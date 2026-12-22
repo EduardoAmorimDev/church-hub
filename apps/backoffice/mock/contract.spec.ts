@@ -130,7 +130,7 @@ describe('the BFF reads every mock answer — criterion 24', () => {
     })
   })
 
-  it('C19 /api/home/late-groups reads 5 of 8 and four late groups in order', async () => {
+  it('N4c /api/home/late-groups reads 5 of 8 and four late groups in order', async () => {
     routeFetchToMock()
 
     const res = await lateGroups()
@@ -144,29 +144,43 @@ describe('the BFF reads every mock answer — criterion 24', () => {
           groupId: string
           lateDays: number
           reportCount: number
-          reportId: string | null
-        }) => [group.groupId, group.lateDays, group.reportCount, group.reportId]
+          leaders: unknown[]
+        }) => [
+          group.groupId,
+          group.lateDays,
+          group.reportCount,
+          group.leaders.length
+        ]
       )
     ).toEqual([
-      ['gc-5', 24, 1, null],
-      ['gc-1', 17, 3, 'rel-gc-1-w2'],
-      ['gc-4', 9, 1, 'rel-gc-4-w1'],
-      ['gc-2', 1, 1, 'rel-gc-2-w0']
+      ['gc-5', 24, 1, 1],
+      ['gc-1', 17, 3, 2],
+      ['gc-4', 9, 1, 1],
+      ['gc-2', 1, 1, 1]
     ])
   })
 
-  it('C20 /api/nudges relays the mock cobrança as 201', async () => {
+  it('N9c /api/nudges nudges a GC and the next read shows who did it', async () => {
     routeFetchToMock()
 
     const res = await sendNudge(
       new Request('http://localhost/api/nudges', {
         method: 'POST',
-        body: JSON.stringify({ reportId: 'rel-gc-1-w2', message: 'Mensagem' })
+        body: JSON.stringify({
+          groupId: 'gc-1',
+          message: 'Mensagem',
+          recipientIds: ['lider-1', 'colider-1']
+        })
       })
     )
 
     expect(res.status).toBe(201)
     expect((await res.json()).data.idCobranca).toBe('cobranca-1')
+    const { data } = await (await lateGroups()).json()
+    expect(data.groups.at(-1)).toMatchObject({
+      groupId: 'gc-1',
+      nudgedToday: { by: 'Admin Exemplo', at: expect.any(String) }
+    })
   })
 })
 

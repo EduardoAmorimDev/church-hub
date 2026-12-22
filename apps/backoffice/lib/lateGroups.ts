@@ -34,30 +34,30 @@ export function isLongLate(lateDays: number): boolean {
   return lateDays > 14
 }
 
-/**
- * why: Unresolved 4 ("2 relatórios", "há 1 semana", "desde ter"); the
- * backend's `diasAtraso` is 1 on the first late day, so that day is
- * today − (lateDays − 1).
- */
-export function lateSuffix(
-  { reportCount, lateDays }: Pick<LateGroup, 'reportCount' | 'lateDays'>,
-  today: Date
-): string {
+/** "2 relatórios", "há 1 semana" or "desde ter", the first late day. */
+export function lateSuffix({
+  reportCount,
+  lateDays,
+  lateSince
+}: Pick<LateGroup, 'reportCount' | 'lateDays' | 'lateSince'>): string {
   if (reportCount >= 2) return `${reportCount} relatórios`
   if (lateDays >= 7) {
     const weeks = Math.floor(lateDays / 7)
     return `há ${weeks} ${weeks === 1 ? 'semana' : 'semanas'}`
   }
-  const firstLateDay = churchDay(today) - (lateDays - 1) * DAY_MS
-  return `desde ${WEEKDAYS[new Date(firstLateDay).getUTCDay()]}`
+  return `desde ${WEEKDAYS[new Date(`${lateSince}T00:00:00Z`).getUTCDay()]}`
 }
+
+export const notNudgedToday = (group: LateGroup): boolean =>
+  group.nudgedToday === null
 
 export function toNudgeTarget({
   groupId,
   groupName,
-  leaderName,
-  reportId,
-  lateDays
+  leaders,
+  lateDays,
+  meetingDate,
+  nudgedToday
 }: LateGroup): NudgeTarget {
-  return { groupId, groupName, leaderName, reportId, lateDays }
+  return { groupId, groupName, leaders, lateDays, meetingDate, nudgedToday }
 }

@@ -5,13 +5,17 @@ import type { NudgeRequest } from '~/types/nudge'
 
 const INVALID_BODY = { message: 'Cobrança inválida.' }
 
+const isFilled = (value: unknown): value is string =>
+  typeof value === 'string' && value.trim() !== ''
+
 function readNudge(body: unknown): NudgeRequest | null {
   if (typeof body !== 'object' || body === null) return null
-  const { reportId, message } = body as Record<string, unknown>
-  if (typeof reportId !== 'string' || reportId.trim() === '') return null
-  if (typeof message !== 'string' || message.trim() === '') return null
+  const { groupId, message, recipientIds } = body as Record<string, unknown>
+  if (!isFilled(groupId) || !isFilled(message)) return null
   if (message.length > MAX_NUDGE_LENGTH) return null
-  return { reportId, message }
+  if (!Array.isArray(recipientIds) || recipientIds.length === 0) return null
+  if (!recipientIds.every(isFilled)) return null
+  return { groupId, message, recipientIds }
 }
 
 export async function POST(request: Request) {
@@ -21,8 +25,9 @@ export async function POST(request: Request) {
   const res = await sessionFetch('/admin/cobrancas', {
     method: 'POST',
     body: JSON.stringify({
-      idRelatorio: nudge.reportId,
-      mensagem: nudge.message
+      idGrupoCrescimento: nudge.groupId,
+      mensagem: nudge.message,
+      idsDestinatarios: nudge.recipientIds
     })
   })
 

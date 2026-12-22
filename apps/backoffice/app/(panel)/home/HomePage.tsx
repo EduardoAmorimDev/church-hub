@@ -3,7 +3,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PageBody } from '@church/ui/organisms/PageBody'
 import { formatBannerDate, greetingLine } from '~/lib/greeting'
-import { isLongLate, lateSuffix, toNudgeTarget } from '~/lib/lateGroups'
+import {
+  isLongLate,
+  lateSuffix,
+  notNudgedToday,
+  toNudgeTarget
+} from '~/lib/lateGroups'
 import { onNudgesSent, openNudge } from '~/lib/nudgeStore'
 import {
   acceptedHolds,
@@ -34,7 +39,12 @@ import { TaskGrid, type GridCard } from './TaskGrid'
 
 type LateState =
   | { status: 'loading' }
-  | { status: 'ready'; kpis: LateGroupsKpis; groups: LateGroup[] }
+  | {
+      status: 'ready'
+      kpis: LateGroupsKpis
+      scopeSize: number
+      groups: LateGroup[]
+    }
   | { status: 'error' }
   | { status: 'forbidden' }
 
@@ -48,6 +58,9 @@ type SummaryState =
     }
   | { status: 'error' }
   | { status: 'forbidden' }
+
+// invariant: a support card previews its first 3 (Figma 831:185094).
+const MAX_AVATARS = 3
 
 // why: the skeleton reuses the grid's layout, one hero and two support
 // cards as in the loading frame (Figma 831:136206, criterion 17).
@@ -75,6 +88,15 @@ function allClearContext({ gcsEntregues, totalGcs }: LateGroupsKpis): string {
     : `${gcsEntregues} de ${totalGcs} relatórios entregues nesta semana`
 }
 
+function lateContext(
+  { gcsEntregues, totalGcs }: LateGroupsKpis,
+  nudged: number
+): string {
+  const week = `Esta semana: ${gcsEntregues} de ${totalGcs} entregaram`
+  if (nudged === 0) return week
+  return `${week} · ${nudged} ${nudged === 1 ? 'cobrado' : 'cobrados'} hoje`
+}
+
 export function HomePage() {
   // invariant: the banner needs no API; it renders on the first pass.
   const [now] = useState(() => new Date())
@@ -83,10 +105,11 @@ export function HomePage() {
   const [late, setLate] = useState<LateState>({ status: 'loading' })
   const [summary, setSummary] = useState<SummaryState>({ status: 'loading' })
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const latestLateLoad = useLatestLoad()
   const latestLoad = useLatestLoad()
   const holds = useRequestHolds()
   const { update: updateRequestsUrl } = useRequestsUrl()
-  const isAdmin = profile?.role === 'admin'
+  const seesLate = profile?.role === 'admin' || profile?.role === 'mentor'
   const role = seesRequests(profile?.role) ? profile.role : null
 
   useEffect(() => {
@@ -105,27 +128,42 @@ export function HomePage() {
     }
   }, [])
 
-  const loadLate = useCallback(() => {
+  // invariant: it never sets `loading`, so the drawer a nudge was sent from
+  // stays open while the set reloads.
+  const loadLate = useCallback(
+    () =>
+      latestLateLoad(
+        homeService
+          .lateGroups()
+          .then(
+            (result): LateState =>
+              result.kind === 'ok'
+                ? {
+                    status: 'ready',
+                    kpis: result.kpis,
+                    scopeSize: result.scopeSize,
+                    groups: result.groups
+                  }
+                : { status: 'forbidden' }
+          )
+          .catch((): LateState => ({ status: 'error' })),
+        setLate
+      ),
+    [latestLateLoad]
+  )
+
+  const retryLate = () => {
     setLate({ status: 'loading' })
-    homeService
-      .lateGroups()
-      .then(result =>
-        setLate(
-          result.kind === 'ok'
-            ? { status: 'ready', kpis: result.kpis, groups: result.groups }
-            : { status: 'forbidden' }
-        )
-      )
-      .catch(() => setLate({ status: 'error' }))
-  }, [])
+    void loadLate()
+  }
 
   // invariant: loaded once per mount and after each nudge sent; no polling
   // (Figma note 829:161991).
   useEffect(() => {
-    if (!isAdmin) return
-    loadLate()
+    if (!seesLate) return
+    void loadLate()
     return onNudgesSent(loadLate)
-  }, [isAdmin, loadLate])
+  }, [seesLate, loadLate])
 
   // invariant: it never sets `loading`, so a reload after a decision swaps
   // the numbers with no skeleton.
@@ -164,7 +202,7 @@ export function HomePage() {
         kind: 'late',
         render: size => (
           <TaskCard
-            onRetry={loadLate}
+            onRetry={retryLate}
             size={size}
             state="error"
             title={LATE_GROUPS_TITLE}
@@ -172,8 +210,30 @@ export function HomePage() {
         )
       }
     if (late.status !== 'ready' || groups.length === 0) return null
+    const openDrawer = () => setDrawerOpen(true)
+    const toNudge = groups.filter(notNudgedToday)
+    if (toNudge.length === 0)
+      return {
+        id: 'late',
+        kind: 'nudged',
+        render: size => (
+          <TaskCard
+            context="Todos cobrados hoje"
+            count={groups.length}
+            iconName="notifications_active"
+            linkLabel={`Ver os ${groups.length}`}
+            more={groups.length - MAX_AVATARS}
+            onOpen={openDrawer}
+            people={groups
+              .slice(0, MAX_AVATARS)
+              .map(({ groupName }) => ({ name: groupName }))}
+            size={size}
+            title={LATE_GROUPS_TITLE}
+          />
+        )
+      }
     const openAll = () =>
-      openNudge({ mode: 'batch', targets: groups.map(toNudgeTarget) })
+      openNudge({ mode: 'batch', targets: toNudge.map(toNudgeTarget) })
     return {
       id: 'late',
       kind: 'late',
@@ -182,14 +242,14 @@ export function HomePage() {
           actionLabel="Cobrar todos"
           chips={groups.map(group => ({
             id: group.groupId,
-            label: `${group.groupName} · ${lateSuffix(group, now)}`,
+            label: `${group.groupName} · ${lateSuffix(group)}`,
             danger: isLongLate(group.lateDays)
           }))}
-          context={`Esta semana: ${late.kpis.gcsEntregues} de ${late.kpis.totalGcs} entregaram`}
+          context={lateContext(late.kpis, groups.length - toNudge.length)}
           count={groups.length}
           linkLabel={`Ver os ${groups.length}`}
           onAction={openAll}
-          onOpen={() => setDrawerOpen(true)}
+          onOpen={openDrawer}
           size={size}
           title={LATE_GROUPS_TITLE}
           tone="danger"
@@ -213,26 +273,29 @@ export function HomePage() {
   }
 
   const content = () => {
-    if (profile === undefined || (isAdmin && late.status === 'loading'))
+    if (profile === undefined || (seesLate && late.status === 'loading'))
       return <TaskGrid allClear={null} cards={SKELETON_CARDS} key="skeleton" />
 
     const cards = [lateCard(), pendingCard()].filter(card => card !== null)
-    // invariant: "Tudo em dia" only for an admin whose late GCs were read;
+    // invariant: "Tudo em dia" only for someone whose late GCs were read;
     // nobody else has enough of the picture to be told so (Unresolved 5).
-    const allClear = isAdmin && late.status === 'ready'
+    const allClear = seesLate && late.status === 'ready'
     if (cards.length === 0 && !allClear) return <UnderConstruction />
 
     return (
       <TaskGrid
         allClear={
-          allClear && (
+          allClear &&
+          (profile?.role === 'mentor' && late.scopeSize === 0 ? (
+            <TaskCard size="hero" title="Sua carteira ainda não tem GCs" />
+          ) : (
             <TaskCard
               context={allClearContext(late.kpis)}
               size="hero"
               title="Tudo em dia"
               tone="positive"
             />
-          )
+          ))
         }
         cards={cards}
         key="cards"
@@ -252,7 +315,6 @@ export function HomePage() {
           groups={groups}
           onClose={() => setDrawerOpen(false)}
           open={drawerOpen}
-          today={now}
         />
       )}
       {/* invariant: outside the cards' states, so neither a reload nor an

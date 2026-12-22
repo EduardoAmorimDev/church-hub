@@ -41,6 +41,12 @@ export type GrowthGroup = {
   nome: string
   idLider: string
   nomeLider: string
+  /** invariant: whoever leads besides `idLider`, in training included. */
+  outrosLideres: Array<{
+    idPessoa: string
+    nome: string
+    vinculo: 'lider' | 'em_treinamento'
+  }>
   rede: string | null
 }
 
@@ -48,14 +54,21 @@ export type ReportSituation = 'entregue' | 'pendente' | 'atrasado'
 
 /** invariant: `semanasAtras` counts back from the current week (0). */
 export type Report = {
-  id: string | null
+  id: string
   idGrupoCrescimento: string
   semanasAtras: number
   situacao: ReportSituation
   diasAtraso: number
 }
 
-export type Nudge = { idCobranca: string; idRelatorio: string }
+export type Nudge = {
+  idCobranca: string
+  idGrupoCrescimento: string
+  idsRelatorios: string[]
+  porNome: string
+  /** invariant: ISO; its church day decides `cobradoHoje` (contract §3). */
+  em: string
+}
 
 /** A visitor as the mock stores it; the GC is a reference, `whatsappUrl`
  * is derived when answering (contract §3). */
@@ -146,14 +159,24 @@ function group(index: number): GrowthGroup {
     nome: `GC Exemplo ${index}`,
     idLider: `lider-${index}`,
     nomeLider: `Líder Exemplo ${index}`,
+    // why: GC Exemplo 1 shows the greeting and "Para" with two leaders.
+    outrosLideres:
+      index === 1
+        ? [
+            {
+              idPessoa: 'colider-1',
+              nome: 'Colíder Exemplo 1',
+              vinculo: 'em_treinamento'
+            }
+          ]
+        : [],
     rede: 'Rede Exemplo'
   }
 }
 
 type Late = Omit<Report, 'semanasAtras' | 'idGrupoCrescimento'>
 
-// invariant: yields 5 of 8 delivered this week and the late groups of
-// criterion 19: gc-5 (24 days, no report), gc-1 (17, 3 reports), gc-4, gc-2.
+// invariant: 5 of 8 delivered this week; gc-5 is 24 days late, gc-1 17 (3x).
 const NOT_DELIVERED: Record<string, Record<number, Late>> = {
   'gc-1': {
     0: { id: 'rel-gc-1-w0', situacao: 'atrasado', diasAtraso: 3 },
@@ -163,7 +186,7 @@ const NOT_DELIVERED: Record<string, Record<number, Late>> = {
   'gc-2': { 0: { id: 'rel-gc-2-w0', situacao: 'atrasado', diasAtraso: 1 } },
   'gc-3': { 0: { id: 'rel-gc-3-w0', situacao: 'pendente', diasAtraso: 0 } },
   'gc-4': { 1: { id: 'rel-gc-4-w1', situacao: 'atrasado', diasAtraso: 9 } },
-  'gc-5': { 3: { id: null, situacao: 'atrasado', diasAtraso: 24 } }
+  'gc-5': { 3: { id: 'rel-gc-5-w3', situacao: 'atrasado', diasAtraso: 24 } }
 }
 
 function report(groupId: string, weeksBack: number): Report {

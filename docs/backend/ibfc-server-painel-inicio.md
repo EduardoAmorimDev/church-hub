@@ -2,7 +2,8 @@
 
 **Status:** proposta, 2026-12-14. O dono do church-hub pediu "o contrato necessário para
 funcionar, o que o backend deve ter". Nada disto está implementado no `ibfc-server`, cujo HEAD
-levantado é `b76a8ea`.
+levantado é `b76a8ea`. Desde 2026-12-22 o backoffice consome a §3 e o `POST /admin/cobrancas` da §4,
+que só o mock responde.
 
 **Para quem:** quem implementa o `ibfc-server`.
 

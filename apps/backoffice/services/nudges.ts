@@ -2,7 +2,7 @@ import { apiFetch } from '~/lib/http'
 import type { NudgeRequest } from '~/types/nudge'
 
 /**
- * invariant: rejects on any failure, a 204 (report gone) included; errors
+ * invariant: rejects on any failure, a 204 (GC gone) included; errors
  * are never toasted, the nudge modal shows them.
  */
 async function send(nudge: NudgeRequest): Promise<void> {

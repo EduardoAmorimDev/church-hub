@@ -114,7 +114,7 @@ describe('NudgeHost — send with Desfazer', () => {
     expect(dismiss).toHaveBeenCalledWith(successId())
   })
 
-  it('C16 at 4000ms closes the toast and posts one nudge per checked GC', async () => {
+  it('C16 N9 at 4000ms closes the toast and posts one nudge per checked GC', async () => {
     jest.spyOn(global, 'fetch').mockImplementation(async () => created())
     const { dismiss, successId } = toastSpies()
     const user = setup()
@@ -130,19 +130,73 @@ describe('NudgeHost — send with Desfazer', () => {
     await waitFor(() => expect(nudgeBodies()).toHaveLength(2))
     expect(nudgeBodies()).toEqual([
       {
-        reportId: 'rel-fake-vida-nova',
+        groupId: 'gc-fake-vida-nova',
+        recipientIds: ['lider-fake-beltrana', 'lider-fake-sicrano'],
         message:
-          'Oi, Beltrana! O relatório do GC Vida Nova ainda não chegou. Consegue enviar até amanhã?'
+          'Oi, Beltrana e Sicrano! O relatório do GC Vida Nova de sábado (03/10) ainda não chegou. Consegue enviar até amanhã?'
       },
       {
-        reportId: 'rel-fake-farol',
+        groupId: 'gc-fake-farol',
+        recipientIds: ['lider-fake-fulano'],
         message:
-          'Oi, Fulano! O relatório do GC Farol ainda não chegou. Consegue enviar até amanhã?'
+          'Oi, Fulano! O relatório do GC Farol de terça (06/10) ainda não chegou. Consegue enviar até amanhã?'
       }
     ])
     nudgeCalls().forEach(([, init]) => expect(init?.method).toBe('POST'))
     const urls = jest.mocked(global.fetch).mock.calls.map(([u]) => String(u))
     expect(urls.some(url => url.includes('em-massa'))).toBe(false)
+  })
+})
+
+describe('NudgeHost — a GC with two leaders', () => {
+  it('N11 names every leader checked in the toast', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    const user = setup()
+    act(() => openNudge({ mode: 'single', targets: [vidaNova] }))
+    await user.click(button('Enviar cobrança'))
+
+    expect(
+      await screen.findByText(
+        'Cobrança enviada para Beltrana Fictícia e Sicrano Fictício.'
+      )
+    ).toBeVisible()
+  })
+
+  it('N9 N11 N12 one leader left out gets nothing, and a failure keeps it so', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => status(500))
+    const user = setup()
+    act(() => openNudge({ mode: 'single', targets: [vidaNova] }))
+    const field = screen.getByRole('textbox', { name: /Mensagem/ })
+    await user.clear(field)
+    await user.type(field, 'Texto editado')
+    await user.click(
+      screen.getByRole('checkbox', { name: 'Beltrana Fictícia' })
+    )
+    await user.click(button('Enviar cobrança'))
+
+    expect(
+      await screen.findByText('Cobrança enviada para Sicrano Fictício.')
+    ).toBeVisible()
+    await elapse(4000)
+    await screen.findByRole('dialog', {
+      name: 'Cobrar relatório · GC Vida Nova'
+    })
+    expect(nudgeBodies()).toEqual([
+      {
+        groupId: 'gc-fake-vida-nova',
+        recipientIds: ['lider-fake-sicrano'],
+        message: 'Texto editado'
+      }
+    ])
+    expect(
+      screen.getByRole('checkbox', { name: 'Beltrana Fictícia' })
+    ).not.toBeChecked()
+    expect(
+      screen.getByRole('checkbox', { name: 'Sicrano Fictício' })
+    ).toBeChecked()
+    expect(screen.getByRole('textbox', { name: /Mensagem/ })).toHaveValue(
+      'Texto editado'
+    )
   })
 })
 
@@ -192,8 +246,8 @@ describe('NudgeHost — failures reopen the modal', () => {
 
   it('C20 a partial batch failure reopens with only the failed GCs', async () => {
     jest.spyOn(global, 'fetch').mockImplementation(async (_input, init) => {
-      const body = JSON.parse(String(init?.body)) as { reportId: string }
-      return body.reportId === 'rel-fake-semear' ? created() : status(500)
+      const body = JSON.parse(String(init?.body)) as { groupId: string }
+      return body.groupId === 'gc-fake-semear' ? created() : status(500)
     })
     const user = setup()
     act(() => openNudge({ mode: 'batch', targets: [farol, semear, vidaNova] }))
@@ -224,8 +278,16 @@ describe('NudgeHost — failures reopen the modal', () => {
     await elapse(4000)
     await waitFor(() => expect(nudgeBodies()).toHaveLength(2))
     expect(nudgeBodies()).toEqual([
-      { reportId: 'rel-fake-vida-nova', message: 'Oi, Beltrana' },
-      { reportId: 'rel-fake-farol', message: 'Oi, Fulano' }
+      {
+        groupId: 'gc-fake-vida-nova',
+        recipientIds: ['lider-fake-beltrana', 'lider-fake-sicrano'],
+        message: 'Oi, Beltrana e Sicrano'
+      },
+      {
+        groupId: 'gc-fake-farol',
+        recipientIds: ['lider-fake-fulano'],
+        message: 'Oi, Fulano'
+      }
     ])
   })
 })

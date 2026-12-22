@@ -98,7 +98,7 @@ describe('nudgeStore — C18: sent listeners', () => {
     unsubscribe()
   })
 
-  it('C18 does not fire when a nudge fails', async () => {
+  it('N21c fires once when only part of the batch fails', async () => {
     jest
       .spyOn(global, 'fetch')
       .mockImplementationOnce(async () => created())
@@ -109,6 +109,18 @@ describe('nudgeStore — C18: sent listeners', () => {
     await sendBatch()
 
     await screen.findByRole('dialog', { name: 'Cobrar 1 GC' })
+    expect(listener).toHaveBeenCalledTimes(1)
+    unsubscribe()
+  })
+
+  it('N21c does not fire when every nudge fails', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => failed())
+    const listener = jest.fn()
+    const unsubscribe = onNudgesSent(listener)
+
+    await sendBatch()
+
+    await screen.findByRole('dialog', { name: 'Cobrar 2 GCs' })
     expect(listener).not.toHaveBeenCalled()
     unsubscribe()
   })

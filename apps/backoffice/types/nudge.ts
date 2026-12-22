@@ -1,12 +1,19 @@
-export type NudgeTarget = {
-  groupId: string
-  groupName: string
-  leaderName: string
-  /** invariant: the oldest late report; `null` when it was never generated. */
-  reportId: string | null
-  lateDays: number
-}
+import type { LateGroup } from '~/types/home'
+
+export type NudgeTarget = Pick<
+  LateGroup,
+  | 'groupId'
+  | 'groupName'
+  | 'leaders'
+  | 'lateDays'
+  | 'meetingDate'
+  | 'nudgedToday'
+>
 
 export type NudgeMode = 'single' | 'batch'
 
-export type NudgeRequest = { reportId: string; message: string }
+export type NudgeRequest = {
+  groupId: string
+  message: string
+  recipientIds: string[]
+}

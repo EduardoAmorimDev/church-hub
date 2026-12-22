@@ -2,7 +2,11 @@
 
 import { useSyncExternalStore } from 'react'
 import { toast } from '@church/ui/molecules/Toast'
-import { DEFAULT_NUDGE_TEMPLATE, fillNudgeMessage } from '~/lib/nudgeMessage'
+import {
+  DEFAULT_NUDGE_TEMPLATE,
+  fillNudgeMessage,
+  joinNames
+} from '~/lib/nudgeMessage'
 import { nudgeService } from '~/services/nudges'
 import type { NudgeMode, NudgeTarget } from '~/types/nudge'
 
@@ -11,18 +15,19 @@ export const UNDO_WINDOW_MS = 4000
 export type NudgeDraft = {
   key: number
   mode: NudgeMode
-  /** invariant: only targets with a `reportId`, the latest first. */
+  /** invariant: the longest delay first; exactly one in `single`. */
   targets: NudgeTarget[]
+  /** invariant: the leaders ticked in `single`; `null` is all of them. */
+  recipientIds: string[] | null
   message: string
   /** invariant: failures of the last attempt; `null` before any. */
   failed: number | null
 }
 
-export type NudgeSubmission = {
-  mode: NudgeMode
-  targets: NudgeTarget[]
-  message: string
-}
+export type NudgeSubmission = Pick<
+  NudgeDraft,
+  'mode' | 'targets' | 'recipientIds' | 'message'
+>
 
 type Listener = () => void
 
@@ -49,12 +54,6 @@ export function useNudgeDraft(): NudgeDraft | null {
   return useSyncExternalStore(subscribe, getDraft, getServerDraft)
 }
 
-function sendable(targets: NudgeTarget[]): NudgeTarget[] {
-  return targets
-    .filter(target => target.reportId !== null)
-    .sort((a, b) => b.lateDays - a.lateDays)
-}
-
 export function openNudge({
   mode,
   targets
@@ -62,13 +61,14 @@ export function openNudge({
   mode: NudgeMode
   targets: NudgeTarget[]
 }): void {
-  const eligible = sendable(targets)
-  const first = eligible[0]
+  const byDelay = [...targets].sort((a, b) => b.lateDays - a.lateDays)
+  const first = byDelay[0]
   if (!first) return
   setDraft({
     key: nextKey++,
     mode,
-    targets: mode === 'single' ? [first] : eligible,
+    targets: mode === 'single' ? [first] : byDelay,
+    recipientIds: null,
     message:
       mode === 'single'
         ? fillNudgeMessage(DEFAULT_NUDGE_TEMPLATE, first)
@@ -81,15 +81,28 @@ export function closeNudge(): void {
   setDraft(null)
 }
 
-/** invariant: fires only when every nudge of a submission succeeded. */
+/** invariant: fires once per submission with at least one nudge accepted. */
 export function onNudgesSent(listener: Listener): () => void {
   sentListeners.add(listener)
   return () => sentListeners.delete(listener)
 }
 
-function sentTitle({ mode, targets }: NudgeSubmission): string {
-  if (mode === 'single')
-    return `Cobrança enviada para ${targets[0]?.leaderName}.`
+const recipientsOf = (
+  { leaders }: NudgeTarget,
+  { recipientIds }: NudgeSubmission
+) =>
+  recipientIds
+    ? leaders.filter(leader => recipientIds.includes(leader.id))
+    : leaders
+
+function sentTitle(submission: NudgeSubmission): string {
+  const { mode, targets } = submission
+  if (mode === 'single') {
+    const names = targets.flatMap(target =>
+      recipientsOf(target, submission).map(leader => leader.name)
+    )
+    return `Cobrança enviada para ${joinNames(names)}.`
+  }
   return targets.length === 1
     ? '1 líder cobrado'
     : `${targets.length} líderes cobrados`
@@ -99,23 +112,23 @@ async function deliver(submission: NudgeSubmission): Promise<void> {
   const results = await Promise.allSettled(
     submission.targets.map(target =>
       nudgeService.send({
-        // invariant: `sendable` kept only targets with a report.
-        reportId: target.reportId ?? '',
-        message: fillNudgeMessage(submission.message, target)
+        groupId: target.groupId,
+        message: fillNudgeMessage(submission.message, target),
+        recipientIds: recipientsOf(target, submission).map(leader => leader.id)
       })
     )
   )
   const failedTargets = submission.targets.filter(
     (_target, index) => results[index]?.status === 'rejected'
   )
-  if (failedTargets.length === 0) {
+  if (failedTargets.length < submission.targets.length)
     sentListeners.forEach(listener => listener())
-    return
-  }
+  if (failedTargets.length === 0) return
   setDraft({
     key: nextKey++,
     mode: submission.mode,
     targets: failedTargets,
+    recipientIds: submission.recipientIds,
     message: submission.message,
     failed: failedTargets.length
   })

@@ -1,34 +1,42 @@
+import type { GroupLeader } from '~/types/home'
 import type { NudgeTarget } from '~/types/nudge'
 
 /** invariant: synthetic, obviously fake GCs and leaders only. */
+export const fakeLeader = (id: string, name: string): GroupLeader => ({
+  id: `lider-fake-${id}`,
+  name,
+  firstName: name.split(' ')[0] ?? ''
+})
+
 export const farol: NudgeTarget = {
   groupId: 'gc-fake-farol',
   groupName: 'Farol',
-  leaderName: 'Fulano de Teste',
-  reportId: 'rel-fake-farol',
-  lateDays: 1
+  leaders: [fakeLeader('fulano', 'Fulano de Teste')],
+  lateDays: 1,
+  // why: a Tuesday.
+  meetingDate: '2026-10-06',
+  nudgedToday: null
 }
 
 export const vidaNova: NudgeTarget = {
   groupId: 'gc-fake-vida-nova',
   groupName: 'GC Vida Nova',
-  leaderName: 'Beltrana Fictícia',
-  reportId: 'rel-fake-vida-nova',
-  lateDays: 4
+  leaders: [
+    fakeLeader('beltrana', 'Beltrana Fictícia'),
+    fakeLeader('sicrano', 'Sicrano Fictício')
+  ],
+  lateDays: 4,
+  // why: a Saturday.
+  meetingDate: '2026-10-03',
+  nudgedToday: null
 }
 
 export const semear: NudgeTarget = {
   groupId: 'gc-fake-semear',
   groupName: 'Semear',
-  leaderName: 'Ciclano Exemplo',
-  reportId: 'rel-fake-semear',
-  lateDays: 2
-}
-
-export const semRelatorio: NudgeTarget = {
-  groupId: 'gc-fake-sem-relatorio',
-  groupName: 'Sem Relatório',
-  leaderName: 'Pessoa Fictícia',
-  reportId: null,
-  lateDays: 9
+  leaders: [fakeLeader('ciclano', 'Ciclano Exemplo')],
+  lateDays: 2,
+  // why: a Monday.
+  meetingDate: '2026-10-05',
+  nudgedToday: null
 }

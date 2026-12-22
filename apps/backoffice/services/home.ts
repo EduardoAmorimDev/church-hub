@@ -6,37 +6,36 @@ import type {
 } from '~/types/home'
 
 export type LateGroupsResult =
-  | { kind: 'ok'; kpis: LateGroupsKpis; groups: LateGroup[] }
+  | {
+      kind: 'ok'
+      kpis: LateGroupsKpis
+      scopeSize: number
+      groups: LateGroup[]
+    }
   | { kind: 'forbidden' }
 
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value)
 
-function isLateGroup(value: unknown): value is LateGroup {
-  if (typeof value !== 'object' || value === null) return false
-  const group = value as Record<string, unknown>
-  return (
-    typeof group.groupId === 'string' &&
-    typeof group.groupName === 'string' &&
-    typeof group.leaderName === 'string' &&
-    (group.reportId === null || typeof group.reportId === 'string') &&
-    isNumber(group.lateDays) &&
-    isNumber(group.reportCount)
-  )
-}
-
+// why: the BFF already refuses an item off contract, so here only the
+// envelope is checked.
 function readBody(body: LateGroupsResponse | null): LateGroupsResult {
   const data = body?.data
   if (
     !data ||
     !isNumber(data.kpis?.gcsEntregues) ||
     !isNumber(data.kpis?.totalGcs) ||
-    !Array.isArray(data.groups) ||
-    !data.groups.every(isLateGroup)
+    !isNumber(data.scopeSize) ||
+    !Array.isArray(data.groups)
   ) {
     throw new Error('Invalid late-groups body')
   }
-  return { kind: 'ok', kpis: data.kpis, groups: data.groups }
+  return {
+    kind: 'ok',
+    kpis: data.kpis,
+    scopeSize: data.scopeSize,
+    groups: data.groups
+  }
 }
 
 /**

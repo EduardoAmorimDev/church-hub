@@ -58,7 +58,7 @@ const PERSON_INPUT = {
 }
 
 describe('mock routes', () => {
-  it('mocks exactly the 23 ibfc-server endpoints the backoffice consumes', () => {
+  it('mocks exactly the 24 ibfc-server endpoints the backoffice consumes', () => {
     expect(MOCKED_ROUTES).toEqual([
       'POST /auth/login',
       'POST /auth/refresh',
@@ -71,6 +71,7 @@ describe('mock routes', () => {
       'POST /core/pessoas',
       'PATCH /core/pessoas/:id',
       'GET /admin/conformidade',
+      'GET /admin/inicio/atrasados',
       'POST /admin/cobrancas',
       'GET /admin/visitantes',
       'GET /admin/visitantes/duplicatas',
@@ -424,6 +425,218 @@ describe('home — criteria 18 to 21', () => {
   })
 })
 
+describe('late GCs and nudges — contract §3 and §4', () => {
+  // why: Wednesday, 7 October 2026, 23:30 in São Paulo, already Thursday in UTC.
+  const NIGHT = new Date('2026-10-08T02:30:00Z')
+  const ADMIN = bearerWith('admin')
+  const MENTOR = bearerWith('mentor')
+
+  type LateItem = {
+    idGrupoCrescimento: string
+    diaReuniao: string
+    lideres: Array<{ primeiroNome: string }>
+    relatoriosAtrasados: unknown[]
+    cobradoHoje: { porNome: string; em: string } | null
+  }
+  type LateBody = {
+    escopo: unknown
+    semanaAtual: Record<string, unknown>
+    itens: LateItem[]
+  }
+
+  const readLate = (headers: Record<string, string> = ADMIN) =>
+    data<LateBody>(answer('GET', '/admin/inicio/atrasados', { headers }))
+  const order = (headers?: Record<string, string>) =>
+    readLate(headers).itens.map(item => item.idGrupoCrescimento)
+  const nudgeGroup = (
+    idGrupoCrescimento: string,
+    headers: Record<string, string> = ADMIN,
+    extra: Record<string, unknown> = {}
+  ) =>
+    answer('POST', '/admin/cobrancas', {
+      headers,
+      body: { idGrupoCrescimento, mensagem: 'Mensagem exemplo', ...extra }
+    })
+
+  beforeEach(() => {
+    jest.setSystemTime(NIGHT)
+  })
+
+  it('N4 lists the GCs not nudged today first, by delay, then the nudged ones', () => {
+    expect(order()).toEqual(['gc-5', 'gc-1', 'gc-4', 'gc-2'])
+
+    nudgeGroup('gc-1')
+    nudgeGroup('gc-5')
+
+    expect(order()).toEqual(['gc-4', 'gc-2', 'gc-5', 'gc-1'])
+  })
+
+  it('N4 breaks a tie by name', () => {
+    for (const report of db.relatorios)
+      if (report.situacao === 'atrasado') report.diasAtraso = 5
+
+    expect(order()).toEqual(['gc-1', 'gc-2', 'gc-4', 'gc-5'])
+  })
+
+  it('N4 dates the reports oldest first, from the day after the meeting', () => {
+    const body = readLate()
+
+    expect(body.escopo).toEqual({ tipo: 'todos', totalGcs: 8 })
+    expect(body.semanaAtual).toEqual({
+      semanaInicio: '2026-10-04',
+      semanaFim: '2026-10-10',
+      gcsEntregues: 5,
+      totalGcs: 8,
+      gcsAindaVaoSeReunir: 1,
+      gcsQueJaSeReuniram: 7
+    })
+    const first = body.itens.find(item => item.idGrupoCrescimento === 'gc-1')
+    expect(first?.lideres.map(leader => leader.primeiroNome)).toEqual([
+      'Líder',
+      'Colíder'
+    ])
+    expect(first?.diaReuniao).toBe('domingo')
+    expect(first?.relatoriosAtrasados).toEqual([
+      {
+        idRelatorio: 'rel-gc-1-w2',
+        semanaInicio: '2026-09-20',
+        dataReuniao: '2026-09-20',
+        atrasadoDesde: '2026-09-21'
+      },
+      {
+        idRelatorio: 'rel-gc-1-w1',
+        semanaInicio: '2026-09-27',
+        dataReuniao: '2026-09-27',
+        atrasadoDesde: '2026-09-28'
+      },
+      {
+        idRelatorio: 'rel-gc-1-w0',
+        semanaInicio: '2026-10-04',
+        dataReuniao: '2026-10-04',
+        atrasadoDesde: '2026-10-05'
+      }
+    ])
+  })
+
+  it.each([
+    ['secretaria', bearerWith('secretaria')],
+    ['lider', bearerWith('lider')],
+    ['no role', bearerWith()]
+  ])('N4b %s gets a 403 on both routes', (_role, headers) => {
+    const forbidden = {
+      status: 403,
+      body: { message: 'Acesso restrito para este perfil', statusCode: 403 }
+    }
+
+    expect(answer('GET', '/admin/inicio/atrasados', { headers })).toEqual(
+      forbidden
+    )
+    expect(nudgeGroup('gc-1', headers)).toEqual(forbidden)
+    expect(db.cobrancas).toHaveLength(0)
+  })
+
+  it.each([
+    ['admin', ADMIN, 'mentor', MENTOR],
+    ['mentor', MENTOR, 'admin', ADMIN]
+  ])(
+    'N22 a nudge from %s shows to %s until midnight in São Paulo',
+    (_from, sender, _to, reader) => {
+      const nudged = () =>
+        readLate(reader).itens.find(item => item.idGrupoCrescimento === 'gc-1')
+          ?.cobradoHoje
+
+      expect(nudged()).toBeNull()
+      expect(nudgeGroup('gc-1', sender).status).toBe(201)
+      expect(nudged()).toEqual({
+        idCobranca: 'cobranca-1',
+        porNome: 'Admin Exemplo',
+        em: NIGHT.toISOString()
+      })
+
+      jest.setSystemTime(new Date('2026-10-08T02:59:59Z'))
+      expect(nudged()).not.toBeNull()
+      jest.setSystemTime(new Date('2026-10-08T03:00:00Z'))
+      expect(nudged()).toBeNull()
+    }
+  )
+
+  it('N22 a second nudge on the same day is accepted and shows as the latest', () => {
+    nudgeGroup('gc-1')
+    jest.setSystemTime(new Date('2026-10-08T02:45:00Z'))
+
+    expect(nudgeGroup('gc-1').status).toBe(201)
+    expect(readLate().itens.at(-1)?.cobradoHoje).toMatchObject({
+      idCobranca: 'cobranca-2',
+      em: '2026-10-08T02:45:00.000Z'
+    })
+  })
+
+  it('N23b the mentor reads only the carteira, numbers included', () => {
+    expect(order(MENTOR)).toEqual(['gc-1', 'gc-2'])
+    expect(readLate(MENTOR)).toMatchObject({
+      escopo: { tipo: 'carteira', totalGcs: 3 },
+      semanaAtual: { gcsEntregues: 0, totalGcs: 3 }
+    })
+
+    db.carteiraMentor = []
+    expect(readLate(MENTOR)).toMatchObject({
+      escopo: { tipo: 'carteira', totalGcs: 0 },
+      itens: []
+    })
+  })
+
+  it('N24 the mentor cannot nudge a GC outside the carteira', () => {
+    const outside = {
+      status: 403,
+      body: { message: 'GC fora da sua carteira', statusCode: 403 }
+    }
+
+    expect(nudgeGroup('gc-5', MENTOR)).toEqual(outside)
+    expect(
+      answer('POST', '/admin/cobrancas', {
+        headers: MENTOR,
+        body: { idRelatorio: 'rel-gc-4-w1', mensagem: 'x' }
+      })
+    ).toEqual(outside)
+    expect(db.cobrancas).toHaveLength(0)
+  })
+
+  it.each([
+    [{ mensagem: ' ' }, 'gc-1', 'Mensagem da cobrança é obrigatória'],
+    [{ mensagem: 'a'.repeat(281) }, 'gc-1', 'Mensagem acima de 280 caracteres'],
+    [{}, 'gc-8', 'Este GC não tem relatório atrasado'],
+    [
+      { idsDestinatarios: ['lider-1', 'lider-2'] },
+      'gc-1',
+      'Destinatário não é líder deste GC'
+    ],
+    [{ idsDestinatarios: [] }, 'gc-1', 'Destinatário não é líder deste GC']
+  ])('N24b %# answers 400 CobrancaException', (extra, groupId, message) => {
+    expect(nudgeGroup(groupId, ADMIN, extra)).toEqual({
+      status: 400,
+      body: { error: 'CobrancaException', message }
+    })
+    expect(db.cobrancas).toHaveLength(0)
+  })
+
+  it('N24b an unknown GC answers 204', () => {
+    expect(nudgeGroup('nao-existe')).toEqual({ status: 204 })
+  })
+
+  it('N9c a nudge covers every late report and reaches the leaders asked for', () => {
+    expect(
+      data(nudgeGroup('gc-1', ADMIN, { idsDestinatarios: ['colider-1'] }))
+    ).toEqual({
+      idCobranca: 'cobranca-1',
+      idGrupoCrescimento: 'gc-1',
+      idsRelatorios: ['rel-gc-1-w2', 'rel-gc-1-w1', 'rel-gc-1-w0'],
+      destinatarios: [{ idPessoa: 'colider-1', nome: 'Colíder Exemplo 1' }],
+      mensagemEnviada: 'Mensagem exemplo',
+      notificacao: { destinatarios: 1, entregues: 1, falhas: 0 }
+    })
+  })
+})
+
 describe('seed — criteria 22 and 23', () => {
   it('C22 every person in the seed is obviously fake', () => {
     for (const person of createSeed().pessoas) {
@@ -435,6 +648,8 @@ describe('seed — criteria 22 and 23', () => {
     for (const group of createSeed().gruposCrescimento) {
       expect(group.nome).toMatch(/^GC Exemplo \d$/)
       expect(group.nomeLider).toMatch(/^Líder Exemplo \d$/)
+      for (const leader of group.outrosLideres)
+        expect(leader.nome).toMatch(/^Colíder Exemplo \d$/)
     }
   })
 

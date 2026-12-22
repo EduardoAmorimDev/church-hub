@@ -32,6 +32,24 @@ describe('arrangeCards — C24: groups and their order', () => {
   })
 })
 
+describe('arrangeCards — every late GC nudged today', () => {
+  it('N18 leaves the hero to a pending card, and goes before group 2', () => {
+    const { hero, support } = arrangeCards([
+      card('done'),
+      card('nudged'),
+      card('requests')
+    ])
+
+    expect(hero.id).toBe('requests')
+    expect(ids(support)).toEqual(['nudged', 'done'])
+    expect(cardTone('nudged')).toBe('neutral')
+  })
+
+  it('N18b leaves the hero to "Tudo em dia" with nothing pending', () => {
+    expect(arrangeCards([card('nudged')]).hero.kind).toBe('allClear')
+  })
+})
+
 describe('arrangeCards — C29: an empty group 1', () => {
   it('C29 makes "Tudo em dia" the hero, in the positive tone', () => {
     const { hero, support } = arrangeCards([card('panorama'), card('done')])

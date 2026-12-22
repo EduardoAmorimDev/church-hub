@@ -1,5 +1,5 @@
 import { GET } from './route'
-import { authorizationOf, json } from '~/test/backend'
+import { authorizationOf, json, mockBackend } from '~/test/backend'
 import { signedInStore } from '~/test/routeSession'
 import type { FakeCookieStore } from '~/test/session'
 
@@ -9,247 +9,243 @@ jest.mock('next/headers', () => ({
   cookies: async () => mockCookies.store
 }))
 
-// why: Wednesday, 7 October 2026, 12:00 in São Paulo.
-const NOW = new Date('2026-10-07T15:00:00Z')
-const WEEKS = [
-  '2026-10-04',
-  '2026-09-27',
-  '2026-09-20',
-  '2026-09-13',
-  '2026-09-06'
-]
-const PATH = '/admin/conformidade'
-
-type Item = {
-  idGrupoCrescimento: string
-  nomeGrupoCrescimento: string
-  idLider: string
-  nomeLider: string
-  rede: string | null
-  idRelatorio: string | null
-  situacao: 'pendente' | 'atrasado'
-  diasAtraso: number
-  motivo: string
-}
+const PATH = '/admin/inicio/atrasados'
 
 /** invariant: synthetic, obviously fake GCs and leaders only. */
-function item(
-  gc: string,
-  overrides: Partial<Item> & Pick<Item, 'situacao' | 'diasAtraso'>
-): Item {
-  return {
-    idGrupoCrescimento: `gc-fake-${gc}`,
-    nomeGrupoCrescimento: `GC ${gc}`,
-    idLider: `lider-fake-${gc}`,
-    nomeLider: `Líder Fictício ${gc}`,
-    rede: null,
-    idRelatorio: `rel-fake-${gc}`,
-    motivo: 'Motivo fictício',
-    ...overrides
-  }
-}
-
-const KPIS = {
-  gcsEntregues: 12,
-  gcsPendentesOuAtrasados: 3,
-  totalGcs: 15,
-  taxaConformidade: 80
-}
-
-function week(pendentes: Item[], kpis: object = KPIS) {
-  return json({
-    data: {
-      semanaInicio: '2026-01-01',
-      semanaFim: '2026-01-07',
-      rotuloSemana: 'Semana fictícia',
-      kpis,
-      pendentes
+const item = (gc: string, extra: Record<string, unknown> = {}) => ({
+  idGrupoCrescimento: `gc-fake-${gc}`,
+  nomeGrupoCrescimento: `GC ${gc}`,
+  diaReuniao: 'terca',
+  lideres: [
+    {
+      idPessoa: `lider-fake-${gc}`,
+      nome: `Fulano Fictício ${gc}`,
+      primeiroNome: 'Fulano',
+      vinculo: 'lider'
     }
-  })
-}
+  ],
+  relatoriosAtrasados: [
+    {
+      idRelatorio: `rel-fake-${gc}`,
+      semanaInicio: '2026-10-04',
+      dataReuniao: '2026-10-06',
+      atrasadoDesde: '2026-10-07'
+    }
+  ],
+  diasAtraso: 1,
+  cobradoHoje: null,
+  ...extra
+})
 
-type Answer = () => Response
+const data = (extra: Record<string, unknown> = {}) => ({
+  escopo: { tipo: 'todos', totalGcs: 16 },
+  semanaAtual: {
+    semanaInicio: '2026-10-04',
+    semanaFim: '2026-10-10',
+    gcsEntregues: 12,
+    totalGcs: 15,
+    gcsAindaVaoSeReunir: 1,
+    gcsQueJaSeReuniram: 14
+  },
+  itens: [item('a')],
+  ...extra
+})
 
-/** invariant: answers `/admin/conformidade` by `semana`; a week left out is empty. */
-function mockWeeks(answers: Partial<Record<string, Answer>>) {
-  return jest.spyOn(global, 'fetch').mockImplementation(async input => {
-    const url = new URL(String(input))
-    if (url.pathname !== PATH) throw new Error(`unexpected ${url.pathname}`)
-    const answer = answers[url.searchParams.get('semana') ?? '']
-    return answer ? answer() : week([])
-  })
-}
+const answers = (body: unknown, status = 200) =>
+  mockBackend({ [PATH]: [() => json(body, status)] })
 
 beforeEach(async () => {
-  jest.useFakeTimers({ now: NOW, advanceTimers: true })
   mockCookies = await signedInStore()
 })
 
 afterEach(() => {
-  jest.useRealTimers()
   jest.restoreAllMocks()
 })
 
-describe('GET /api/home/late-groups — C33: five weeks of conformidade', () => {
-  it('C33 calls the current week and the four before it with the session bearer', async () => {
-    const fetchSpy = mockWeeks({})
+describe('GET /api/home/late-groups — one backend call', () => {
+  it('N1 calls /admin/inicio/atrasados once with the session bearer, and nothing else', async () => {
+    const { callsTo, fetchSpy } = answers({ data: data() })
 
     await GET()
 
-    const calls = fetchSpy.mock.calls
-    expect(calls).toHaveLength(5)
-    expect(
-      // why: the five calls run concurrently, so they may start in any order.
-      calls
-        .map(([input]) => new URL(String(input)).searchParams.get('semana'))
-        .sort()
-    ).toEqual([...WEEKS].sort())
-    for (const [input, init] of calls) {
-      expect(new URL(String(input)).pathname).toBe(PATH)
-      expect(authorizationOf(init)).toBe('Bearer access-fake')
-    }
+    expect(fetchSpy).toHaveBeenCalledTimes(1)
+    expect(callsTo(PATH)).toHaveLength(1)
+    expect(authorizationOf(callsTo(PATH)[0]?.[1])).toBe('Bearer access-fake')
   })
 })
 
-describe('GET /api/home/late-groups — C34: one row per late GC', () => {
-  it('C34 keeps only late GCs, once each, counted and ordered by lateDays', async () => {
-    mockWeeks({
-      '2026-10-04': () =>
-        week([
-          item('a', { situacao: 'pendente', diasAtraso: 0 }),
-          item('d', { situacao: 'pendente', diasAtraso: 0 })
-        ]),
-      '2026-09-27': () =>
-        week([
-          item('a', { situacao: 'atrasado', diasAtraso: 3 }),
-          item('b', { situacao: 'atrasado', diasAtraso: 3 })
-        ]),
-      '2026-09-20': () =>
-        week([item('a', { situacao: 'atrasado', diasAtraso: 10 })]),
-      '2026-09-13': () =>
-        week([item('c', { situacao: 'atrasado', diasAtraso: 17 })])
+describe('GET /api/home/late-groups — the late GCs', () => {
+  it('N2 maps each item and keeps the order of the backend', async () => {
+    const two = item('z', {
+      lideres: [
+        {
+          idPessoa: 'lider-fake-1',
+          nome: 'Fulano Fictício',
+          primeiroNome: 'Fulano',
+          vinculo: 'lider'
+        },
+        {
+          idPessoa: 'lider-fake-2',
+          nome: 'Beltrana Fictícia',
+          primeiroNome: 'Beltrana',
+          vinculo: 'em_treinamento'
+        }
+      ],
+      relatoriosAtrasados: [
+        {
+          idRelatorio: 'rel-fake-1',
+          semanaInicio: '2026-09-20',
+          dataReuniao: '2026-09-22',
+          atrasadoDesde: '2026-09-23'
+        },
+        {
+          idRelatorio: 'rel-fake-2',
+          semanaInicio: '2026-09-27',
+          dataReuniao: '2026-09-29',
+          atrasadoDesde: '2026-09-30'
+        }
+      ],
+      diasAtraso: 15,
+      cobradoHoje: {
+        idCobranca: 'cob-fake',
+        porNome: 'Mentor Fictício',
+        em: '2026-10-07T14:32:00-03:00'
+      }
+    })
+    answers({ data: data({ itens: [item('a'), two] }) })
+
+    const res = await GET()
+
+    expect(res.status).toBe(200)
+    await expect(res.json()).resolves.toEqual({
+      data: {
+        kpis: { gcsEntregues: 12, totalGcs: 15 },
+        scopeSize: 16,
+        groups: [
+          {
+            groupId: 'gc-fake-a',
+            groupName: 'GC a',
+            leaders: [
+              {
+                id: 'lider-fake-a',
+                name: 'Fulano Fictício a',
+                firstName: 'Fulano'
+              }
+            ],
+            lateDays: 1,
+            reportCount: 1,
+            meetingDate: '2026-10-06',
+            lateSince: '2026-10-07',
+            nudgedToday: null
+          },
+          {
+            groupId: 'gc-fake-z',
+            groupName: 'GC z',
+            leaders: [
+              {
+                id: 'lider-fake-1',
+                name: 'Fulano Fictício',
+                firstName: 'Fulano'
+              },
+              {
+                id: 'lider-fake-2',
+                name: 'Beltrana Fictícia',
+                firstName: 'Beltrana'
+              }
+            ],
+            lateDays: 15,
+            reportCount: 2,
+            meetingDate: '2026-09-22',
+            lateSince: '2026-09-23',
+            nudgedToday: {
+              by: 'Mentor Fictício',
+              at: '2026-10-07T14:32:00-03:00'
+            }
+          }
+        ]
+      }
+    })
+  })
+
+  it('N2 an empty carteira is a 200 with scopeSize 0', async () => {
+    answers({
+      data: data({ escopo: { tipo: 'carteira', totalGcs: 0 }, itens: [] })
     })
 
     const res = await GET()
 
     expect(res.status).toBe(200)
-    const body = (await res.json()) as {
-      data: { kpis: unknown; groups: Array<Record<string, unknown>> }
-    }
-    expect(body.data.kpis).toEqual({ gcsEntregues: 12, totalGcs: 15 })
-    expect(
-      body.data.groups.map(({ groupId, reportCount, lateDays }) => ({
-        groupId,
-        reportCount,
-        lateDays
-      }))
-    ).toEqual([
-      { groupId: 'gc-fake-c', reportCount: 1, lateDays: 17 },
-      { groupId: 'gc-fake-a', reportCount: 2, lateDays: 10 },
-      { groupId: 'gc-fake-b', reportCount: 1, lateDays: 3 }
-    ])
-    expect(body.data.groups[0]).toEqual({
-      groupId: 'gc-fake-c',
-      groupName: 'GC c',
-      leaderName: 'Líder Fictício c',
-      reportId: 'rel-fake-c',
-      lateDays: 17,
-      reportCount: 1
-    })
-  })
-
-  it('C34 takes the kpis of the current week', async () => {
-    mockWeeks({
-      '2026-10-04': () => week([], { gcsEntregues: 7, totalGcs: 9 }),
-      '2026-09-27': () => week([], { gcsEntregues: 1, totalGcs: 2 })
-    })
-
-    const body = (await (await GET()).json()) as { data: { kpis: unknown } }
-
-    expect(body.data.kpis).toEqual({ gcsEntregues: 7, totalGcs: 9 })
+    expect((await res.json()).data).toMatchObject({ scopeSize: 0, groups: [] })
   })
 })
 
-describe('GET /api/home/late-groups — C35: the report to nudge', () => {
-  it('C35 is the non-null idRelatorio of the oldest late week', async () => {
-    mockWeeks({
-      '2026-09-27': () =>
-        week([
-          item('a', {
-            situacao: 'atrasado',
-            diasAtraso: 3,
-            idRelatorio: 'rel-fake-recente'
-          })
-        ]),
-      '2026-09-20': () =>
-        week([
-          item('a', {
-            situacao: 'atrasado',
-            diasAtraso: 10,
-            idRelatorio: 'rel-fake-antigo'
-          })
-        ]),
-      '2026-09-13': () =>
-        week([
-          item('a', { situacao: 'atrasado', diasAtraso: 17, idRelatorio: null })
-        ])
-    })
+describe('GET /api/home/late-groups — failures', () => {
+  it.each([403, 500])('N3 relays a %i', async status => {
+    answers({ message: 'Mensagem fictícia' }, status)
 
-    const body = (await (await GET()).json()) as {
-      data: { groups: Array<{ reportId: unknown }> }
-    }
-
-    expect(body.data.groups[0]?.reportId).toBe('rel-fake-antigo')
+    expect((await GET()).status).toBe(status)
   })
 
-  it('C35 is null when no late item has an idRelatorio', async () => {
-    mockWeeks({
-      '2026-09-27': () =>
-        week([
-          item('a', { situacao: 'atrasado', diasAtraso: 3, idRelatorio: null })
-        ]),
-      '2026-09-20': () =>
-        week([
-          item('a', { situacao: 'atrasado', diasAtraso: 10, idRelatorio: null })
-        ])
+  it('N3 answers 401 when the session cannot be renewed', async () => {
+    mockBackend({
+      [PATH]: [() => json({}, 401)],
+      '/auth/refresh': [() => json({}, 401)]
     })
 
-    const body = (await (await GET()).json()) as {
-      data: { groups: Array<{ reportId: unknown }> }
-    }
-
-    expect(body.data.groups[0]?.reportId).toBeNull()
-  })
-})
-
-describe('GET /api/home/late-groups — C36: one failure fails the set', () => {
-  it('C36 answers 500 when one of the five calls answers 500', async () => {
-    mockWeeks({
-      '2026-09-20': () => json({ message: 'Algo deu errado.' }, 500)
-    })
-
-    expect((await GET()).status).toBe(500)
+    expect((await GET()).status).toBe(401)
   })
 
-  it('C36 answers 403 when one of the five calls answers 403', async () => {
-    mockWeeks({
-      '2026-10-04': () =>
-        json(
-          { message: 'Acesso restrito para este perfil', statusCode: 403 },
-          403
-        )
-    })
+  it('N3 answers 502 on a 204', async () => {
+    mockBackend({ [PATH]: [() => new Response(null, { status: 204 })] })
 
-    expect((await GET()).status).toBe(403)
+    expect((await GET()).status).toBe(502)
   })
 
   it.each([
-    ['as a 200 without pendentes', () => json({ data: { kpis: KPIS } })],
-    ['as a 200 without kpis', () => json({ data: { pendentes: [] } })],
-    ['as a 200 without data', () => json({})],
-    ['as a 204', () => new Response(null, { status: 204 })]
-  ])('C36 answers 502 when a week comes %s', async (_case, answer) => {
-    mockWeeks({ '2026-09-13': answer })
+    ['no data', {}],
+    ['no escopo', { data: data({ escopo: undefined }) }],
+    ['no semanaAtual', { data: data({ semanaAtual: undefined }) }],
+    ['no itens', { data: data({ itens: undefined }) }],
+    [
+      'a GC with no leader',
+      { data: data({ itens: [item('a', { lideres: [] })] }) }
+    ],
+    [
+      'a leader with no name',
+      { data: data({ itens: [item('a', { lideres: [{ idPessoa: 'x' }] })] }) }
+    ],
+    [
+      'a GC with no late report',
+      { data: data({ itens: [item('a', { relatoriosAtrasados: [] })] }) }
+    ],
+    [
+      'a date off format',
+      {
+        data: data({
+          itens: [
+            item('a', {
+              relatoriosAtrasados: [
+                { dataReuniao: '06/10/2026', atrasadoDesde: '2026-10-07' }
+              ]
+            })
+          ]
+        })
+      }
+    ],
+    [
+      'a cobradoHoje with no name',
+      {
+        data: data({
+          itens: [item('a', { cobradoHoje: { em: '2026-10-07T12:00:00Z' } })]
+        })
+      }
+    ],
+    [
+      'no cobradoHoje',
+      { data: data({ itens: [item('a', { cobradoHoje: undefined })] }) }
+    ]
+  ])('N3 answers 502 on a 200 with %s', async (_case, body) => {
+    answers(body)
 
     expect((await GET()).status).toBe(502)
   })

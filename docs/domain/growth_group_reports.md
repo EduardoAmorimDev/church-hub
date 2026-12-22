@@ -5,53 +5,53 @@
 ## Contexto
 
 Cada GC (grupo de crescimento) entrega um relatório por semana pelo App do líder. No Início do
-Painel (`/home`), o Administrador vê os GCs com relatório atrasado, a conformidade da semana
-(quantos GCs entregaram) e cobra o líder: a cobrança vai como notificação no app do líder, um GC
-por vez ou em lote, com alguns segundos para desfazer.
+Painel (`/home`), o Administrador e o mentor veem os GCs com relatório atrasado, a conformidade da
+semana (quantos GCs entregaram) e cobram os líderes: a cobrança vai como notificação no app do
+líder, um GC por vez ou em lote, com alguns segundos para desfazer.
 
-A unidade é o GC, nunca o relatório. Hoje o front monta o conjunto de atrasados a partir de
-`GET /admin/conformidade`, uma semana por chamada, e cobra por `POST /admin/cobrancas`. O
-contrato que traz a regra do produto está proposto em `docs/backend/ibfc-server-painel-inicio.md`
-e não foi implementado. Aniversariantes, Panorama, Solicitações e a visão do mentor não são
-cobertos aqui.
+A unidade é o GC, nunca o relatório. O front lê os atrasados de `GET /admin/inicio/atrasados` e
+cobra por `POST /admin/cobrancas` com o GC e os destinatários. As duas formas estão propostas em
+`docs/backend/ibfc-server-painel-inicio.md` e só o mock responde: contra o `ibfc-server` atual, o
+card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não são cobertos aqui.
 
 ## Regras
 
-- **RN-01.** Só o Administrador (papel `admin`) vê os atrasados e cobra; com outro papel ou sem papel, a página não consulta a conformidade e não mostra o card. Fonte: .tasks/home.md critério 24
-- **RN-02.** Um GC está atrasado quando tem pelo menos um relatório na situação `atrasado` do backend, nas últimas K semanas fechadas; cada GC conta uma vez. Fonte: .tasks/home.md critério 18
-- **RN-03.** A regra de atraso em uso é a do backend (atrasado a partir da quinta-feira depois do sábado da semana), e não a do produto (dia seguinte à reunião sem relatório). Fonte: .tasks/home.md critério 18
-- **RN-04.** O número de relatórios devidos de um GC é a quantidade dos seus relatórios atrasados, e o atraso do GC é o maior número de dias de atraso entre eles. Fonte: .tasks/home.md critério 18
-- **RN-05.** Os GCs atrasados são ordenados do maior atraso para o menor. Fonte: .tasks/home.md critério 19 e critério 27
+- **RN-01.** O Administrador vê e cobra os atrasados de todos os GCs, e o mentor só os da própria carteira; com outro papel ou sem papel, a página não consulta os atrasados e não mostra o card. Fonte: .tasks/nudge-status-and-mentor.md critério 23, critério 24 e critério 26
+- **RN-02.** Um GC está atrasado quando tem pelo menos um relatório atrasado, de qualquer semana; cada GC conta uma vez. Fonte: .tasks/nudge-status-and-mentor.md critério 2
+- **RN-03.** Quem decide se um relatório está atrasado é o backend; o front só mostra o que recebe. Fonte: .tasks/nudge-status-and-mentor.md critério 2
+- **RN-04.** O número de relatórios devidos de um GC é a quantidade dos seus relatórios atrasados, e o atraso do GC é o do relatório mais antigo. Fonte: .tasks/nudge-status-and-mentor.md critério 2
+- **RN-05.** Os GCs atrasados são ordenados com os não cobrados hoje primeiro e, em cada grupo, do maior atraso para o menor. Fonte: .tasks/nudge-status-and-mentor.md critério 4
 - **RN-06.** Atraso de mais de 14 dias é atraso longo e é destacado como crítico, sem mudar a ordem. Fonte: .tasks/home.md critério 20
-- **RN-07.** A conformidade da semana é "{GCs que entregaram} de {total de GCs}", com os números da semana atual. Fonte: .tasks/home.md critério 19 e critério 22
-- **RN-08.** Sem nenhum GC atrasado, o Administrador vê "Tudo em dia"; quando nenhum GC entregou ainda, a página diz que nenhum GC se reuniu nesta semana. Fonte: .tasks/home.md critério 22
+- **RN-07.** A conformidade da semana é "{GCs que entregaram} de {total de GCs}", com os números da semana atual e do escopo de quem vê (todos ou carteira). Fonte: .tasks/nudge-status-and-mentor.md critério 23
+- **RN-08.** Sem nenhum GC atrasado, o Administrador e o mentor veem "Tudo em dia"; quando nenhum GC entregou ainda, a página diz que nenhum GC se reuniu nesta semana. Fonte: .tasks/home.md critério 22 e .tasks/nudge-status-and-mentor.md critério 23
 - **RN-09.** O número do card e a lista dos atrasados são exatamente o mesmo conjunto. Fonte: .tasks/home.md critério 21
-- **RN-10.** Os atrasados são carregados ao abrir a página e de novo depois de cada cobrança enviada; não há atualização automática. Fonte: .tasks/home.md critério 16
+- **RN-10.** Os atrasados são carregados ao abrir a página e de novo depois de um envio em que ao menos uma cobrança deu certo; não há atualização automática. Fonte: .tasks/nudge-status-and-mentor.md critério 21
 - **RN-11.** Só GC atrasado é cobrado; o front nunca usa a cobrança em massa do backend, porque ela também cobra GCs no prazo. Fonte: .tasks/report-nudge.md critério 14
-- **RN-12.** Cada GC cobrado gera uma cobrança, para o relatório atrasado mais antigo dele. Fonte: .tasks/report-nudge.md critério 14
-- **RN-13.** Um GC atrasado cujo relatório nunca foi gerado no backend é contado entre os atrasados, mas não pode ser cobrado nem entra no lote. Fonte: .tasks/home.md critério 29
-- **RN-14.** A cobrança chega a um único líder por GC, o líder que a conformidade informa. Fonte: .tasks/report-nudge.md critério 2
+- **RN-12.** Cada GC cobrado gera uma cobrança, que vale para todos os relatórios atrasados dele. Fonte: .tasks/nudge-status-and-mentor.md critério 9
+- **RN-13.** Todo GC atrasado pode ser cobrado. Fonte: .tasks/nudge-status-and-mentor.md Decided
+- **RN-14.** A cobrança de um GC chega a todos os líderes dele; na cobrança de um GC só, quem cobra pode desmarcar líderes, e pelo menos um fica. Fonte: .tasks/nudge-status-and-mentor.md critério 6 e critério 9
 - **RN-15.** A mensagem da cobrança tem no máximo 280 caracteres e não pode ser vazia, sem contar os espaços nas pontas. Fonte: .tasks/report-nudge.md critério 3 e critério 4
-- **RN-16.** No lote, cada GC recebe a própria mensagem: "{primeiro nome do líder}" vira a primeira palavra do nome do líder e "{GC}" vira o nome do GC. Fonte: .tasks/report-nudge.md critério 11
+- **RN-16.** Cada GC recebe a própria mensagem: "{primeiro nome do líder}" vira os primeiros nomes de todos os líderes, "{GC}" vira o nome do GC, e "{dia da reunião}" e "{data}" vêm do relatório atrasado mais antigo. Fonte: .tasks/nudge-status-and-mentor.md critério 7 e critério 14
 - **RN-17.** A cobrança só é enviada 4 segundos depois da confirmação; "Desfazer" dentro desse prazo cancela tudo e nenhuma cobrança é registrada. Fonte: .tasks/report-nudge.md critério 12 e critério 13
 - **RN-18.** Navegar para outra tela do backoffice durante os 4 segundos mantém o envio; fechar ou recarregar a aba cancela. Fonte: .tasks/report-nudge.md critério 15
 - **RN-19.** Quando parte do lote falha, só os GCs que falharam voltam para reenvio; os que deram certo não são cobrados de novo. Fonte: .tasks/report-nudge.md critério 18
-- **RN-20.** O BFF recusa uma cobrança sem relatório identificado ou com mensagem vazia ou acima de 280 caracteres, sem chamar o backend. Fonte: .tasks/report-nudge.md critério 24
+- **RN-20.** O BFF recusa uma cobrança sem GC, sem destinatário, com mensagem vazia ou acima de 280 caracteres, sem chamar o backend. Fonte: .tasks/nudge-status-and-mentor.md critério 10
+- **RN-21.** Uma cobrança marca o GC como cobrado hoje para o Administrador e para todos os mentores, com o nome de quem cobrou, até a meia-noite de `America/Sao_Paulo`. Fonte: .tasks/nudge-status-and-mentor.md critério 22
+- **RN-22.** "Cobrar todos" cobra só os GCs não cobrados hoje. Fonte: .tasks/nudge-status-and-mentor.md critério 17
+- **RN-23.** Um GC cobrado hoje pode ser cobrado de novo, um por vez, com o aviso de quem cobrou e a hora. Fonte: .tasks/nudge-status-and-mentor.md critério 20
+- **RN-24.** Com todos os GCs atrasados cobrados hoje, o card deixa de ser a tarefa principal do Início. Fonte: .tasks/nudge-status-and-mentor.md critério 18
+- **RN-25.** O mentor sem GC na carteira vê "Sua carteira ainda não tem GCs". Fonte: .tasks/nudge-status-and-mentor.md critério 25
 
 ## Exceções e casos de borda
 
 - Qualquer falha ao montar o conjunto (5xx, rede ou resposta inválida) deixa só o card em erro,
   com "Tentar novamente"; o resto da página funciona (`.tasks/home.md` critério 23).
-- Se o backend recusar o conjunto com 403, o card não aparece, como para quem não é
-  Administrador (`.tasks/home.md` critério 25).
+- Se o backend recusar o conjunto com 403, o card não aparece, como para quem não tem acesso
+  (`.tasks/home.md` critério 25).
 - Um GC que deve dois ou mais relatórios é descrito por "N relatórios"; com um só, pelo tempo de
   atraso (pergunta 4 de `.tasks/home.md` abaixo).
-- Atrasos anteriores às K semanas olhadas não são contados (pergunta 3 de `.tasks/home.md`).
-- O código lê a semana atual além das K fechadas (`apps/backoffice/app/api/home/late-groups/route.ts`),
-  porque os números da conformidade vêm dela; pela regra do backend, a semana atual ainda não tem
-  relatório atrasado, então a contagem não muda.
-- Duas cobranças do mesmo GC no mesmo dia são aceitas e geram duas notificações (pergunta 3 de
-  `.tasks/report-nudge.md`).
+- Duas cobranças do mesmo GC no mesmo dia são aceitas e geram duas notificações; a marca de
+  cobrado hoje mostra a última (RN-23).
 - Se a cobrança de um GC falha, o modal reabre com a mensagem digitada preservada
   (`.tasks/report-nudge.md` critério 17).
 
@@ -87,18 +87,19 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
   promete. Decide: produto com o backend.
 - **2.** Perfil acumulado (administrador que também é mentor). Em uso: vale a visão de
   Administrador; o papel mentor só existe no mock.
-- **3.** Quantas semanas fechadas olhar para trás (K)? Em uso: K = 4.
+- **3 (superada).** Quantas semanas fechadas olhar para trás? A rota nova traz todas (RN-02).
 - **4.** Regra do sufixo do GC atrasado. Em uso: dois ou mais relatórios devidos dão "N
   relatórios"; senão, 7 ou mais dias dão "há N semana(s)"; senão, "desde {dia da semana do
   primeiro dia de atraso}".
 - **5.** Faixas da saudação do banner. Em uso: 05:00–11:59 "Bom dia", 12:00–17:59 "Boa tarde",
   o resto "Boa noite".
 - **6 (respondida em parte).** O que `/home` mostra para secretaria, líder ou sem papel? Em uso:
-  secretaria e mentor veem o card de solicitações (`docs/domain/change_requests.md`) e, sem nenhuma
-  pendente, "Em construção"; líder e sem papel veem "Em construção". Nenhum deles vê "Tudo em dia".
+  secretaria vê o card de solicitações (`docs/domain/change_requests.md`) e, sem nenhuma pendente,
+  "Em construção"; líder e sem papel veem "Em construção". Nenhum deles vê "Tudo em dia". O mentor
+  passou a ver os atrasados da carteira (RN-01).
 - **7.** Contagem no header do drawer de atrasados. Em uso: aparece no desktop e no tablet.
-- **8.** GC atrasado cujo relatório nunca foi gerado. Em uso: sem "Cobrar", contado e fora do
-  lote (RN-13).
+- **8 (superada).** GC atrasado cujo relatório nunca foi gerado. O contrato garante um relatório
+  para todo GC atrasado (RN-13).
 - **9.** Texto do "Tudo em dia" quando nem todos entregaram, e o critério de "nenhum GC se
   reuniu". Em uso: "{entregues} de {total} relatórios entregues nesta semana"; zero entregues dá
   "Nenhum GC se reuniu ainda nesta semana".
@@ -114,16 +115,15 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - **2 (bloqueia go-live).** O push do backend só grava log. Em uso: a cobrança é registrada, mas
   não chega a ninguém.
 - **3.** Limite de uma cobrança por GC por dia, e retry depois de resposta perdida. Em uso: sem
-  trava; dois envios no mesmo dia geram duas cobranças.
-- **4.** Texto padrão da mensagem. Em uso: o texto do Figma sem o trecho do dia e da data da
+  trava, com aviso (RN-23); dois envios no mesmo dia geram duas cobranças.
+- **4 (superada).** Texto padrão da mensagem. Em uso: o texto do Figma, com o dia e a data da
   reunião; o template do backend não é lido.
 - **5.** Os chips de variável inserem a variável? Em uso: inserem na posição do cursor.
-- **6.** Faltam as variáveis do dia e da data da reunião. Em uso: só "{primeiro nome do líder}" e
-  "{GC}".
+- **6 (superada).** Faltavam as variáveis do dia e da data da reunião. Em uso: as quatro (RN-16).
 - **7.** Mensagem vazia (o backend usaria o template padrão). Em uso: o envio fica desabilitado
   (RN-15).
-- **8.** GC que deve mais de um relatório: cobrar só o mais antigo ou um por relatório? Em uso: um
-  por GC, para o mais antigo (RN-12).
+- **8 (superada).** GC que deve mais de um relatório: uma cobrança por GC, que vale para todos os
+  atrasados (RN-12).
 - **9.** A navegação interna durante os 4 segundos mantém o envio? Em uso: mantém (RN-18).
 - **10.** Prefixo "GC" no título e nos rótulos. Em uso: acrescenta "GC " só quando o nome não
   começa com "GC".
@@ -131,6 +131,26 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
   novo.".
 - **12.** O toast com ação fecha sozinho em 8 segundos, mas o Desfazer vale 4. Em uso: o toast é
   fechado no fim dos 4 segundos.
+
+`.tasks/nudge-status-and-mentor.md`:
+
+- **1 (bloqueia go-live).** O `ibfc-server` não implementa a rota de atrasados, a cobrança por GC, o
+  papel `mentor` nem a carteira. Em uso: só o mock responde.
+- **2 (bloqueia go-live).** Limite de uma cobrança por GC por dia (P2 do contrato). Em uso: decisão
+  provisória do dono, a nova cobrança passa com aviso (RN-23). Decide: Lucas com o Denis.
+- **3 (bloqueia go-live).** Regra de atraso do produto e provedor real de push (P1 e P6 do
+  contrato). Em uso: o atraso que o backend calcular; nenhuma notificação chega.
+- **5.** Dois mentores cobram o mesmo GC antes de recarregar a página. Em uso: as duas saem, e a
+  marca mostra a última.
+- **6.** A linha já cobrada mantém o botão "Cobrar"? Em uso: mantém.
+- **7.** "desde {dia}" é o dia da reunião ou o primeiro dia de atraso? Em uso: o primeiro dia de
+  atraso, como no contrato §3.
+- **8.** Desmarcar um líder tira o nome dele da saudação já preenchida? Em uso: não; a pessoa edita.
+- **9.** Mensagem que passa de 280 caracteres só depois da troca das variáveis. Em uso: o BFF recusa
+  e o modal reabre com o erro.
+- **10.** Texto de apoio de "Sua carteira ainda não tem GCs". Em uso: nenhum.
+- **11.** "5 líderes cobrados" conta GCs ou pessoas? Em uso: GCs.
+- **12.** O toast fica acima do rodapé do drawer? Em uso: no canto da tela, como no DS.
 
 `.tasks/ibfc-server-home-contracts.md`:
 
@@ -156,14 +176,14 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - `apps/backoffice/app/(panel)/home/`: a página Início, a grade, o card e o drawer de atrasados.
 - `apps/backoffice/app/(panel)/nudge/NudgeModal.tsx` e
   `apps/backoffice/app/(panel)/NudgeHost.tsx`: o modal de cobrança.
-- `apps/backoffice/app/api/home/late-groups/route.ts`: a janela de K semanas sobre a
-  conformidade.
+- `apps/backoffice/app/api/home/late-groups/route.ts`: a leitura dos atrasados e a checagem do
+  formato.
 - `apps/backoffice/app/api/nudges/route.ts`: o BFF da cobrança e a validação do corpo.
 - `apps/backoffice/lib/lateGroups.ts`, `apps/backoffice/lib/homeGrid.ts`,
   `apps/backoffice/lib/nudgeMessage.ts` e `apps/backoffice/lib/nudgeStore.ts`: atraso longo,
   sufixo, ordem da grade, variáveis e o prazo de Desfazer.
 - `apps/backoffice/services/home.ts`, `apps/backoffice/services/nudges.ts`,
   `apps/backoffice/types/home.ts` e `apps/backoffice/types/nudge.ts`.
-- `apps/backoffice/mock/handlers.ts`: conformidade e cobrança no mock.
-- `docs/backend/ibfc-server.md` §7 (em uso) e `docs/backend/ibfc-server-painel-inicio.md`
-  (proposta).
+- `apps/backoffice/mock/handlers.ts`: atrasados, carteira do mentor e cobrança no mock.
+- `docs/backend/ibfc-server-painel-inicio.md` §3 e §4 (proposta, em uso no mock) e
+  `docs/backend/ibfc-server.md` §7 (o que existe hoje).

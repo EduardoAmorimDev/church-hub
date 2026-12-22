@@ -30,6 +30,8 @@ jest.mock('~/lib/nudgeStore', () => ({
 
 import { openNudge } from '~/lib/nudgeStore'
 import { resetRequestHolds } from '~/lib/requestsStore'
+import { toNudgeTarget } from '~/lib/lateGroups'
+import { NUDGED, fakeLateGroup } from '~/test/home'
 import { currentHref, setUrl } from '~/test/navigation'
 import { fakeRequest, fakeSummary } from '~/test/requests'
 import {
@@ -49,47 +51,34 @@ const ADMIN: Profile = { name: 'Denis Fictício Teste', role: 'admin' }
 
 /** invariant: synthetic, obviously fake GCs and leaders only. */
 const GROUPS: LateGroup[] = [
-  {
-    groupId: 'gc-fake-alvorada',
+  fakeLateGroup('alvorada', ['Beltrana Fictícia'], {
     groupName: 'GC Alvorada Fictícia',
-    leaderName: 'Beltrana Fictícia',
-    reportId: 'rel-fake-alvorada',
-    lateDays: 15,
-    reportCount: 1
-  },
-  {
-    groupId: 'gc-fake-monte',
+    lateDays: 15
+  }),
+  fakeLateGroup('monte', ['Ciclano Exemplo'], {
     groupName: 'GC Monte Fictício',
-    leaderName: 'Ciclano Exemplo',
-    reportId: 'rel-fake-monte',
     lateDays: 14,
     reportCount: 3
-  },
-  {
-    groupId: 'gc-fake-vida',
+  }),
+  fakeLateGroup('vida', ['Fulano de Teste'], {
     groupName: 'GC Vida Fictícia',
-    leaderName: 'Fulano de Teste',
-    reportId: 'rel-fake-vida',
-    lateDays: 2,
-    reportCount: 1
-  },
-  {
-    groupId: 'gc-fake-semear',
+    lateDays: 2
+  }),
+  fakeLateGroup('semear', ['Pessoa Fictícia'], {
     groupName: 'GC Semear Fictício',
-    leaderName: 'Pessoa Fictícia',
-    reportId: null,
-    lateDays: 2,
-    reportCount: 1
-  },
-  {
-    groupId: 'gc-fake-farol',
+    lateDays: 2
+  }),
+  fakeLateGroup('farol', ['Denis Fictício Teste'], {
     groupName: 'GC Farol',
-    leaderName: 'Denis Fictício Teste',
-    reportId: 'rel-fake-farol',
-    lateDays: 1,
-    reportCount: 1
-  }
+    lateDays: 1
+  })
 ]
+
+/** The set as the backend orders it: the last `count` GCs nudged today. */
+const withNudged = (count: number): LateGroup[] =>
+  GROUPS.map((group, index) =>
+    index >= GROUPS.length - count ? { ...group, nudgedToday: NUDGED } : group
+  )
 
 const KPIS: LateGroupsKpis = { gcsEntregues: 12, totalGcs: 15 }
 
@@ -104,8 +93,11 @@ const json =
     })
 const noContent: Answer = async () => new Response(null, { status: 204 })
 const pending: Answer = () => new Promise<Response>(() => undefined)
-const lateBody = (groups: LateGroup[], kpis: LateGroupsKpis = KPIS) =>
-  json({ data: { kpis, groups } })
+const lateBody = (
+  groups: LateGroup[],
+  kpis: LateGroupsKpis = KPIS,
+  scopeSize = 16
+) => json({ data: { kpis, scopeSize, groups } })
 
 function mockApi({
   profile = json(ADMIN),
@@ -349,15 +341,7 @@ describe('HomePage — S4: the late GCs card', () => {
 
     expect(openNudge).toHaveBeenCalledWith({
       mode: 'batch',
-      targets: GROUPS.map(
-        ({ groupId, groupName, leaderName, reportId, lateDays }) => ({
-          groupId,
-          groupName,
-          leaderName,
-          reportId,
-          lateDays
-        })
-      )
+      targets: GROUPS.map(toNudgeTarget)
     })
   })
 
@@ -392,7 +376,7 @@ describe('HomePage — S4: the late GCs card', () => {
         throw new TypeError('fetch failed')
       }
     ],
-    ['an invalid body', json({ data: { kpis: KPIS } })]
+    ['an invalid body', json({ data: { kpis: KPIS, scopeSize: 16 } })]
   ])(
     'C46 %s leaves the card in its error state with no toast',
     async (_case, late) => {
@@ -433,7 +417,7 @@ describe('HomePage — S4: the late GCs card', () => {
     ['lider', { name: 'Fulano de Teste', role: 'lider' }],
     ['null', { name: 'Fulano de Teste', role: null }]
   ] as const)(
-    'C48 role %s never calls the set and shows "Em construção"',
+    'N26 C48 role %s never calls the set and shows "Em construção"',
     async (_role, profile) => {
       mockApi({ profile: json(profile) })
       setup()
@@ -480,6 +464,187 @@ describe('HomePage — S5: the drawer', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Fechar' }))
 
     expect(opener).toHaveFocus()
+  })
+})
+
+describe('HomePage — nudged today', () => {
+  it.each([
+    [1, 'Esta semana: 12 de 15 entregaram · 1 cobrado hoje'],
+    [2, 'Esta semana: 12 de 15 entregaram · 2 cobrados hoje']
+  ])(
+    'N16 with %i nudged the hero keeps the total and says so',
+    async (n, text) => {
+      mockApi({ late: [lateBody(withNudged(n))] })
+      setup()
+
+      await screen.findByText('5')
+      const hero = within(heroCell())
+      expect(cardRoot(heroCell())).toHaveAttribute('data-size', 'hero')
+      expect(hero.getByText(text)).toBeInTheDocument()
+      expect(
+        hero.getAllByText(/^GC .* · /).map(chip => chip.textContent)
+      ).toEqual([
+        'GC Alvorada Fictícia · há 2 semanas',
+        'GC Monte Fictício · 3 relatórios',
+        'GC Vida Fictícia · desde ter'
+      ])
+    }
+  )
+
+  it('N17 "Cobrar todos" takes only the GCs not nudged today', async () => {
+    mockApi({ late: [lateBody(withNudged(2))] })
+    const { user } = setup()
+    await screen.findByText('5')
+
+    await user.click(
+      within(heroCell()).getByRole('button', { name: 'Cobrar todos' })
+    )
+
+    expect(openNudge).toHaveBeenCalledWith({
+      mode: 'batch',
+      targets: GROUPS.slice(0, 3).map(toNudgeTarget)
+    })
+  })
+
+  const summaryApi = () => {
+    const api = fakeRequestsApi()
+    api.routes.summary = () => jsonResponse({ data: fakeSummary() })
+    return api
+  }
+
+  it('N18 with every GC nudged it is a neutral support card, and Solicitações the hero', async () => {
+    mockApi({ late: [lateBody(withNudged(5))], requests: summaryApi() })
+    const { user } = setup()
+    await screen.findByText('Todos cobrados hoje')
+
+    const root = cardRoot(heroCell())
+    const card = within(root)
+    expect(root).toHaveAttribute('data-size', 'support')
+    expect(root).toHaveAttribute('data-tone', 'neutral')
+    expect(root.querySelector('.material-symbols-outlined')).toHaveTextContent(
+      'notifications_active'
+    )
+    expect(card.getByText('5')).toBeInTheDocument()
+    expect(
+      card.getByRole('heading', { name: 'GCs com relatório atrasado' })
+    ).toBeInTheDocument()
+    expect(card.getAllByText(/^G\w$/)).toHaveLength(3)
+    expect(card.getByText('+2')).toBeInTheDocument()
+    expect(card.queryByRole('button', { name: 'Cobrar todos' })).toBeNull()
+
+    const cells = [...document.querySelectorAll<HTMLElement>('[data-card]')]
+    expect(cells.map(cell => cell.dataset.card)).toEqual(['requests', 'late'])
+    expect(cells[0] && cardRoot(cells[0])).toHaveAttribute('data-size', 'hero')
+
+    await user.click(card.getByRole('button', { name: 'Ver os 5' }))
+    expect(
+      screen.getByRole('dialog', { name: 'GCs com relatório atrasado' })
+    ).toBeInTheDocument()
+  })
+
+  it('N18b with every GC nudged and nothing pending the hero is "Tudo em dia"', async () => {
+    mockApi({ late: [lateBody(withNudged(5))] })
+    setup()
+    await screen.findByText('Todos cobrados hoje')
+
+    const hero = screen
+      .getByRole('heading', { name: 'Tudo em dia' })
+      .closest('[data-state]')
+    expect(hero).toHaveAttribute('data-size', 'hero')
+    expect(cardRoot(heroCell())).toHaveAttribute('data-size', 'support')
+  })
+
+  it('N21 a nudge sent from the drawer reloads the rows with no skeleton', async () => {
+    let answer: (response: Response) => void = () => undefined
+    const reload: Answer = () =>
+      new Promise(resolve => {
+        answer = resolve
+      })
+    mockApi({ late: [lateBody(GROUPS), reload] })
+    const { container, user } = setup()
+    await screen.findByText('5')
+    await user.click(
+      within(heroCell()).getByRole('button', { name: 'Ver os 5' })
+    )
+    const drawer = screen.getByRole('dialog', {
+      name: 'GCs com relatório atrasado'
+    })
+
+    act(() => mockSentListeners.forEach(listener => listener()))
+    await waitFor(() => expect(callsTo(LATE_URL)).toBe(2))
+    expect(container.querySelector('[aria-busy]')).toBeNull()
+    expect(drawer).toBeInTheDocument()
+
+    const next = await lateBody(withNudged(1))()
+    await act(async () => answer(next))
+
+    expect(drawer).toBeInTheDocument()
+    expect(
+      within(drawer).getByText('Cobrado hoje por Mentor Fictício')
+    ).toBeInTheDocument()
+  })
+})
+
+describe('HomePage — the mentor', () => {
+  const MENTOR = json({ name: 'Fulano de Teste', role: 'mentor' })
+
+  it('N23 sees the late card of the carteira as the hero, its drawer and the batch', async () => {
+    const mine = GROUPS.slice(0, 3)
+    mockApi({
+      profile: MENTOR,
+      late: [lateBody(mine, { gcsEntregues: 9, totalGcs: 12 }, 12)]
+    })
+    const { user } = setup()
+    await screen.findByText('3')
+
+    const hero = within(heroCell())
+    expect(cardRoot(heroCell())).toHaveAttribute('data-size', 'hero')
+    expect(cardRoot(heroCell())).toHaveAttribute('data-tone', 'danger')
+    expect(
+      hero.getByText('Esta semana: 9 de 12 entregaram')
+    ).toBeInTheDocument()
+
+    await user.click(hero.getByRole('button', { name: 'Cobrar todos' }))
+    expect(openNudge).toHaveBeenCalledWith({
+      mode: 'batch',
+      targets: mine.map(toNudgeTarget)
+    })
+
+    await user.click(hero.getByRole('button', { name: 'Ver os 3' }))
+    expect(
+      within(screen.getByRole('dialog')).getAllByRole('listitem')
+    ).toHaveLength(3)
+  })
+
+  it('N25 with an empty carteira the hero says so, neutral, with no number or action', async () => {
+    mockApi({
+      profile: MENTOR,
+      late: [lateBody([], { gcsEntregues: 0, totalGcs: 0 }, 0)]
+    })
+    setup()
+
+    const title = await screen.findByRole('heading', {
+      name: 'Sua carteira ainda não tem GCs'
+    })
+    const card = title.closest('[data-state]')
+    if (!(card instanceof HTMLElement)) throw new Error('no card')
+    expect(card).toHaveAttribute('data-tone', 'neutral')
+    expect(card).toHaveAttribute('data-size', 'hero')
+    expect(within(card).queryByRole('button')).toBeNull()
+    expect(card).not.toHaveTextContent(/\d/)
+    expect(screen.queryByText('Tudo em dia')).toBeNull()
+  })
+
+  it('with GCs and none late sees "Tudo em dia"', async () => {
+    mockApi({
+      profile: MENTOR,
+      late: [lateBody([], { gcsEntregues: 3, totalGcs: 3 }, 3)]
+    })
+    setup()
+
+    expect(
+      await screen.findByRole('heading', { name: 'Tudo em dia' })
+    ).toBeInTheDocument()
   })
 })
 
@@ -616,11 +781,8 @@ describe('HomePage — the requests card', () => {
     }
   )
 
-  it.each([
-    ['secretaria', SECRETARIA],
-    ['mentor', MENTOR]
-  ])('CR6 %s sees the banner and only this card', async (_role, who) => {
-    await load({ profile: json(who), requests: withSummary() })
+  it('CR6 secretaria sees the banner and only this card', async () => {
+    await load({ profile: json(SECRETARIA), requests: withSummary() })
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Boa noite, Fulano' })
@@ -697,22 +859,39 @@ describe('HomePage — the requests card', () => {
     ).toBeInTheDocument()
   })
 
-  it.each([
-    ['secretaria', SECRETARIA, 'Alterações de perfil'],
-    ['mentor', MENTOR, 'Edições de GC']
-  ])(
-    'CR68 with nothing pending %s sees "Em construção", and the URL still opens the drawer',
-    async (_role, who, title) => {
-      setUrl('/home?drawer=requests')
-      await load({ profile: json(who) })
+  it('N23 the mentor sees it as support, next to the late card', async () => {
+    await load({ profile: json(MENTOR), requests: withSummary() })
 
-      noRequestsCell()
-      expect(screen.getByText('Em construção')).toBeInTheDocument()
-      expect(screen.queryByText('Tudo em dia')).toBeNull()
-      const drawer = screen.getByRole('dialog', { name: title })
-      expect(within(drawer).getByText('Pendentes · 0')).toBeInTheDocument()
-    }
-  )
+    expect(
+      [...document.querySelectorAll<HTMLElement>('[data-card]')].map(
+        cell => cell.dataset.card
+      )
+    ).toEqual(['late', 'requests'])
+  })
+
+  it('CR68 with nothing pending secretaria sees "Em construção", and the URL still opens the drawer', async () => {
+    setUrl('/home?drawer=requests')
+    await load({ profile: json(SECRETARIA) })
+
+    noRequestsCell()
+    expect(screen.getByText('Em construção')).toBeInTheDocument()
+    expect(screen.queryByText('Tudo em dia')).toBeNull()
+    const drawer = screen.getByRole('dialog', { name: 'Alterações de perfil' })
+    expect(within(drawer).getByText('Pendentes · 0')).toBeInTheDocument()
+  })
+
+  it('CR68 with nothing pending and none late the mentor sees "Tudo em dia", and the URL still opens the drawer', async () => {
+    setUrl('/home?drawer=requests')
+    await load({ profile: json(MENTOR), late: [NO_LATE] })
+
+    noRequestsCell()
+    expect(
+      screen.getByRole('heading', { name: 'Tudo em dia' })
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Em construção')).toBeNull()
+    const drawer = screen.getByRole('dialog', { name: 'Edições de GC' })
+    expect(within(drawer).getByText('Pendentes · 0')).toBeInTheDocument()
+  })
 
   it('a 403 on the late GCs keeps the requests card', async () => {
     await load({ late: [json({}, 403)], requests: withSummary() })

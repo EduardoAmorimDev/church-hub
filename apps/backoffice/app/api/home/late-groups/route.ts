@@ -4,105 +4,93 @@ import {
   relayError,
   sessionFetch
 } from '~/lib/server/backend'
-import { weekStarts } from '~/lib/lateGroups'
-import type { LateGroup, LateGroupsKpis } from '~/types/home'
+import type {
+  GroupLeader,
+  LateGroup,
+  LateGroupsResponse,
+  NudgedToday
+} from '~/types/home'
 
-// invariant: the current week plus K = 4 closed weeks (task Unresolved 3);
-// older delays are not counted until the backend's contract C2 exists.
-const WEEKS_BACK = 4
+type Raw = Record<string, unknown>
 
-type PendingItem = {
-  idGrupoCrescimento: string
-  nomeGrupoCrescimento: string
-  nomeLider: string
-  idRelatorio: string | null
-  situacao: string
-  diasAtraso: number
-}
-
-type Week = { kpis: LateGroupsKpis; pendentes: PendingItem[] }
+const DAY = /^\d{4}-\d{2}-\d{2}$/
 
 const isNumber = (value: unknown): value is number =>
   typeof value === 'number' && Number.isFinite(value)
+const isText = (value: unknown): value is string =>
+  typeof value === 'string' && value !== ''
+const isDay = (value: unknown): value is string =>
+  isText(value) && DAY.test(value) && !Number.isNaN(Date.parse(value))
+const asRecord = (value: unknown): Raw =>
+  typeof value === 'object' && value !== null ? (value as Raw) : {}
 
-function isPendingItem(value: unknown): value is PendingItem {
-  if (typeof value !== 'object' || value === null) return false
-  const item = value as Record<string, unknown>
-  return (
-    typeof item.idGrupoCrescimento === 'string' &&
-    typeof item.nomeGrupoCrescimento === 'string' &&
-    typeof item.nomeLider === 'string' &&
-    (item.idRelatorio === null || typeof item.idRelatorio === 'string') &&
-    typeof item.situacao === 'string' &&
-    isNumber(item.diasAtraso)
-  )
+function readLeader(value: unknown): GroupLeader | null {
+  const { idPessoa, nome, primeiroNome } = asRecord(value)
+  if (!isText(idPessoa) || !isText(nome) || !isText(primeiroNome)) return null
+  return { id: idPessoa, name: nome, firstName: primeiroNome }
 }
 
-function readWeek(body: unknown): Week | null {
-  if (typeof body !== 'object' || body === null || !('data' in body))
+/** invariant: `undefined` is off contract, `null` is not nudged today. */
+function readNudged(value: unknown): NudgedToday | null | undefined {
+  if (value === null) return null
+  const { porNome, em } = asRecord(value)
+  if (!isText(porNome) || !isText(em) || Number.isNaN(Date.parse(em)))
+    return undefined
+  return { by: porNome, at: em }
+}
+
+function readGroup(value: unknown): LateGroup | null {
+  const item = asRecord(value)
+  const { idGrupoCrescimento, nomeGrupoCrescimento, diasAtraso } = item
+  if (!isText(idGrupoCrescimento) || !isText(nomeGrupoCrescimento)) return null
+  if (!isNumber(diasAtraso)) return null
+  if (!Array.isArray(item.lideres) || !Array.isArray(item.relatoriosAtrasados))
     return null
-  const data = body.data as Record<string, unknown> | null
-  const kpis = data?.kpis as Record<string, unknown> | undefined
-  const pendentes = data?.pendentes
-  if (!kpis || !isNumber(kpis.gcsEntregues) || !isNumber(kpis.totalGcs))
+
+  const leaders = item.lideres.map(readLeader).filter(leader => leader !== null)
+  if (leaders.length === 0 || leaders.length !== item.lideres.length)
     return null
-  if (!Array.isArray(pendentes) || !pendentes.every(isPendingItem)) return null
+
+  // invariant: the contract sends the reports oldest first (§3).
+  const { atrasadoDesde, dataReuniao } = asRecord(item.relatoriosAtrasados[0])
+  const nudgedToday = readNudged(item.cobradoHoje)
+  if (!isDay(dataReuniao) || !isDay(atrasadoDesde)) return null
+  if (nudgedToday === undefined) return null
+
   return {
-    kpis: { gcsEntregues: kpis.gcsEntregues, totalGcs: kpis.totalGcs },
-    pendentes
+    groupId: idGrupoCrescimento,
+    groupName: nomeGrupoCrescimento,
+    leaders,
+    lateDays: diasAtraso,
+    reportCount: item.relatoriosAtrasados.length,
+    meetingDate: dataReuniao,
+    lateSince: atrasadoDesde,
+    nudgedToday
   }
 }
 
-/** invariant: `weeks` is newest first, so the last report seen is the oldest. */
-function lateGroupsOf(weeks: Week[]): LateGroup[] {
-  const groups = new Map<string, LateGroup>()
-  for (const week of weeks) {
-    for (const item of week.pendentes) {
-      if (item.situacao !== 'atrasado') continue
-      const known = groups.get(item.idGrupoCrescimento)
-      groups.set(item.idGrupoCrescimento, {
-        groupId: item.idGrupoCrescimento,
-        groupName: known?.groupName ?? item.nomeGrupoCrescimento,
-        leaderName: known?.leaderName ?? item.nomeLider,
-        reportId: item.idRelatorio ?? known?.reportId ?? null,
-        lateDays: Math.max(known?.lateDays ?? 0, item.diasAtraso),
-        reportCount: (known?.reportCount ?? 0) + 1
-      })
-    }
-  }
-  return [...groups.values()].sort((a, b) => b.lateDays - a.lateDays)
+function readBody(body: unknown): LateGroupsResponse | null {
+  const data = asRecord(asRecord(body).data)
+  const scopeSize = asRecord(data.escopo).totalGcs
+  const { gcsEntregues, totalGcs } = asRecord(data.semanaAtual)
+  if (!isNumber(scopeSize) || !isNumber(gcsEntregues) || !isNumber(totalGcs))
+    return null
+  if (!Array.isArray(data.itens)) return null
+  const groups = data.itens.map(readGroup).filter(group => group !== null)
+  if (groups.length !== data.itens.length) return null
+  return { data: { kpis: { gcsEntregues, totalGcs }, scopeSize, groups } }
 }
 
 export async function GET() {
-  const responses = await Promise.all(
-    weekStarts(new Date(), WEEKS_BACK).map(week =>
-      sessionFetch(`/admin/conformidade?semana=${week}`)
-    )
-  )
+  const res = await sessionFetch('/admin/inicio/atrasados')
+  if (!res.ok) return relayError(res)
 
-  const failed = responses.find(res => !res.ok)
-  if (failed) return relayError(failed)
-
-  const weeks: Week[] = []
-  for (const res of responses) {
-    const week =
-      res.status === 200 ? readWeek(await res.json().catch(() => null)) : null
-    if (!week)
-      return NextResponse.json(
-        { message: GENERIC_ERROR_MESSAGE },
-        { status: 502 }
-      )
-    weeks.push(week)
-  }
-
-  const [current] = weeks
-  if (!current)
+  const body =
+    res.status === 200 ? readBody(await res.json().catch(() => null)) : null
+  if (!body)
     return NextResponse.json(
       { message: GENERIC_ERROR_MESSAGE },
       { status: 502 }
     )
-
-  return NextResponse.json({
-    data: { kpis: current.kpis, groups: lateGroupsOf(weeks) }
-  })
+  return NextResponse.json(body)
 }

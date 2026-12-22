@@ -10,6 +10,8 @@ jest.mock('next/headers', () => ({
 }))
 
 const PATH = '/admin/cobrancas'
+const IDS = ['lider-fake-1', 'lider-fake-2']
+const VALID = { groupId: 'gc-fake-1', message: 'Oi', recipientIds: IDS }
 const request = (body: unknown) =>
   new Request('http://localhost/api/nudges', {
     method: 'POST',
@@ -25,43 +27,48 @@ afterEach(() => {
 })
 
 describe('POST /api/nudges — C22: relays to POST /admin/cobrancas', () => {
-  it('C22 sends idRelatorio and mensagem with the session bearer; 201 → 201', async () => {
+  it('N9b sends the GC, the message and the recipients with the session bearer; 201 → 201', async () => {
     const created = { idCobranca: 'cob-fake-1', deepLink: 'ibfcapp://x' }
     const { callsTo } = mockBackend({
       [PATH]: [() => json({ data: created }, 201)]
     })
 
     const res = await POST(
-      request({ reportId: 'rel-fake-1', message: 'Oi, Fulano!' })
+      request({
+        groupId: 'gc-fake-1',
+        message: 'Oi, Fulano!',
+        recipientIds: IDS
+      })
     )
 
     const init = callsTo(PATH)[0][1]
     expect(init?.method).toBe('POST')
     expect(authorizationOf(init)).toBe('Bearer access-fake')
     expect(JSON.parse(String(init?.body))).toEqual({
-      idRelatorio: 'rel-fake-1',
-      mensagem: 'Oi, Fulano!'
+      idGrupoCrescimento: 'gc-fake-1',
+      mensagem: 'Oi, Fulano!',
+      idsDestinatarios: IDS
     })
     expect(res.status).toBe(201)
     await expect(res.json()).resolves.toEqual({ data: created })
   })
 
-  it('C22 answers 204 when the report is gone', async () => {
+  it('C22 answers 204 when the GC is gone', async () => {
     mockBackend({ [PATH]: [() => new Response(null, { status: 204 })] })
 
-    const res = await POST(request({ reportId: 'rel-fake-1', message: 'Oi' }))
+    const res = await POST(request(VALID))
 
     expect(res.status).toBe(204)
   })
 
   it('C22 relays a 400 with its body', async () => {
     const body = {
-      error: 'BusinessException',
-      message: 'Relatório já entregue não pode ser cobrado'
+      error: 'CobrancaException',
+      message: 'Este GC não tem relatório atrasado'
     }
     mockBackend({ [PATH]: [() => json(body, 400)] })
 
-    const res = await POST(request({ reportId: 'rel-fake-1', message: 'Oi' }))
+    const res = await POST(request(VALID))
 
     expect(res.status).toBe(400)
     await expect(res.json()).resolves.toEqual(body)
@@ -70,18 +77,18 @@ describe('POST /api/nudges — C22: relays to POST /admin/cobrancas', () => {
 
 describe('POST /api/nudges — C23: body validation', () => {
   it.each([
-    ['no reportId', { message: 'Oi' }],
-    ['an empty reportId', { reportId: '', message: 'Oi' }],
-    ['a blank reportId', { reportId: ' ', message: 'Oi' }],
-    ['an empty message', { reportId: 'rel-fake-1', message: '' }],
-    ['a blank message', { reportId: 'rel-fake-1', message: '   ' }],
-    [
-      'a 281-character message',
-      { reportId: 'rel-fake-1', message: 'a'.repeat(281) }
-    ],
+    ['no groupId', { message: 'Oi', recipientIds: IDS }],
+    ['a blank groupId', { ...VALID, groupId: ' ' }],
+    ['no recipients', { groupId: 'gc-fake-1', message: 'Oi' }],
+    ['an empty list of recipients', { ...VALID, recipientIds: [] }],
+    ['a blank recipient', { ...VALID, recipientIds: ['lider-fake-1', ' '] }],
+    ['a recipient that is not text', { ...VALID, recipientIds: [1] }],
+    ['an empty message', { ...VALID, message: '' }],
+    ['a blank message', { ...VALID, message: '   ' }],
+    ['a 281-character message', { ...VALID, message: 'a'.repeat(281) }],
     ['no body', null]
   ])(
-    'C23 answers 400 without calling the backend for %s',
+    'N10 answers 400 without calling the backend for %s',
     async (_case, body) => {
       const { fetchSpy } = mockBackend({})
 
@@ -92,12 +99,10 @@ describe('POST /api/nudges — C23: body validation', () => {
     }
   )
 
-  it('C23 accepts exactly 280 characters', async () => {
+  it('N10 accepts exactly 280 characters', async () => {
     const { callsTo } = mockBackend({ [PATH]: [() => json({ data: {} }, 201)] })
 
-    const res = await POST(
-      request({ reportId: 'rel-fake-1', message: 'a'.repeat(280) })
-    )
+    const res = await POST(request({ ...VALID, message: 'a'.repeat(280) }))
 
     expect(res.status).toBe(201)
     expect(callsTo(PATH)).toHaveLength(1)

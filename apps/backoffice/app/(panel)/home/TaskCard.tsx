@@ -18,6 +18,8 @@ export type TaskCardChip = { id: string; label: string; danger?: boolean }
 export type TaskCardProps = {
   size: TaskCardSize
   tone?: CardTone
+  /** why: without it the icon follows the tone. */
+  iconName?: IconName
   state?: 'default' | 'error' | 'loading'
   /** invariant: required outside `loading`, which renders no text. */
   title?: string
@@ -157,6 +159,7 @@ export function TaskCard({
   className,
   context,
   count,
+  iconName,
   linkLabel,
   more,
   onAction,
@@ -228,7 +231,7 @@ export function TaskCard({
     >
       <div className={slots.header()}>
         <span className={slots.iconBox()}>
-          <Icon name={ICON[tone]} size="medium" />
+          <Icon name={iconName ?? ICON[tone]} size="medium" />
         </span>
         {number &&
           (onOpen ? (

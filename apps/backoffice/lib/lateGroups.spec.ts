@@ -1,30 +1,25 @@
 import { isLongLate, lateSuffix, toNudgeTarget, weekStarts } from './lateGroups'
+import { fakeLateGroup } from '~/test/home'
 
 // why: Wednesday, 7 October 2026, in São Paulo.
 const WEDNESDAY = new Date('2026-10-07T15:00:00Z')
 
 describe('lateSuffix — C41: the suffix of a late GC', () => {
   it.each([
-    [2, 20, '2 relatórios'],
-    [1, 7, 'há 1 semana'],
-    [1, 15, 'há 2 semanas'],
-    [1, 2, 'desde ter'],
-    [1, 1, 'desde qua']
+    [2, 20, '2026-09-18', '2 relatórios'],
+    [1, 7, '2026-10-01', 'há 1 semana'],
+    [1, 15, '2026-09-23', 'há 2 semanas'],
+    [1, 6, '2026-10-02', 'desde sex'],
+    [1, 5, '2026-10-03', 'desde sáb'],
+    [1, 4, '2026-10-04', 'desde dom'],
+    [1, 2, '2026-10-06', 'desde ter'],
+    [1, 1, '2026-10-07', 'desde qua']
   ])(
-    'C41 reportCount %i, lateDays %i → "%s"',
-    (reportCount, lateDays, suffix) => {
-      expect(lateSuffix({ reportCount, lateDays }, WEDNESDAY)).toBe(suffix)
+    'N5 reportCount %i, lateDays %i, lateSince %s → "%s"',
+    (reportCount, lateDays, lateSince, suffix) => {
+      expect(lateSuffix({ reportCount, lateDays, lateSince })).toBe(suffix)
     }
   )
-
-  it('C41 reads the first late day in São Paulo, not in UTC', () => {
-    // why: 02:30Z on Thursday is still Wednesday 23:30 in São Paulo.
-    const lateWednesdayNight = new Date('2026-10-08T02:30:00Z')
-
-    expect(
-      lateSuffix({ reportCount: 1, lateDays: 1 }, lateWednesdayNight)
-    ).toBe('desde qua')
-  })
 })
 
 describe('isLongLate', () => {
@@ -52,21 +47,12 @@ describe('weekStarts', () => {
 
 describe('toNudgeTarget', () => {
   it('keeps the fields the nudge modal reads', () => {
-    expect(
-      toNudgeTarget({
-        groupId: 'gc-fake-farol',
-        groupName: 'GC Farol',
-        leaderName: 'Denis Fictício Teste',
-        reportId: 'rel-fake-farol',
-        lateDays: 3,
-        reportCount: 1
-      })
-    ).toEqual({
-      groupId: 'gc-fake-farol',
-      groupName: 'GC Farol',
-      leaderName: 'Denis Fictício Teste',
-      reportId: 'rel-fake-farol',
-      lateDays: 3
-    })
+    const { lateSince, reportCount, ...target } = fakeLateGroup(
+      'farol',
+      ['Fulano de Teste'],
+      { groupName: 'GC Farol', lateDays: 3 }
+    )
+
+    expect(toNudgeTarget({ ...target, lateSince, reportCount })).toEqual(target)
   })
 })

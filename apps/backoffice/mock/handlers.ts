@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { churchToday } from '~/lib/churchDate'
+import { churchToday, daysBefore } from '~/lib/churchDate'
 import { weekStarts } from '~/lib/lateGroups'
-import { ageInDays, fieldLabel } from '~/lib/requestText'
+import { ageInDays, fieldLabel, firstName } from '~/lib/requestText'
 import { roleFromToken } from '~/lib/server/role'
 import type { Gender, MemberItem } from '~/types/members'
 import type { Role } from '~/types/profile'
@@ -10,7 +10,8 @@ import type {
   ChangeRequest,
   ChangeRequestDetail,
   RequestChange,
-  RequestsSummary
+  RequestsSummary,
+  WeekDay
 } from '~/types/requests'
 import type {
   VisitorDetail,
@@ -18,7 +19,15 @@ import type {
   VisitorGroup,
   VisitorItem
 } from '~/types/visitors'
-import type { MockDb, RawPerson, RawRequest, RawVisitor, Report } from './db'
+import type {
+  GrowthGroup,
+  MockDb,
+  Nudge,
+  RawPerson,
+  RawRequest,
+  RawVisitor,
+  Report
+} from './db'
 
 export type MockRequest = {
   method: string
@@ -365,13 +374,154 @@ function compliance(db: MockDb, req: MockRequest): MockResponse {
   })
 }
 
-function nudge(db: MockDb, req: MockRequest): MockResponse {
-  const body = isRecord(req.body) ? req.body : {}
-  const reportId = body.idRelatorio
-  const report = filled(reportId)
-    ? db.relatorios.find(item => item.id === reportId)
-    : undefined
-  if (!report?.id) return noContent()
+/** invariant: contract §1 - admin follows every GC, mentor the carteira; `null`
+ * is a role without access. */
+function followedGroups(db: MockDb, req: MockRequest): GrowthGroup[] | null {
+  const role = roleOf(req)
+  if (role === 'admin') return db.gruposCrescimento
+  if (role === 'mentor')
+    return db.gruposCrescimento.filter(({ id }) =>
+      db.carteiraMentor.includes(id)
+    )
+  return null
+}
+
+const lateReportsOf = (db: MockDb, groupId: string) =>
+  db.relatorios
+    .filter(
+      report =>
+        report.idGrupoCrescimento === groupId && report.situacao === 'atrasado'
+    )
+    .sort((a, b) => b.diasAtraso - a.diasAtraso)
+
+const leadersOf = (group: GrowthGroup) =>
+  [
+    { idPessoa: group.idLider, nome: group.nomeLider, vinculo: 'lider' },
+    ...group.outrosLideres
+  ].map(leader => ({ ...leader, primeiroNome: firstName(leader.nome) }))
+
+const WEEK_DAYS: ReadonlyArray<WeekDay> = [
+  'domingo',
+  'segunda',
+  'terca',
+  'quarta',
+  'quinta',
+  'sexta',
+  'sabado'
+]
+
+const weekDayIndex = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay()
+
+// invariant: contract §2 - `diasAtraso` is 1 on the day after the meeting.
+function lateReport(report: Report, today: string) {
+  const meeting = daysBefore(today, report.diasAtraso)
+  return {
+    idRelatorio: report.id,
+    semanaInicio: daysBefore(meeting, weekDayIndex(meeting)),
+    dataReuniao: meeting,
+    atrasadoDesde: daysBefore(today, report.diasAtraso - 1)
+  }
+}
+
+function nudgedToday(db: MockDb, groupId: string, today: string) {
+  const last = db.cobrancas.findLast(
+    ({ em, idGrupoCrescimento }) =>
+      idGrupoCrescimento === groupId && churchToday(new Date(em)) === today
+  )
+  return last
+    ? { idCobranca: last.idCobranca, porNome: last.porNome, em: last.em }
+    : null
+}
+
+function lateGroups(db: MockDb, req: MockRequest): MockResponse {
+  const groups = followedGroups(db, req)
+  if (!groups) return forbidden()
+  const today = churchToday(new Date())
+  const week = groups.map(({ id }) =>
+    db.relatorios.find(
+      report => report.idGrupoCrescimento === id && report.semanasAtras === 0
+    )
+  )
+  const toMeet = week.filter(report => report?.situacao === 'pendente').length
+  const sunday = daysBefore(today, weekDayIndex(today))
+
+  const items = groups
+    .flatMap(group => {
+      const reports = lateReportsOf(db, group.id).map(report => ({
+        ...lateReport(report, today),
+        diasAtraso: report.diasAtraso
+      }))
+      const [oldest] = reports
+      if (!oldest) return []
+      return [
+        {
+          idGrupoCrescimento: group.id,
+          nomeGrupoCrescimento: group.nome,
+          diaReuniao: WEEK_DAYS[weekDayIndex(oldest.dataReuniao)],
+          lideres: leadersOf(group),
+          relatoriosAtrasados: reports.map(
+            ({ atrasadoDesde, dataReuniao, idRelatorio, semanaInicio }) => ({
+              idRelatorio,
+              semanaInicio,
+              dataReuniao,
+              atrasadoDesde
+            })
+          ),
+          diasAtraso: oldest.diasAtraso,
+          cobradoHoje: nudgedToday(db, group.id, today)
+        }
+      ]
+    })
+    .sort(
+      (a, b) =>
+        Number(a.cobradoHoje !== null) - Number(b.cobradoHoje !== null) ||
+        b.diasAtraso - a.diasAtraso ||
+        a.nomeGrupoCrescimento.localeCompare(b.nomeGrupoCrescimento, 'pt-BR')
+    )
+
+  return ok({
+    escopo: {
+      tipo: roleOf(req) === 'mentor' ? 'carteira' : 'todos',
+      totalGcs: groups.length
+    },
+    semanaAtual: {
+      semanaInicio: sunday,
+      semanaFim: daysBefore(sunday, -6),
+      gcsEntregues: week.filter(report => report?.situacao === 'entregue')
+        .length,
+      totalGcs: groups.length,
+      gcsAindaVaoSeReunir: toMeet,
+      gcsQueJaSeReuniram: groups.length - toMeet
+    },
+    itens: items
+  })
+}
+
+const NUDGE_LIMIT = 280
+const nudgeError = (message: string) =>
+  businessError(400, 'CobrancaException', message)
+
+function recordNudge(db: MockDb, groupId: string): Nudge {
+  const nudge: Nudge = {
+    idCobranca: `cobranca-${db.cobrancas.length + 1}`,
+    idGrupoCrescimento: groupId,
+    idsRelatorios: lateReportsOf(db, groupId).map(({ id }) => id),
+    porNome: db.perfil.nome,
+    em: new Date().toISOString()
+  }
+  db.cobrancas.push(nudge)
+  return nudge
+}
+
+/** The body in use today, still accepted by the proposal (contract §4). */
+function nudgeByReport(
+  db: MockDb,
+  report: Report | undefined,
+  followed: GrowthGroup[]
+): MockResponse {
+  if (!report) return noContent()
+  if (!followed.some(({ id }) => id === report.idGrupoCrescimento))
+    return outsideCarteira()
   if (report.situacao === 'entregue') {
     return businessError(
       400,
@@ -379,8 +529,7 @@ function nudge(db: MockDb, req: MockRequest): MockResponse {
       'Relatório já entregue não pode ser cobrado'
     )
   }
-  const idCobranca = `cobranca-${db.cobrancas.length + 1}`
-  db.cobrancas.push({ idCobranca, idRelatorio: report.id })
+  const { idCobranca } = recordNudge(db, report.idGrupoCrescimento)
   return ok(
     {
       idCobranca,
@@ -390,6 +539,62 @@ function nudge(db: MockDb, req: MockRequest): MockResponse {
         entregues: 1,
         falhas: 0,
         mentorSemDispositivo: false
+      }
+    },
+    201
+  )
+}
+
+const outsideCarteira = (): MockResponse => ({
+  status: 403,
+  body: { message: 'GC fora da sua carteira', statusCode: 403 }
+})
+
+function nudge(db: MockDb, req: MockRequest): MockResponse {
+  const followed = followedGroups(db, req)
+  if (!followed) return forbidden()
+  const body = isRecord(req.body) ? req.body : {}
+  const { idGrupoCrescimento, idRelatorio, idsDestinatarios, mensagem } = body
+  if (idGrupoCrescimento === undefined)
+    return nudgeByReport(
+      db,
+      db.relatorios.find(({ id }) => id === idRelatorio),
+      followed
+    )
+
+  const group = db.gruposCrescimento.find(({ id }) => id === idGrupoCrescimento)
+  if (!group) return noContent()
+  if (!followed.includes(group)) return outsideCarteira()
+  if (!filled(mensagem)) return nudgeError('Mensagem da cobrança é obrigatória')
+  if (mensagem.length > NUDGE_LIMIT)
+    return nudgeError('Mensagem acima de 280 caracteres')
+  if (lateReportsOf(db, group.id).length === 0)
+    return nudgeError('Este GC não tem relatório atrasado')
+
+  const leaders = leadersOf(group)
+  const ids: unknown[] = Array.isArray(idsDestinatarios)
+    ? idsDestinatarios
+    : leaders.map(({ idPessoa }) => idPessoa)
+  const recipients = leaders.filter(({ idPessoa }) => ids.includes(idPessoa))
+  if (recipients.length === 0 || recipients.length !== ids.length)
+    return nudgeError('Destinatário não é líder deste GC')
+
+  const { idCobranca, idsRelatorios } = recordNudge(db, group.id)
+  return ok(
+    {
+      idCobranca,
+      idGrupoCrescimento: group.id,
+      idsRelatorios,
+      destinatarios: recipients.map(({ idPessoa, nome }) => ({
+        idPessoa,
+        nome
+      })),
+      // why: the front swaps the variables before sending.
+      mensagemEnviada: mensagem,
+      notificacao: {
+        destinatarios: recipients.length,
+        entregues: recipients.length,
+        falhas: 0
       }
     },
     201
@@ -1008,6 +1213,12 @@ const ROUTES: ReadonlyArray<Route> = [
     pattern: '/admin/conformidade',
     authenticated: true,
     handler: compliance
+  },
+  {
+    method: 'GET',
+    pattern: '/admin/inicio/atrasados',
+    authenticated: true,
+    handler: lateGroups
   },
   {
     method: 'POST',

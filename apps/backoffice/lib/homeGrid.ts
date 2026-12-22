@@ -1,13 +1,15 @@
 export type CardTone = 'danger' | 'neutral' | 'positive'
 
 /**
- * invariant: a card is a kind of task, never a module (Figma "Comece por
- * aqui", 796:40493); `allClear` exists only as the hero of an empty group 1.
+ * invariant: a kind of task, never a module (Figma 796:40493). `nudged` is
+ * the late card once every GC was nudged today, so no longer pending;
+ * `allClear` exists only as the hero of an empty group 1.
  */
 export type HomeCardKind =
   | 'late'
   | 'requests'
   | 'birthdays'
+  | 'nudged'
   | 'done'
   | 'resolved'
   | 'allClear'
@@ -24,6 +26,7 @@ const ORDER: ReadonlyArray<HomeCardKind> = [
   'late',
   'requests',
   'birthdays',
+  'nudged',
   'done',
   'resolved',
   'allClear',
@@ -39,6 +42,7 @@ const TONE: Record<HomeCardKind, CardTone> = {
   late: 'danger',
   requests: 'neutral',
   birthdays: 'neutral',
+  nudged: 'neutral',
   done: 'positive',
   resolved: 'positive',
   allClear: 'positive',

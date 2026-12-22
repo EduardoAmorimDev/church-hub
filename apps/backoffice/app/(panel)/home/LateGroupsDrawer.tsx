@@ -7,7 +7,13 @@ import { EmptyState } from '@church/ui/molecules/EmptyState'
 import { ListItem } from '@church/ui/molecules/ListItem'
 import { SearchField } from '@church/ui/molecules/SearchField'
 import { Drawer } from '@church/ui/organisms/Drawer'
-import { isLongLate, lateSuffix, toNudgeTarget } from '~/lib/lateGroups'
+import {
+  isLongLate,
+  lateSuffix,
+  notNudgedToday,
+  toNudgeTarget
+} from '~/lib/lateGroups'
+import { firstNames } from '~/lib/nudgeMessage'
 import { openNudge } from '~/lib/nudgeStore'
 import type { LateGroup } from '~/types/home'
 
@@ -16,16 +22,35 @@ export const LATE_GROUPS_TITLE = 'GCs com relatório atrasado'
 export type LateGroupsDrawerProps = {
   open: boolean
   onClose: () => void
-  /** invariant: exactly the set the card counted, `lateDays` descending. */
+  /** invariant: exactly the set the card counted, in the backend's order. */
   groups: LateGroup[]
-  today: Date
 }
 
 function matches(group: LateGroup, query: string): boolean {
   const needle = query.trim().toLocaleLowerCase('pt-BR')
   return (
     group.groupName.toLocaleLowerCase('pt-BR').includes(needle) ||
-    group.leaderName.toLocaleLowerCase('pt-BR').includes(needle)
+    group.leaders.some(({ name }) =>
+      name.toLocaleLowerCase('pt-BR').includes(needle)
+    )
+  )
+}
+
+function Subtitle({ group }: { group: LateGroup }) {
+  const names = firstNames(group)
+  if (group.nudgedToday)
+    return (
+      <span>
+        {`${names} · `}
+        <span className="text-positive">
+          {`Cobrado hoje por ${group.nudgedToday.by}`}
+        </span>
+      </span>
+    )
+  return (
+    <span className={isLongLate(group.lateDays) ? 'text-danger' : undefined}>
+      {`${names} · ${lateSuffix(group)}`}
+    </span>
   )
 }
 
@@ -34,24 +59,26 @@ function matches(group: LateGroup, query: string): boolean {
 export function LateGroupsDrawer({
   groups,
   onClose,
-  open,
-  today
+  open
 }: LateGroupsDrawerProps) {
   const [query, setQuery] = useState('')
   const rows = groups.filter(group => matches(group, query))
+  const toNudge = groups.filter(notNudgedToday)
 
   return (
     <Drawer
       footer={
-        <Button
-          className="ml-auto"
-          onClick={() =>
-            openNudge({ mode: 'batch', targets: groups.map(toNudgeTarget) })
-          }
-          size="large"
-        >
-          Cobrar todos
-        </Button>
+        toNudge.length > 0 && (
+          <Button
+            className="mx-auto"
+            onClick={() =>
+              openNudge({ mode: 'batch', targets: toNudge.map(toNudgeTarget) })
+            }
+            size="large"
+          >
+            Cobrar todos
+          </Button>
+        )
       }
       headerActions={
         <span className="text-size-50 text-secondary tablet-up:inline-flex hidden font-medium">
@@ -77,33 +104,23 @@ export function LateGroupsDrawer({
           {rows.map(group => (
             <ListItem
               action={
-                group.reportId !== null && (
-                  <Button
-                    onClick={() =>
-                      openNudge({
-                        mode: 'single',
-                        targets: [toNudgeTarget(group)]
-                      })
-                    }
-                    size="small"
-                    variant="ghost"
-                  >
-                    Cobrar
-                  </Button>
-                )
+                <Button
+                  onClick={() =>
+                    openNudge({
+                      mode: 'single',
+                      targets: [toNudgeTarget(group)]
+                    })
+                  }
+                  size="small"
+                  variant="ghost"
+                >
+                  Cobrar
+                </Button>
               }
               density="default"
               key={group.groupId}
               leading={<Icon name="diversity_3" />}
-              subtitle={
-                <span
-                  className={
-                    isLongLate(group.lateDays) ? 'text-danger' : undefined
-                  }
-                >
-                  {`${group.leaderName} · ${lateSuffix(group, today)}`}
-                </span>
-              }
+              subtitle={<Subtitle group={group} />}
               title={group.groupName}
             />
           ))}
