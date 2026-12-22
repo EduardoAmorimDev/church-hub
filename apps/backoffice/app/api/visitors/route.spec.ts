@@ -271,7 +271,7 @@ describe('visitor routes log nothing — criterion 58', () => {
     '[id]/route.ts',
     'duplicates/route.ts',
     '../groups/route.ts',
-    '../../../lib/server/visitorRoute.ts'
+    '../../../lib/server/visitorRoute/visitorRoute.ts'
   ]
 
   it.each(ROUTE_FILES)('C58 %s has no console call', file => {

@@ -160,7 +160,7 @@ describe('people page — C7: the route reads `tab`', () => {
 })
 
 describe('people page — T027: PageBody comes from the organism path', () => {
-  it.each(['page.tsx', 'PeoplePage.tsx'])(
+  it.each(['page.tsx', 'PeoplePage/PeoplePage.tsx'])(
     'T027 %s imports PageBody from @church/ui/organisms/PageBody',
     file => {
       const source = fs.readFileSync(path.join(__dirname, file), 'utf8')

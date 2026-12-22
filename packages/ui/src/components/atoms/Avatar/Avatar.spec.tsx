@@ -289,7 +289,7 @@ describe('Avatar', () => {
   it.each([
     'packages/ui/src/components/molecules/AvatarContent/AvatarContent.tsx',
     'packages/ui/src/components/organisms/SideMenu/components/ProfileButton.tsx',
-    'apps/backoffice/app/(panel)/people/MemberDrawer.tsx',
+    'apps/backoffice/app/(panel)/people/MemberDrawer/MemberDrawer.tsx',
     'packages/ui/src/components/atoms/Cell/Cell.tsx',
     'packages/ui/src/components/atoms/AvatarGroup/AvatarGroup.tsx'
   ])('A99 the production consumer %s passes a size', file => {

@@ -1532,7 +1532,7 @@ describe('foundations (figma-audit-foundations)', () => {
     // the TopBar (criterion 180) and the NavigationBar (criteria 76 and 79 of
     // figma-audit-organisms) are filled with Figma `bg/page`, not a grey block.
     expect(users).toEqual([
-      '../../apps/backoffice/app/login/LoginPage.tsx',
+      '../../apps/backoffice/app/login/LoginPage/LoginPage.tsx',
       '.storybook/decorators.tsx',
       'src/components/molecules/EmptyState/EmptyState.tsx',
       'src/components/molecules/TopBar/TopBar.tsx',

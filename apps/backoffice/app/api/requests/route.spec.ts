@@ -312,7 +312,7 @@ describe('the request routes log nothing — criterion 66', () => {
     '[id]/route.ts',
     '[id]/decision/route.ts',
     'approve/route.ts',
-    '../../../lib/server/requestRoute.ts'
+    '../../../lib/server/requestRoute/requestRoute.ts'
   ]
 
   it.each(ROUTE_FILES)('CR66 %s has no console call', file => {

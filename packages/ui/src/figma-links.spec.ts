@@ -1228,13 +1228,16 @@ describe('figma audit molecules (lote 1)', () => {
   })
 
   it.each([
-    ['apps/backoffice/app/login/LoginPage.tsx', 'molecules/TextField'],
     [
-      'apps/backoffice/app/(panel)/people/MemberFormDialog.tsx',
+      'apps/backoffice/app/login/LoginPage/LoginPage.tsx',
       'molecules/TextField'
     ],
     [
-      'apps/backoffice/app/(panel)/people/PeoplePage.tsx',
+      'apps/backoffice/app/(panel)/people/MemberFormDialog/MemberFormDialog.tsx',
+      'molecules/TextField'
+    ],
+    [
+      'apps/backoffice/app/(panel)/people/PeoplePage/PeoplePage.tsx',
       'molecules/SearchField'
     ],
     ['packages/ui/src/components/organisms/Select/Select.tsx', 'atoms/Label'],
