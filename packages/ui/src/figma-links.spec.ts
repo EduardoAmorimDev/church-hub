@@ -1232,7 +1232,7 @@ describe('figma audit molecules (lote 1)', () => {
 
   it.each([
     [
-      'apps/backoffice/app/login/LoginPage/LoginPage.tsx',
+      'apps/backoffice/app/(access)/login/LoginPage/LoginPage.tsx',
       'molecules/TextField'
     ],
     [
