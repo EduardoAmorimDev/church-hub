@@ -7,10 +7,11 @@ este índice não repete corpo nem status. A fonte de verdade do que existe é
 
 - **Estado:** `implementado no ibfc-server` quando a rota está documentada em
   `docs/backend/ibfc-server.md`; `proposto` quando só existe numa proposta
-  (`ibfc-server-visitantes.md`, `ibfc-server-painel-inicio.md` ou `ibfc-server-solicitacoes.md`).
+  (`ibfc-server-visitantes.md`, `ibfc-server-painel-inicio.md`, `ibfc-server-solicitacoes.md` ou
+  `ibfc-server-configuracoes.md`).
 - Uma rota que existe e que uma proposta muda tem duas linhas: a de hoje e a mudança proposta.
 - **No mock:** `sim` quando a rota está em `MOCKED_ROUTES` (`apps/backoffice/mock/handlers/handlers.ts`).
-  O mock responde o formato da proposta quando a rota tem uma (Visitantes, Solicitações,
+  O mock responde o formato da proposta quando a rota tem uma (Visitantes, Solicitações, Configurações,
   atrasados do Início e cobrança por GC).
 
 | Rota                                                       | Estado                      | Contrato                                                                                                           | Tela que consome                                                | No mock |
@@ -51,6 +52,14 @@ este índice não repete corpo nem status. A fonte de verdade do que existe é
 | `GET /admin/solicitacoes/:idSolicitacao`                   | proposto                    | [`ibfc-server-solicitacoes.md` §4](ibfc-server-solicitacoes.md#4-get-adminsolicitacoesidsolicitacao)               | Solicitações: detalhe                                           | sim     |
 | `POST /admin/solicitacoes/:idSolicitacao/decisao`          | proposto                    | [`ibfc-server-solicitacoes.md` §5](ibfc-server-solicitacoes.md#5-post-adminsolicitacoesidsolicitacaodecisao)       | Solicitações: aprovar, aprovar em parte e recusar               | sim     |
 | `POST /admin/solicitacoes/aprovar`                         | proposto                    | [`ibfc-server-solicitacoes.md` §6](ibfc-server-solicitacoes.md#6-post-adminsolicitacoesaprovar)                    | Solicitações: aprovar em lote                                   | sim     |
+| `PATCH /admin/perfil`                                      | proposto                    | [`ibfc-server-configuracoes.md` §3](ibfc-server-configuracoes.md#3-patch-adminperfil)                              | Configurações: Meu perfil                                       | sim     |
+| `POST /admin/perfil/senha`                                 | proposto                    | [`ibfc-server-configuracoes.md` §4](ibfc-server-configuracoes.md#4-post-adminperfilsenha)                          | Configurações: Alterar senha                                    | sim     |
+| `GET /admin/usuarios`                                      | proposto                    | [`ibfc-server-configuracoes.md` §5](ibfc-server-configuracoes.md#5-get-adminusuarios)                              | Configurações: Usuários e acessos                               | sim     |
+| `PUT /admin/usuarios/:idPessoa/acesso`                     | proposto                    | [`ibfc-server-configuracoes.md` §6](ibfc-server-configuracoes.md#6-put-adminusuariosidpessoaacesso)                | Configurações: Editar acesso e carteira                         | sim     |
+| `DELETE /admin/usuarios/:idPessoa/acesso`                  | proposto                    | [`ibfc-server-configuracoes.md` §7](ibfc-server-configuracoes.md#7-delete-adminusuariosidpessoaacesso)             | Configurações: Desativar acesso                                 | sim     |
+| `POST /admin/convites`                                     | proposto                    | [`ibfc-server-configuracoes.md` §8](ibfc-server-configuracoes.md#8-convites)                                       | Configurações: Convidar                                         | sim     |
+| `POST /admin/convites/:idConvite/reenviar`                 | proposto                    | [`ibfc-server-configuracoes.md` §8](ibfc-server-configuracoes.md#8-convites)                                       | Configurações: Reenviar convite                                 | sim     |
+| `DELETE /admin/convites/:idConvite`                        | proposto                    | [`ibfc-server-configuracoes.md` §8](ibfc-server-configuracoes.md#8-convites)                                       | Configurações: Revogar convite                                  | sim     |
 
 ## O que o backend precisa implementar
 
@@ -107,6 +116,21 @@ passar a criar a solicitação ([§7](ibfc-server-solicitacoes.md#7-o-que-muda-n
   [§5](ibfc-server-solicitacoes.md#5-post-adminsolicitacoesidsolicitacaodecisao).
 - `POST /admin/solicitacoes/aprovar`:
   [§6](ibfc-server-solicitacoes.md#6-post-adminsolicitacoesaprovar).
+
+### Configurações
+
+Contrato: `docs/backend/ibfc-server-configuracoes.md`. O backoffice roda o modal inteiro sobre o mock. Depende do papel
+`mentor` e da carteira ([§8](ibfc-server-painel-inicio.md#8-perfil-e-carteira-do-mentor) do contrato
+do Início) e do envio real de e-mail ([§9](ibfc-server-configuracoes.md#9-pendências)).
+
+- `PATCH /admin/perfil`: [§3](ibfc-server-configuracoes.md#3-patch-adminperfil).
+- `POST /admin/perfil/senha`: [§4](ibfc-server-configuracoes.md#4-post-adminperfilsenha).
+- `GET /admin/usuarios`: [§5](ibfc-server-configuracoes.md#5-get-adminusuarios).
+- `PUT /admin/usuarios/:idPessoa/acesso`: [§6](ibfc-server-configuracoes.md#6-put-adminusuariosidpessoaacesso).
+- `DELETE /admin/usuarios/:idPessoa/acesso`: [§7](ibfc-server-configuracoes.md#7-delete-adminusuariosidpessoaacesso).
+- `POST /admin/convites`: [§8](ibfc-server-configuracoes.md#8-convites).
+- `POST /admin/convites/:idConvite/reenviar`: [§8](ibfc-server-configuracoes.md#8-convites).
+- `DELETE /admin/convites/:idConvite`: [§8](ibfc-server-configuracoes.md#8-convites).
 
 ### Cobrança de relatório
 

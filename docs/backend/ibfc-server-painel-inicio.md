@@ -513,8 +513,9 @@ Com isso, o backoffice deixa de decodificar o JWT sem validar a assinatura para 
 }
 ```
 
-Fora de escopo aqui: como o administrador **monta** a carteira. Não há tela no Figma deste
-recorte. Até existir, a carteira é preenchida direto em `mentoria_grupo_crescimento`.
+O administrador **monta** a carteira em Configurações, com a rota proposta em
+`ibfc-server-configuracoes.md` §6. Até ela existir, a carteira é preenchida direto em
+`mentoria_grupo_crescimento`.
 
 ---
 
