@@ -1,5 +1,8 @@
 import { act, renderHook } from '@testing-library/react'
+import { redirect } from 'next/navigation'
 import { useBusy } from './useBusy'
+
+afterEach(() => jest.useRealTimers())
 
 describe('useBusy', () => {
   it('ST59 drops a second run until the first settles', async () => {
@@ -32,5 +35,25 @@ describe('useBusy', () => {
       ).rejects.toThrow('falhou')
     })
     expect(result.current.busy).toBe(false)
+  })
+
+  it('SI4 SI39 a redirect holds the screen, but not for good', async () => {
+    jest.useFakeTimers()
+    const { result } = renderHook(() => useBusy())
+    const second = jest.fn(() => Promise.resolve())
+
+    await act(async () => {
+      await expect(
+        result.current.run(async () => redirect('/home'))
+      ).rejects.toThrow('NEXT_REDIRECT')
+      await result.current.run(second)
+    })
+    expect(result.current.busy).toBe(true)
+    expect(second).not.toHaveBeenCalled()
+
+    act(() => jest.advanceTimersByTime(10_000))
+    expect(result.current.busy).toBe(false)
+    await act(() => result.current.run(second))
+    expect(second).toHaveBeenCalledTimes(1)
   })
 })

@@ -4,7 +4,7 @@ import { Typography } from '@church/ui/atoms/Typography'
 import { toast } from '@church/ui/molecules/Toast'
 import { isForbidden, refusalOf } from '~/services/settings'
 import { StepHeader } from '../StepHeader'
-import { useBusy } from '../useBusy'
+import { useBusy } from '~/lib/useBusy'
 import { useStep } from '../useStep'
 
 type Props = {

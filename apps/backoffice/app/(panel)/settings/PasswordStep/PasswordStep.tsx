@@ -9,7 +9,7 @@ import { toast } from '@church/ui/molecules/Toast'
 import { passwordSchema, type PasswordValues } from '~/lib/settingsSchema'
 import { isForbidden, refusalOf, settingsService } from '~/services/settings'
 import { StepHeader } from '../StepHeader'
-import { useBusy } from '../useBusy'
+import { useBusy } from '~/lib/useBusy'
 import { useStep } from '../useStep'
 
 const FAILED = 'Não foi possível alterar a senha. Tente de novo.'

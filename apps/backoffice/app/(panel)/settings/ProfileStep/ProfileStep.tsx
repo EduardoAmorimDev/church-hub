@@ -16,7 +16,7 @@ import { profileSaved } from '~/lib/profileEvents'
 import { profileSchema, type ProfileValues } from '~/lib/settingsSchema'
 import { isForbidden, refusalOf, settingsService } from '~/services/settings'
 import type { MyProfile } from '~/types/settings'
-import { useBusy } from '../useBusy'
+import { useBusy } from '~/lib/useBusy'
 import { useStep } from '../useStep'
 
 type Props = {

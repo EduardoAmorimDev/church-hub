@@ -13,7 +13,7 @@ import type { PanelRole, PanelUser } from '~/types/settings'
 import type { VisitorGroup } from '~/types/visitors'
 import { RoleFields } from '../RoleFields'
 import { StepHeader } from '../StepHeader'
-import { useBusy } from '../useBusy'
+import { useBusy } from '~/lib/useBusy'
 import { useStep } from '../useStep'
 import { WalletFields } from '../WalletFields'
 

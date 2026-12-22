@@ -9,7 +9,7 @@ import { inviteSchema, type InviteValues } from '~/lib/settingsSchema'
 import { isForbidden, refusalOf, settingsService } from '~/services/settings'
 import { RoleFields } from '../RoleFields'
 import { StepHeader } from '../StepHeader'
-import { useBusy } from '../useBusy'
+import { useBusy } from '~/lib/useBusy'
 import { useStep } from '../useStep'
 
 type Props = {
