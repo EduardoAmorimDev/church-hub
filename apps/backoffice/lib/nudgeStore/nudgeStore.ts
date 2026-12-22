@@ -38,24 +38,34 @@ type SentListener = () => unknown
 let draft: NudgeDraft | null = null
 let nextKey = 1
 let nextToast = 1
-const draftListeners = new Set<Listener>()
+const listeners = new Set<Listener>()
 const sentListeners = new Set<SentListener>()
 /** invariant: one entry per submission not undone, delivered or read back. */
 const inFlight = new Set<NudgeSubmission>()
+const NONE_IN_FLIGHT: ReadonlySet<string> = new Set()
+let inFlightIds = NONE_IN_FLIGHT
 
-const isInFlight = (groupId: string): boolean =>
-  [...inFlight].some(({ targets }) =>
-    targets.some(target => target.groupId === groupId)
-  )
+const notify = () => listeners.forEach(listener => listener())
 
 function setDraft(next: NudgeDraft | null): void {
   draft = next
-  draftListeners.forEach(listener => listener())
+  notify()
+}
+
+function setInFlight(submission: NudgeSubmission, going: boolean): void {
+  if (going) inFlight.add(submission)
+  else inFlight.delete(submission)
+  inFlightIds = new Set(
+    [...inFlight].flatMap(({ targets }) =>
+      targets.map(({ groupId }) => groupId)
+    )
+  )
+  notify()
 }
 
 function subscribe(listener: Listener): () => void {
-  draftListeners.add(listener)
-  return () => draftListeners.delete(listener)
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
 const getDraft = () => draft
@@ -63,6 +73,14 @@ const getServerDraft = () => null
 
 export function useNudgeDraft(): NudgeDraft | null {
   return useSyncExternalStore(subscribe, getDraft, getServerDraft)
+}
+
+const getInFlight = () => inFlightIds
+const getServerInFlight = () => NONE_IN_FLIGHT
+
+/** invariant: the GCs with a nudge confirmed and not yet read back. */
+export function useNudgesInFlight(): ReadonlySet<string> {
+  return useSyncExternalStore(subscribe, getInFlight, getServerInFlight)
 }
 
 export function openNudge({
@@ -76,7 +94,7 @@ export function openNudge({
   // would nudge its leaders twice.
   const eligible =
     mode === 'batch'
-      ? targets.filter(({ groupId }) => !isInFlight(groupId))
+      ? targets.filter(({ groupId }) => !inFlightIds.has(groupId))
       : targets
   const byDelay = [...eligible].sort((a, b) => b.lateDays - a.lateDays)
   const first = byDelay[0]
@@ -105,6 +123,7 @@ export function closeNudge(): void {
 /** why: a spec that drops the timers would leave its GCs in flight. */
 export function resetNudges(): void {
   inFlight.clear()
+  inFlightIds = NONE_IN_FLIGHT
   setDraft(null)
 }
 
@@ -152,7 +171,7 @@ async function deliver(submission: NudgeSubmission): Promise<void> {
     failedTargets.length < submission.targets.length
       ? [...sentListeners].map(listener => listener())
       : []
-  void Promise.allSettled(reread).then(() => inFlight.delete(submission))
+  void Promise.allSettled(reread).then(() => setInFlight(submission, false))
   if (failedTargets.length === 0) return
   setDraft({
     key: nextKey++,
@@ -170,7 +189,7 @@ async function deliver(submission: NudgeSubmission): Promise<void> {
  */
 export function submitNudge(submission: NudgeSubmission): void {
   setDraft(null)
-  inFlight.add(submission)
+  setInFlight(submission, true)
   const toastId = `nudge-${nextToast++}`
   const timer = setTimeout(() => {
     toast.dismiss(toastId)
@@ -183,7 +202,7 @@ export function submitNudge(submission: NudgeSubmission): void {
       label: 'Desfazer',
       onClick: () => {
         clearTimeout(timer)
-        inFlight.delete(submission)
+        setInFlight(submission, false)
         toast.dismiss(toastId)
       }
     }

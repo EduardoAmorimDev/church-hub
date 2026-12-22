@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LateGroupsDrawer } from './LateGroupsDrawer'
 import { NUDGED, fakeLateGroup } from '~/test/home'
@@ -10,7 +10,15 @@ jest.mock('~/lib/nudgeStore', () => ({
   openNudge: jest.fn()
 }))
 
-import { openNudge } from '~/lib/nudgeStore'
+import { toast } from '@church/ui/molecules/Toast'
+import { nudgeService } from '~/services/nudges'
+import {
+  onNudgesSent,
+  openNudge,
+  resetNudges,
+  submitNudge,
+  UNDO_WINDOW_MS
+} from '~/lib/nudgeStore'
 
 /** invariant: synthetic, obviously fake GCs and leaders only. */
 const GROUPS: LateGroup[] = [
@@ -197,5 +205,96 @@ describe('LateGroupsDrawer — C58: a search with no result', () => {
     ).toBeInTheDocument()
     expect(rows()).toHaveLength(0)
     expect(screen.getByRole('button', { name: 'Cobrar todos' })).toBeVisible()
+  })
+})
+
+describe('LateGroupsDrawer — N35: a row whose nudge is going out', () => {
+  const cobrarOf = (name: string) => {
+    const row = screen.getByText(name).closest('li')
+    if (!row) throw new Error('no row')
+    return within(row).getByRole('button', { name: 'Cobrar' })
+  }
+  const nudgeFarol = () =>
+    act(() =>
+      submitNudge({
+        mode: 'single',
+        targets: GROUPS.filter(({ groupName }) => groupName === 'GC Farol').map(
+          toNudgeTarget
+        ),
+        recipientIds: null,
+        message: 'Mensagem fictícia'
+      })
+    )
+  const wait = (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms)
+    })
+
+  beforeEach(() => {
+    jest.useFakeTimers()
+  })
+  afterEach(() => {
+    act(() => resetNudges())
+    jest.clearAllTimers()
+    jest.useRealTimers()
+    jest.restoreAllMocks()
+  })
+
+  it('N35 is disabled from the confirmation until the list is read again', async () => {
+    jest.spyOn(nudgeService, 'send').mockResolvedValue(undefined)
+    let reread: () => void = () => undefined
+    const unsubscribe = onNudgesSent(
+      () =>
+        new Promise<void>(resolve => {
+          reread = resolve
+        })
+    )
+    setup()
+    expect(cobrarOf('GC Farol')).toBeEnabled()
+
+    nudgeFarol()
+    expect(cobrarOf('GC Farol')).toBeDisabled()
+    expect(cobrarOf('GC Vida Fictícia')).toBeEnabled()
+
+    await wait(UNDO_WINDOW_MS)
+    expect(cobrarOf('GC Farol')).toBeDisabled()
+
+    await act(async () => reread())
+    expect(cobrarOf('GC Farol')).toBeEnabled()
+    unsubscribe()
+  })
+
+  it('N35 keeps the focus in the drawer when the button that had it is disabled', async () => {
+    const dialog = setup()
+    await wait(100)
+    act(() => {
+      if (document.activeElement instanceof HTMLElement)
+        document.activeElement.blur()
+    })
+    expect(document.body).toHaveFocus()
+
+    nudgeFarol()
+
+    expect(within(dialog).getByRole('list')).toHaveFocus()
+  })
+
+  it('N35 Desfazer enables it again', () => {
+    const success = jest.spyOn(toast, 'success')
+    setup()
+    nudgeFarol()
+
+    act(() => success.mock.calls[0]?.[0].action?.onClick())
+
+    expect(cobrarOf('GC Farol')).toBeEnabled()
+  })
+
+  it('N35 a failed send enables it again', async () => {
+    jest.spyOn(nudgeService, 'send').mockRejectedValue(new Error('falha'))
+    setup()
+    nudgeFarol()
+
+    await wait(UNDO_WINDOW_MS)
+
+    expect(cobrarOf('GC Farol')).toBeEnabled()
   })
 })

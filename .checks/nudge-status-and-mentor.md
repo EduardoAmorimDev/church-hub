@@ -4,7 +4,7 @@ Profile: `ui` · handoff: on, um lote.
 
 Sources:
 
-- `.tasks/nudge-status-and-mentor.md`: critérios 1 a 34, Out of scope, Impact e Unresolved. Os
+- `.tasks/nudge-status-and-mentor.md`: critérios 1 a 35, Out of scope, Impact e Unresolved. Os
   defaults 4 a 16 em aberto valem como estão escritos; 1, 2 e 3 bloqueiam o go-live.
 - Figma IBFC · Backoffice (`HQ5Vfbwug9vzIskrlSIXJW`), página 808:164. **Binding para a
   interface**: 831:203038 (um GC, dois líderes), 831:167621 (lote), 831:185094 (todos cobrados),
@@ -118,6 +118,8 @@ Provas: `npm test -w web -- <caminho> -t "N<n> "`. `home/` é `app/(panel)/home/
 
 - **N34** - papéis acumulados somam os acessos, no BFF, na tela e no mock. `app/api/profile/route.spec.ts`,
   `lib/requestText.spec.ts`, `home/HomePage.spec.tsx`, `mock/handlers.spec.ts`
+
+- **N35** - "Cobrar" da linha desabilitado com a cobrança em envio. `home/LateGroupsDrawer.spec.tsx`
 
 ## Screens (ui)
 

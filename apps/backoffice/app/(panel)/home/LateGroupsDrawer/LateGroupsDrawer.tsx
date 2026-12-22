@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@church/ui/atoms/Button'
 import { Icon } from '@church/ui/atoms/Icon'
 import { EmptyState } from '@church/ui/molecules/EmptyState'
@@ -14,7 +14,7 @@ import {
   toNudgeTarget
 } from '~/lib/lateGroups'
 import { firstNames } from '~/lib/nudgeMessage'
-import { openNudge } from '~/lib/nudgeStore'
+import { openNudge, useNudgesInFlight } from '~/lib/nudgeStore'
 import type { LateGroup } from '~/types/home'
 
 export const LATE_GROUPS_TITLE = 'GCs com relatório atrasado'
@@ -62,6 +62,15 @@ export function LateGroupsDrawer({
   open
 }: LateGroupsDrawerProps) {
   const [query, setQuery] = useState('')
+  const inFlight = useNudgesInFlight()
+  const list = useRef<HTMLUListElement>(null)
+
+  // hazard: the modal gives focus back to the row's "Cobrar", now disabled, so
+  // it falls to the page and the drawer stops hearing Tab and Escape.
+  useEffect(() => {
+    if (open && document.activeElement === document.body) list.current?.focus()
+  }, [inFlight, open])
+
   const rows = groups.filter(group => matches(group, query))
   const toNudge = groups.filter(notNudgedToday)
 
@@ -100,11 +109,16 @@ export function LateGroupsDrawer({
       {rows.length === 0 ? (
         <EmptyState iconName="search_off" title="Nenhum GC encontrado" />
       ) : (
-        <ul className="m-0 flex list-none flex-col p-0">
+        <ul
+          className="m-0 flex list-none flex-col p-0 outline-none"
+          ref={list}
+          tabIndex={-1}
+        >
           {rows.map(group => (
             <ListItem
               action={
                 <Button
+                  disabled={inFlight.has(group.groupId)}
                   onClick={() =>
                     openNudge({
                       mode: 'single',

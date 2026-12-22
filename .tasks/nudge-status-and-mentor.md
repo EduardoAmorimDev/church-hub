@@ -18,7 +18,7 @@ cobrança vai para todos os líderes do GC, a mensagem cita o dia e a data da re
 cobra os GCs da carteira. O modal e o drawer passam a seguir as medidas do Figma. Os dados vêm da
 rota proposta `GET /admin/inicio/atrasados`, que só o mock responde hoje.
 
-34 critérios em 7 slices · 2 one-way doors · 11 em aberto: 3 bloqueiam o go-live e 8 não bloqueiam
+35 critérios em 7 slices · 2 one-way doors · 11 em aberto: 3 bloqueiam o go-live e 8 não bloqueiam
 
 ## Criteria
 
@@ -114,6 +114,9 @@ rota proposta `GET /admin/inicio/atrasados`, que só o mock responde hoje.
 34. Quem acumula papéis tem a soma dos acessos deles. Secretaria e mentor vê os atrasados da carteira
     e as solicitações de perfil e de GC da carteira, com o título "Solicitações para aprovar";
     administrador com qualquer outro papel vê o que o administrador vê.
+
+35. A linha de um GC em envio mostra "Cobrar" desabilitado, desde a confirmação até a lista ser lida
+    de novo. Desfazer ou falhar habilita o botão outra vez.
 
 ## States
 
@@ -216,6 +219,7 @@ stateDiagram-v2
   visibilidade": critério 34. Fecha o número 16 do Unresolved.
 - Dono, 2026-12-22 (chat): "um toast informando o erro é o suficiente" quando a lista não recarrega.
   Confirma o comportamento em uso e fecha o número 14 do Unresolved.
+- Dono, 2026-12-22 (chat): "desabilita o botão": critério 35.
 
 This task is the record of decision. If a linked document diverges, ask before building.
 
