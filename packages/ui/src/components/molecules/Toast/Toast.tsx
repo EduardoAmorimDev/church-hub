@@ -50,7 +50,8 @@ export const Toast = ({
   useLayoutEffect(() => {
     const element = box.current
     return () => {
-      if (element?.contains(document.activeElement)) cameFrom.current?.focus()
+      if (element?.contains(document.activeElement))
+        cameFrom.current?.focus({ preventScroll: true })
     }
   }, [])
 

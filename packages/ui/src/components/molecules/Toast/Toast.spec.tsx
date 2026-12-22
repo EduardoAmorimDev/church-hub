@@ -331,10 +331,12 @@ describe('Toast', () => {
       origin.focus()
       await user.click(screen.getByRole('button', { name }))
       expect(screen.getByRole('button', { name })).toHaveFocus()
+      const focus = jest.spyOn(origin, 'focus')
 
       rerender(page(false))
 
       expect(origin).toHaveFocus()
+      expect(focus).toHaveBeenCalledWith({ preventScroll: true })
     }
   )
 
@@ -342,19 +344,18 @@ describe('Toast', () => {
     const page = (shown: boolean) => (
       <>
         <button type="button">Origem fictícia</button>
-        <button type="button">Outro fictício</button>
         {shown && <Toast title="Título fictício" />}
       </>
     )
     const { rerender } = render(page(true))
     screen.getByRole('button', { name: 'Origem fictícia' }).focus()
     screen.getByRole('button', { name: 'Fechar notificação' }).focus()
-    const other = screen.getByRole('button', { name: 'Outro fictício' })
-    other.focus()
+    screen.getByRole('button', { name: 'Fechar notificação' }).blur()
+    expect(document.body).toHaveFocus()
 
     rerender(page(false))
 
-    expect(other).toHaveFocus()
+    expect(document.body).toHaveFocus()
   })
 
   it('M073 a toast with an action shows one 32px Secondary feedback button', async () => {
