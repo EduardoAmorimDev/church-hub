@@ -153,8 +153,8 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - **10.** Texto de apoio de "Sua carteira ainda não tem GCs". Em uso: nenhum.
 - **11.** "5 líderes cobrados" conta GCs ou pessoas? Em uso: GCs.
 - **12.** O toast fica acima do rodapé do drawer? Em uso: no canto da tela, como no DS.
-- **14.** O que mostrar quando a lista não recarrega depois do envio? Em uso: a lista anterior, com o
-  aviso para recarregar a página.
+- **14 (respondida em 2026-12-22).** O que mostrar quando a lista não recarrega depois do envio? A
+  lista anterior, com um toast que informa o erro.
 
 `.tasks/ibfc-server-home-contracts.md`:
 

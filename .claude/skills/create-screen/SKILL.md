@@ -11,7 +11,23 @@ link do Figma e não substitui esse processo: os passos e a ordem vivem em
 skill é descartada apagando a pasta `.claude/skills/create-screen/`; não há outro arquivo a
 desfazer.
 
-## 1. Ler o link
+## 1. Conferir Figma e Playwright
+
+Antes de qualquer leitura, confira as duas ferramentas e diga ao dono o resultado numa linha.
+
+- **Figma:** é um conector MCP. Chame `whoami` do Figma MCP. Se ele não existir ou pedir login,
+  pare e peça ao dono para conectar pelo `/mcp`.
+- **Playwright:** use o conector MCP, se houver um. Sem ele, vale a skill global
+  `playwright-skill`; confira que o navegador abre:
+
+  ```bash
+  node -e "require(process.env.HOME + '/.agents/skills/playwright-skill/node_modules/playwright').chromium.launch().then(b => b.close()).then(() => console.warn('playwright ok'))"
+  ```
+
+  Se falhar, avise o dono já no início: sem o Playwright, a conferência no navegador do processo de
+  tela não acontece. Não instale nada nem adicione conector sem o dono aprovar.
+
+## 2. Ler o link
 
 A entrada é uma URL no formato `figma.com/design/<fileKey>/<nome>?node-id=<a-b>`.
 
@@ -21,7 +37,7 @@ A entrada é uma URL no formato `figma.com/design/<fileKey>/<nome>?node-id=<a-b>
   `570:12730`.
 - Sem `node-id`, ou com uma URL que não é `figma.com/design/`, peça ao dono o link do frame.
 
-## 2. Abrir a sessão e achar as telas
+## 3. Abrir a sessão e achar as telas
 
 1. Chame `create_session` do Figma MCP com o `fileKey` e uma descrição curta da tarefa. Reuse o
    `sessionId` devolvido nas chamadas seguintes.
@@ -31,7 +47,7 @@ A entrada é uma URL no formato `figma.com/design/<fileKey>/<nome>?node-id=<a-b>
 4. Sem esse bloco, liste os frames filhos do node (nome e id) e pergunte ao dono quais valem.
    Não siga sem a resposta.
 
-## 3. Ler o design
+## 4. Ler o design
 
 Carregue a skill `figma-design-to-code` antes de qualquer `get_design_context`. Leia cada tela
 escolhida e consulte `packages/ui/docs/figma-components.md` para traduzir cada componente do
@@ -40,7 +56,7 @@ Lamb para `@church/ui`.
 O assento View do Figma tem cota de leituras (20 por mês). Leia só os nodes escolhidos. Se o
 Figma recusar uma leitura, pare, avise o dono e não planeje sem a transcrição.
 
-## 4. Entregar o diagnóstico ao dono
+## 5. Entregar o diagnóstico ao dono
 
 Antes de planejar, compare o design com o código (`packages/ui`, `apps/backoffice`,
 `docs/backend/`) e entregue ao dono, nesta ordem:
@@ -52,7 +68,7 @@ Antes de planejar, compare o design com o código (`packages/ui`, `apps/backoffi
 
 Espere o dono decidir o que entra.
 
-## 5. Seguir o processo de tela
+## 6. Seguir o processo de tela
 
 Com a decisão do dono, siga `apps/backoffice/docs/screen-workflow.md` a partir do passo do
 rascunho de domínio, na ordem da doc. Leia a doc a cada uso: se ela mudar, vale a versão nova, e

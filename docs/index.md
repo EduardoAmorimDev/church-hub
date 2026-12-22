@@ -23,6 +23,7 @@ em pt-BR). Cada doc tem dono e status de validação; o protocolo está no `AGEN
 
 | Fluxo                                                       | Doc                                   |
 | ----------------------------------------------------------- | ------------------------------------- |
+| Acesso: papéis e perfis acumulados, em todas as telas       | `docs/domain/access.md`               |
 | Membros: lista, cadastro, edição e inativação               | `docs/domain/members.md`              |
 | Início: relatórios de GC atrasados, conformidade e cobrança | `docs/domain/growth_group_reports.md` |
 | Visitantes: lista, cadastro, edição e duplicata             | `docs/domain/visitors.md`             |

@@ -16,9 +16,16 @@ trazem o prefixo `apps/backoffice/`.
    system, rota do backend, regra sem dono). O dono decide o que entra antes do plano.
 3. **Rascunhar a regra de negócio.** Escreva ou atualize `docs/domain/<fluxo>.md` (nome em
    inglês, `snake_case`; texto em pt-BR) com o status "rascunho, aguardando validação do dono",
-   seguindo a seção "Regras de negócio" do `AGENTS.md` da raiz.
+   seguindo a seção "Regras de negócio" do `AGENTS.md` da raiz. Quem vê o quê segue
+   `docs/domain/access.md`: quem acumula papéis tem a soma dos acessos.
 4. **Planejar.** Rode `/tlc-plan` sobre o pedido, o design e o rascunho de domínio. O resultado
-   é `.tasks/<tela>.md`, com critérios observáveis e as decisões difíceis de desfazer.
+   é `.tasks/<tela>.md`, com critérios observáveis e as decisões difíceis de desfazer. Dois
+   padrões já decididos pelo dono viram critério em toda tela com ação:
+   - se a ação deu certo e a lista falhou ao recarregar, a lista anterior continua na tela e um
+     toast avisa o erro;
+   - o botão da ação fica desabilitado desde a confirmação até a chamada voltar e a lista ser
+     relida, contando o prazo de "Desfazer". Vale para todo botão que dispara a mesma ação sobre
+     o mesmo item; uma ação em lote deixa de fora o item em envio.
 5. **Propor o contrato.** Cada rota que o backend ainda não tem vira uma proposta em
    `docs/backend/ibfc-server-<área>.md` (corpo, status, mensagens de erro), e cada rota ganha
    uma linha em `docs/backend/contracts.md` com o estado `proposto`.
@@ -30,7 +37,11 @@ trazem o prefixo `apps/backoffice/`.
    3. o serviço em `apps/backoffice/services/`;
    4. a tela em `apps/backoffice/app/(panel)/`;
    5. o checklist em `.checks/<tela>.md`;
-   6. um verificador independente, que prova cada check e compara a tela com o Figma.
+   6. a conferência no navegador com o Playwright, sobre o mock: entrar com cada perfil que vê a
+      tela e com um perfil acumulado, percorrer o fluxo desde o login e olhar também os toasts e
+      os erros do console;
+   7. um verificador independente, que prova cada check e compara a tela com o Figma. Se o código
+      mudar depois do PASS, ele confere de novo o que mudou antes do push.
 7. **Commitar na `main`.** Commits coerentes, sem branch nem PR, seguindo
    `docs/principles/commit-convention.md`. O hook `pre-push` roda `npm run verify`; o push só sai
    quando o dono pede.
