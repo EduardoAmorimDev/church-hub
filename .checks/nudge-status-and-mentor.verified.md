@@ -1,10 +1,48 @@
 # Cobrado hoje, todos os líderes e visão do mentor: verificação
 
-**Verdict**: PASS em 0ae7c20 (43 de 43 checks provadas; restam 4 achados baixos, nenhum bloqueia)
+**Verdict**: PASS em fbb8057 (45 de 45 checks provadas; restam 1 achado médio e 4 baixos na rodada 4)
 **Profile**: ui
-**Diff range**: 60ca887..0ae7c20 (nesta rodada: d471691..0ae7c20)
-**Round**: 3 - scoped (rodada 2: PASS em d471691; rodada 1: FAIL em cefa680; as duas seguem abaixo)
+**Diff range**: 60ca887..fbb8057 (nesta rodada: 8b0c8ae..fbb8057)
+**Round**: 4 - scoped (rodada 3: PASS em 0ae7c20; rodada 2: PASS em d471691; rodada 1: FAIL em cefa680; todas seguem abaixo)
 **Verifier**: sub-agente independente (author != verifier), só leitura no repositório
+
+## Rodada 4
+
+Escopo: N36 e N37 (critérios 36 e 37), que respondem aos achados 1, 2 e 4 da rodada 3.
+
+**Execução.** Toast: 28 de 28. NudgeHost, LateGroupsDrawer, nudgeStore e HomePage: 102 de 102. Padrão
+N no backoffice: 146 testes, 0 falha. O `npm run verify` neste HEAD é relato do autor; não repeti.
+
+| Check | Prova                                                          | Resultado |
+| ----- | -------------------------------------------------------------- | --------- |
+| N36   | `Toast.spec.tsx:313` e `:341`; `LateGroupsDrawer.spec.tsx:282` | provada   |
+| N37   | `NudgeHost.spec.tsx:319`, `:331` e `:347`                      | provada   |
+
+**Falhas injetadas (cópia descartável).** Quatro de quatro pedidas morreram: devolução do foco no
+toast, `!modalOpen` do drawer, `if (draft)` e o filtro do reenvio. Uma quinta, extra, sobreviveu:
+devolver o foco sem conferir se ele está no toast (achado 5).
+
+**Achados.** Os achados 1 a 4 foram reproduzidos com testes ou scripts temporários.
+
+1. **Médio.** `nudgeStore.ts:178`: "Tentar novamente" pode não enviar nada, sem aviso. Num lote com
+   falha parcial e outro modal aberto, o toast aparece enquanto a lista ainda é relida, e o GC que
+   falhou segue em envio até o fim da leitura (`:202`). O clique nesse intervalo fecha o toast, o
+   filtro esvazia a lista e a mensagem se perde. Contraria o critério 37. Depois da releitura, ou na
+   falha de um GC só, o reenvio funciona. Sugestão: tirar os que falharam do envio na hora da falha.
+2. **Baixo.** `nudgeStore.ts:178`: o toast de falha antigo cobra duas vezes. Se o GC é cobrado de novo
+   pela lista com sucesso e, com o toast ainda na tela (30 s), alguém clica em "Tentar novamente", sai
+   outra cobrança, sem o aviso da RN-23.
+3. **Baixo.** `Toast.tsx:53`: o foco ainda cai na página se a origem saiu da tela ou foi desabilitada.
+   Reproduzido com o foco passando de um toast a outro e com um botão desabilitado. Vale para todas
+   as telas que usam o toast.
+4. **Baixo.** `Toast.tsx:53`: `focus()` sem `preventScroll` rola a página até a origem. No Chromium,
+   numa página estática, a rolagem foi de 2000 para 0. Atinge quem rolou depois de abrir a ação.
+5. **Baixo (teste).** `Toast.spec.tsx:341` não protege a condição de `Toast.tsx:53`: o React restaura o
+   foco do outro botão e esconde o defeito. Com o foco na página, em vez de em outro botão, o teste
+   pega a falha.
+
+**Documentação.** A exceção do critério 37 e a RN-27 batem com o código; o achado 3 da rodada 3 está
+resolvido. Não testei o fluxo completo em navegador.
 
 ## Rodada 3
 
