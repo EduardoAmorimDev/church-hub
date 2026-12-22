@@ -2,7 +2,12 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ToastContainer, toast } from '@church/ui/molecules/Toast'
 import { NudgeHost } from './NudgeHost'
-import { openNudge, resetNudges } from '~/lib/nudgeStore'
+import {
+  onNudgesSent,
+  openNudge,
+  resetNudges,
+  submitNudge
+} from '~/lib/nudgeStore'
 import { farol, semear, vidaNova } from '~/test/nudge'
 
 // why: full replacement — navigate wraps window.location; not available in jsdom test environment.
@@ -344,7 +349,49 @@ describe('NudgeHost — N37: a failure while another modal is open', () => {
     expectModalUntouched()
   })
 
-  it('N37 a GC already going out again is not sent twice', async () => {
+  it('N37 retries what failed in a batch while the list is still being read', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as { groupId: string }
+      return body.groupId === 'gc-fake-semear' ? created() : status(500)
+    })
+    const unsubscribe = onNudgesSent(() => new Promise(() => undefined))
+    const user = setup()
+    act(() => openNudge({ mode: 'batch', targets: [farol, semear] }))
+    await user.click(button('Enviar 2 cobranças'))
+    act(() => openNudge({ mode: 'single', targets: [vidaNova] }))
+    await elapse(4000)
+
+    await user.click(await screen.findByText('Tentar novamente'))
+    await elapse(4000)
+
+    await waitFor(() => expect(nudgeBodies()).toHaveLength(3))
+    expect(nudgeBodies().slice(0, 2)).toContainEqual(nudgeBodies()[2])
+    expect(nudgeBodies()[2]).toMatchObject({ groupId: 'gc-fake-farol' })
+    unsubscribe()
+  })
+
+  it('N37 a GC nudged again by hand drops its failure toast and its retry', async () => {
+    const { error } = await failFarolBehindVidaNova()
+    const failure = error.mock.calls[0]?.[0]
+    const dismiss = jest.spyOn(toast, 'dismiss')
+    jest.mocked(global.fetch).mockImplementation(async () => created())
+
+    act(() =>
+      submitNudge({
+        mode: 'single',
+        targets: [farol],
+        recipientIds: null,
+        message: 'Mensagem fictícia'
+      })
+    )
+    expect(dismiss).toHaveBeenCalledWith(failure?.id)
+    act(() => failure?.action?.onClick())
+    await elapse(4000)
+
+    await waitFor(() => expect(nudgeCalls()).toHaveLength(2))
+  })
+
+  it('N37 a second click on the retry does not send twice', async () => {
     const { error } = await failFarolBehindVidaNova()
     const retry = error.mock.calls[0]?.[0].action?.onClick
     jest.mocked(global.fetch).mockImplementation(async () => created())

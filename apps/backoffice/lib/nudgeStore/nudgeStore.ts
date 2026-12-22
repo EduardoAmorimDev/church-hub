@@ -46,6 +46,10 @@ const listeners = new Set<Listener>()
 const sentListeners = new Set<SentListener>()
 /** invariant: one entry per submission not undone, delivered or read back. */
 const inFlight = new Set<NudgeSubmission>()
+/** invariant: by failure toast, the GCs still to retry; one nudged again by
+ * any path leaves, so an old toast never nudges its leaders twice. */
+const failures = new Map<string, NudgeTarget[]>()
+
 const NONE_IN_FLIGHT: ReadonlySet<string> = new Set()
 let inFlightIds = NONE_IN_FLIGHT
 
@@ -56,9 +60,12 @@ function setDraft(next: NudgeDraft | null): void {
   notify()
 }
 
-function setInFlight(submission: NudgeSubmission, going: boolean): void {
-  if (going) inFlight.add(submission)
-  else inFlight.delete(submission)
+function setInFlight(
+  submission: NudgeSubmission,
+  next: NudgeSubmission | null
+): void {
+  inFlight.delete(submission)
+  if (next) inFlight.add(next)
   inFlightIds = new Set(
     [...inFlight].flatMap(({ targets }) =>
       targets.map(({ groupId }) => groupId)
@@ -127,6 +134,7 @@ export function closeNudge(): void {
 /** why: a spec that drops the timers would leave its GCs in flight. */
 export function resetNudges(): void {
   inFlight.clear()
+  failures.clear()
   inFlightIds = NONE_IN_FLIGHT
   setDraft(null)
 }
@@ -164,6 +172,7 @@ function toastFailure(failed: NudgeSubmission): void {
   const { targets } = failed
   const [first] = targets
   const id = `nudge-failed-${nextToast++}`
+  failures.set(id, targets)
   toast.error({
     id,
     title:
@@ -175,8 +184,9 @@ function toastFailure(failed: NudgeSubmission): void {
       label: 'Tentar novamente',
       onClick: () => {
         toast.dismiss(id)
-        const left = targets.filter(({ groupId }) => !inFlightIds.has(groupId))
-        if (left.length > 0) resend({ ...failed, targets: left })
+        const left = failures.get(id)
+        failures.delete(id)
+        if (left) resend({ ...failed, targets: left })
       }
     }
   })
@@ -195,11 +205,20 @@ async function deliver(submission: NudgeSubmission): Promise<void> {
   const failedTargets = submission.targets.filter(
     (_target, index) => results[index]?.status === 'rejected'
   )
+  // why: what failed can be retried at once; only what went out waits for the
+  // list to be read again.
+  const accepted = {
+    ...submission,
+    targets: submission.targets.filter(
+      target => !failedTargets.includes(target)
+    )
+  }
+  setInFlight(submission, accepted)
   const reread =
     failedTargets.length < submission.targets.length
       ? [...sentListeners].map(listener => listener())
       : []
-  void Promise.allSettled(reread).then(() => setInFlight(submission, false))
+  void Promise.allSettled(reread).then(() => setInFlight(accepted, null))
   if (failedTargets.length === 0) return
   if (draft) {
     toastFailure({ ...submission, targets: failedTargets })
@@ -226,7 +245,16 @@ export function submitNudge(submission: NudgeSubmission): void {
 
 /** invariant: never touches the open modal. */
 function resend(submission: NudgeSubmission): void {
-  setInFlight(submission, true)
+  const sending = new Set(submission.targets.map(({ groupId }) => groupId))
+  for (const [id, targets] of failures) {
+    const left = targets.filter(({ groupId }) => !sending.has(groupId))
+    if (left.length > 0) failures.set(id, left)
+    else {
+      failures.delete(id)
+      toast.dismiss(id)
+    }
+  }
+  setInFlight(submission, submission)
   const toastId = `nudge-${nextToast++}`
   const timer = setTimeout(() => {
     toast.dismiss(toastId)
@@ -239,7 +267,7 @@ function resend(submission: NudgeSubmission): void {
       label: 'Desfazer',
       onClick: () => {
         clearTimeout(timer)
-        setInFlight(submission, false)
+        setInFlight(submission, null)
         toast.dismiss(toastId)
       }
     }
