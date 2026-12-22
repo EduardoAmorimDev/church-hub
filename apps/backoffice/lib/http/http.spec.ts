@@ -268,3 +268,19 @@ describe('HttpError', () => {
     expect(failure).toMatchObject({ status: 500, body: {} })
   })
 })
+
+describe('apiFetch — SI23: a session that ends keeps the page', () => {
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
+  it('SI23 sends the path to the login, without search nor filters', async () => {
+    window.history.replaceState(null, '', '/members?q=exemplo&status=ativo')
+    const { http, navigate } = await load()
+    respondWith(jsonResponse({}, 401))
+
+    await settledWithin(http.apiFetch('/api/members'))
+
+    expect(navigate).toHaveBeenCalledWith(
+      '/login?session=expired&from=%2Fmembers'
+    )
+  })
+})

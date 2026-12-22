@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
+import nextConfig from './next.config.js'
 import { config, proxy } from './proxy'
 import { SESSION_COOKIE } from '~/lib/server/session'
 import { minutesFromNow, sealSession } from '~/test/session'
@@ -88,5 +89,55 @@ describe('proxy — C3: a signed-in /login lands on /home', () => {
 
     expect(res.status).toBe(307)
     expect(redirectTarget(res)).toBe('/home')
+  })
+})
+
+describe('proxy — SI23 and SI24: no session keeps the page', () => {
+  it.each([
+    ['/members?q=exemplo&page=2', '/login?from=%2Fmembers'],
+    ['/members/id-fake-001', '/login?from=%2Fmembers%2Fid-fake-001'],
+    ['/home', '/login'],
+    ['/', '/login']
+  ])('SI23 %s goes to %s, without a notice (SI24 )', async (path, target) => {
+    const res = await proxy(request(path))
+
+    expect(res.headers.get('location')).toBe(`http://localhost${target}`)
+  })
+})
+
+describe('proxy — SI42 and SI43: the pages of a link', () => {
+  it.each(['/forgot-password', '/reset-password?token=x', '/invite?token=x'])(
+    'SI42 %s opens with and without a session',
+    async path => {
+      for (const cookie of [undefined, await validCookie()])
+        expect(redirectTarget(await proxy(request(path, cookie)))).toBeNull()
+    }
+  )
+
+  it('SI42 /login opens without a session, and a lookalike does not', async () => {
+    expect(redirectTarget(await proxy(request('/login')))).toBeNull()
+    expect(redirectTarget(await proxy(request('/invites')))).toBe('/login')
+  })
+
+  it.each(['/invite?token=x', '/reset-password?token=x'])(
+    'SI43 %s answers with Referrer-Policy: no-referrer',
+    async path => {
+      const res = await proxy(request(path))
+
+      expect(res.headers.get('Referrer-Policy')).toBe('no-referrer')
+    }
+  )
+
+  it('SI43 `next dev` logs neither these pages nor the action arguments', () => {
+    const logging = nextConfig.logging || undefined
+    const requests = logging?.incomingRequests
+    const patterns = typeof requests === 'object' ? requests.ignore : undefined
+    const ignored = (url: string) =>
+      patterns?.some(pattern => pattern.test(url))
+
+    expect(logging?.serverFunctions).toBe(false)
+    expect(ignored('/invite?token=x')).toBe(true)
+    expect(ignored('/reset-password?token=x')).toBe(true)
+    expect(ignored('/people')).toBe(false)
   })
 })

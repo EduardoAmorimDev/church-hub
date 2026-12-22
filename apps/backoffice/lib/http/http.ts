@@ -2,6 +2,7 @@
 
 import { toast } from '@church/ui/molecules/Toast'
 import { navigate } from '~/lib/navigate'
+import { loginPath } from '~/lib/returnPath'
 
 type ApiError = { error?: string; message?: string; statusCode?: number }
 
@@ -52,7 +53,7 @@ function messageFor(status: number, body: ApiError): string {
 function expireSession(): Promise<never> {
   if (!sessionExpired) {
     sessionExpired = true
-    navigate('/login?session=expired')
+    navigate(loginPath(window.location.pathname, { expired: true }))
   }
   // why: the page is unloading; settling would run caller code (and its
   // toasts) against a session that is gone.
