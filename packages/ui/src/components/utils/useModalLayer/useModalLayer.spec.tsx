@@ -188,3 +188,45 @@ describe('useModalLayer', () => {
     expect(document.activeElement).toBe(document.body)
   })
 })
+
+describe('useModalLayer — stops that Tab skips', () => {
+  it('Tab wraps at the last real stop, not at a `tabindex="-1"` one', async () => {
+    render(
+      <>
+        <Layer open>
+          <button type="button">Primeiro</button>
+          <button type="button">Dia focado</button>
+          <button tabIndex={-1} type="button">
+            Outro dia
+          </button>
+        </Layer>
+        <button type="button">Página atrás</button>
+      </>
+    )
+    const first = screen.getByRole('button', { name: 'Primeiro' })
+    const day = screen.getByRole('button', { name: 'Dia focado' })
+
+    day.focus()
+    await userEvent.tab()
+    expect(first).toHaveFocus()
+
+    await userEvent.tab({ shift: true })
+    expect(day).toHaveFocus()
+  })
+
+  it('Tab from a `tabindex="-1"` node after the last stop also wraps', async () => {
+    render(
+      <>
+        <Layer open>
+          <button type="button">Primeiro</button>
+          <p tabIndex={-1}>Aviso</p>
+        </Layer>
+        <button type="button">Página atrás</button>
+      </>
+    )
+
+    screen.getByText('Aviso').focus()
+    await userEvent.tab()
+    expect(screen.getByRole('button', { name: 'Primeiro' })).toHaveFocus()
+  })
+})

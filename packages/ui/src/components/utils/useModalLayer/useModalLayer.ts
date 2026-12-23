@@ -45,7 +45,11 @@ const isHidden = (node: HTMLElement, panel: HTMLElement) => {
 
 export const focusableIn = (panel: HTMLElement) =>
   Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
-    node => !node.closest('[inert]') && !isHidden(node, panel)
+    // why: `tabindex="-1"` takes focus from code, never from Tab.
+    node =>
+      node.getAttribute('tabindex') !== '-1' &&
+      !node.closest('[inert]') &&
+      !isHidden(node, panel)
   )
 
 export type ModalLayerOptions<T extends HTMLElement> = {
@@ -110,14 +114,17 @@ export const useModalLayer = <T extends HTMLElement>(
       panel.focus()
       return
     }
+    // why: the focus may sit on a `tabindex="-1"` node, so the edge is where no
+    // stop is left in that direction, not the first or last stop itself.
+    const side = event.shiftKey
+      ? Node.DOCUMENT_POSITION_PRECEDING
+      : Node.DOCUMENT_POSITION_FOLLOWING
     const active = document.activeElement
-    if (event.shiftKey && (active === first || active === panel)) {
-      event.preventDefault()
-      last.focus()
-    } else if (!event.shiftKey && active === last) {
-      event.preventDefault()
-      first.focus()
-    }
+    if (active && focusable.some(n => active.compareDocumentPosition(n) & side))
+      return
+    event.preventDefault()
+    if (event.shiftKey) last.focus()
+    else first.focus()
   }
 
   return { onKeyDown }
