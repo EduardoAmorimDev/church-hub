@@ -700,3 +700,53 @@ describe('DatePicker', () => {
     expectNoShortcuts()
   })
 })
+
+describe('DatePicker — a value set from outside', () => {
+  it('shows the month of the new date, and keeps the month when it is cleared', () => {
+    const { rerender } = render(<DatePicker value="2026-01-15" />)
+    expect(gridName()).toBe('janeiro de 2026')
+
+    rerender(<DatePicker value="2026-08-20" />)
+    expect(gridName()).toBe('agosto de 2026')
+
+    rerender(<DatePicker value={null} />)
+    expect(gridName()).toBe('agosto de 2026')
+  })
+
+  it('a range applied over two months stays on the month it was picked on', async () => {
+    const user = setup()
+    const onChange = jest.fn()
+    render(<RangeHarness onChange={onChange} />)
+
+    await user.click(dayOf(5))
+    await user.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    await user.click(dayOf(5, 'novembro'))
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }))
+
+    expect(onChange).toHaveBeenCalledWith({
+      start: '2026-10-05',
+      end: '2026-11-05'
+    })
+    expect(gridName()).toBe('novembro de 2026')
+  })
+
+  it('a range set from outside shows the month it starts on', () => {
+    const { rerender } = render(
+      <DatePicker initialMonth="2026-10-01" mode="range" value={null} />
+    )
+    rerender(
+      <DatePicker
+        initialMonth="2026-10-01"
+        mode="range"
+        value={{ start: '2026-07-10', end: '2026-08-10' }}
+      />
+    )
+    expect(gridName()).toBe('julho de 2026')
+  })
+
+  it('a year before the default list is the one the select shows', () => {
+    render(<DatePicker value="1920-05-10" />)
+
+    expect(screen.getByRole('combobox', { name: 'Ano' })).toHaveValue('1920')
+  })
+})

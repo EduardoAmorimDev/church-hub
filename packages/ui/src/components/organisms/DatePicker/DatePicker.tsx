@@ -145,6 +145,18 @@ export const DatePicker = (props: DatePickerProps) => {
   })
   const [hover, setHover] = useState<Date | null>(null)
 
+  // why: a date set from outside, as one typed in the DateField, shows its
+  // month; a range just applied here keeps the month it was picked on.
+  const applied =
+    mode === 'range' &&
+    `${toKey(rangeStart)}|${toKey(rangeEnd)}` === committedKey
+  const shownDate = selected ?? committed.start
+  const [shownKey, setShownKey] = useState(toKey(shownDate))
+  if (shownKey !== toKey(shownDate)) {
+    setShownKey(toKey(shownDate))
+    if (shownDate && !applied) setFocus(shownDate)
+  }
+
   // why: DOM focus follows the focused day only after a grid key or a day
   // click; month buttons and selects keep their own focus.
   useEffect(() => {
@@ -247,6 +259,12 @@ export const DatePicker = (props: DatePickerProps) => {
     { length: Math.max(lastYear - firstYear + 1, 0) },
     (_, index) => lastYear - index
   )
+  // hazard: a select without its value shows its first option, a wrong year.
+  const valueYear = shownDate?.getFullYear()
+  if (valueYear === focus.getFullYear() && !years.includes(valueYear)) {
+    years.push(valueYear)
+    years.sort((a, b) => b - a)
+  }
 
   const shortcutDates: Record<DatePickerShortcut, Date> = {
     today,
