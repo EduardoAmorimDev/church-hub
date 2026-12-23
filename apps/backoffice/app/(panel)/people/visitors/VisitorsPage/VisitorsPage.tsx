@@ -138,6 +138,19 @@ export function VisitorsPage() {
     if (target) updateRef.current({ detail: target.idPessoa })
   }, [list])
 
+  // why: a page past the end (an old link, a list that shrank) has no rows to
+  // show, so it moves to the last one that has.
+  const lastPage =
+    list.status === 'ready' ? Math.ceil(list.result.total / pageSize) : 0
+  const pastEnd =
+    list.status === 'ready' &&
+    list.result.data.length === 0 &&
+    lastPage > 0 &&
+    url.page > lastPage
+  useEffect(() => {
+    if (pastEnd) updateRef.current({ page: lastPage })
+  }, [lastPage, pastEnd])
+
   const openAdd = useCallback(
     () => update({ modal: ADD_VISITOR_MODAL }),
     [update]
@@ -176,8 +189,10 @@ export function VisitorsPage() {
     })
   }, [])
 
-  const created = () => {
-    update({ modal: null })
+  // hazard: after "Cancelar" the save may still land, with another modal open
+  // or another screen on; only the modal that asked may touch the URL.
+  const created = (stillOpen: boolean) => {
+    if (stillOpen) update({ modal: null })
     toast.success({ title: 'Visitante cadastrado.', autoClose: 4000 })
     setVersion(v => v + 1)
   }
@@ -230,7 +245,7 @@ export function VisitorsPage() {
         }
 
   const sectionState: SectionState =
-    list.status === 'loading'
+    list.status === 'loading' || pastEnd
       ? 'loading'
       : list.status === 'error'
         ? 'error'

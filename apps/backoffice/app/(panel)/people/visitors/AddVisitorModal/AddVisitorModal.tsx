@@ -37,8 +37,9 @@ export function duplicateMessage(duplicate: VisitorDuplicate): string {
 
 type Props = {
   onClose: () => void
-  /** why: the page closes the modal, toasts and reloads the list (37). */
-  onCreated: () => void
+  /** why: the page closes the modal, toasts and reloads the list (37).
+   * invariant: `stillOpen` is false when it was closed before the answer. */
+  onCreated: (stillOpen: boolean) => void
   /** why: "Abrir cadastro" leaves the modal for the existing visitor (43). */
   onOpenVisitor: (id: string) => void
 }
@@ -51,6 +52,7 @@ export function AddVisitorModal({ onClose, onCreated, onOpenVisitor }: Props) {
   const [failed, setFailed] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const inFlight = useRef(false)
+  const mounted = useRef(false)
   // invariant: only the latest duplicate check may raise the alert.
   const latestCheck = useRef(0)
   const { control, getValues, handleSubmit, watch } = useForm<
@@ -69,6 +71,13 @@ export function AddVisitorModal({ onClose, onCreated, onOpenVisitor }: Props) {
     })
     return () => subscription.unsubscribe()
   }, [watch])
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   const checkDuplicate = (field: 'telefone' | 'email') => {
     const value = (getValues(field) ?? '').trim()
@@ -98,7 +107,7 @@ export function AddVisitorModal({ onClose, onCreated, onOpenVisitor }: Props) {
           setDuplicate(result.duplicate)
           return
         }
-        onCreated()
+        onCreated(mounted.current)
       } catch {
         // why: criterion 38 — the failure shows in place, with the values.
         setFailed(true)

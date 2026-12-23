@@ -15,7 +15,12 @@ jest.mock('@church/ui/molecules/Toast', () => ({
 }))
 
 import { toast } from '@church/ui/molecules/Toast'
-import { currentHref, currentSearch, setUrl } from '~/test/navigation'
+import {
+  currentHref,
+  currentSearch,
+  holdNavigation,
+  setUrl
+} from '~/test/navigation'
 import { fakeDuplicate, fakeVisitorDetail } from '~/test/visitors'
 
 // why: Tuesday, 15 December 2026, 12:00 in São Paulo.
@@ -1279,5 +1284,92 @@ describe('VisitorsPage — tablet and mobile (S7)', () => {
     await user().click(fab)
     expect(currentSearch().get('modal')).toBe('add-visitor')
     expect(addModal()).toHaveClass('mobile-only:h-full')
+  })
+})
+
+describe('VisitorsPage — a page past the end', () => {
+  it('moves to the last page that has visitors', async () => {
+    setUrl('/people?tab=visitors&page=9')
+    visitorsRoute = url =>
+      url.searchParams.get('page') === '6'
+        ? listOf([visitor(51)], 60, 6)
+        : listOf([], 60, 9)
+    await renderLoaded('Visitante Exemplo 51')
+
+    expect(currentSearch().get('page')).toBe('6')
+  })
+})
+
+describe('VisitorsPage — a new visitor saved after "Cancelar"', () => {
+  const cancelWhileSaving = async () => {
+    const answer = deferred()
+    createRoute = () => answer.promise
+    setUrl('/people?tab=visitors&modal=add-visitor')
+    const view = render(<VisitorsPage />)
+    await findInTable('Visitante Exemplo 01')
+    const modal = within(
+      screen.getByRole('dialog', { name: 'Adicionar visitante' })
+    )
+    await user().type(
+      modal.getByRole('textbox', { name: 'Nome' }),
+      'Visitante Exemplo 99'
+    )
+    await user().type(
+      modal.getByRole('textbox', { name: 'Telefone' }),
+      '11980000099'
+    )
+    await user().tab()
+    await user().click(
+      modal.getByRole('button', { name: 'Cadastrar visitante' })
+    )
+    await modal.findByRole('button', { name: 'Cadastrando…' })
+    await user().click(modal.getByRole('button', { name: 'Cancelar' }))
+    const release = () =>
+      act(async () =>
+        answer.release(json({ data: fakeVisitorDetail(99) }, 201))
+      )
+    return { release, view }
+  }
+
+  it('never brings back someone who already left the page', async () => {
+    const { release, view } = await cancelWhileSaving()
+    view.unmount()
+    setUrl('/home')
+    await release()
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1))
+    expect(currentHref()).toBe('/home')
+  })
+
+  it('leaves a second modal open and reloads the list', async () => {
+    const { release } = await cancelWhileSaving()
+    const before = visitorRequests().length
+    await user().click(
+      within(region()).getByRole('button', { name: /Adicionar visitante/ })
+    )
+    await release()
+
+    await waitFor(() =>
+      expect(visitorRequests().length).toBeGreaterThan(before)
+    )
+    expect(
+      screen.getByRole('dialog', { name: 'Adicionar visitante' })
+    ).toBeInTheDocument()
+  })
+})
+
+describe('VisitorsPage — a slow navigation', () => {
+  it('a visitor opened right after typing stays open', async () => {
+    await renderLoaded()
+    const release = holdNavigation()
+    await user().type(searchInput(), 'Exemplo')
+    await user().click(inTable().getByText('Visitante Exemplo 01'))
+    await act(async () => {
+      jest.advanceTimersByTime(300)
+    })
+    await act(async () => release())
+
+    expect(currentSearch().get('search')).toBe('Exemplo')
+    expect(currentSearch().get('detail')).toBe('vis-01')
   })
 })

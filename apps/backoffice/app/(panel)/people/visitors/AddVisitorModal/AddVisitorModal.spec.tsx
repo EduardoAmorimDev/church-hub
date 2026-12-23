@@ -498,3 +498,19 @@ describe('AddVisitorModal — possible duplicate (S5)', () => {
     ).not.toBeInTheDocument()
   })
 })
+
+it.each(['31/02/2026', '10/1'])(
+  'the first visit "%s" blocks the create and says why',
+  async typed => {
+    renderModal()
+    await user().type(field('Nome'), 'Visitante Exemplo 99')
+    await user().type(field('Telefone'), '11980000099')
+    const date = field(/primeira visita/i)
+    await user().clear(date)
+    await user().type(date, typed)
+    await user().click(submitButton())
+
+    expect(await screen.findByText('Data inválida.')).toBeInTheDocument()
+    expect(posts()).toHaveLength(0)
+  }
+)
