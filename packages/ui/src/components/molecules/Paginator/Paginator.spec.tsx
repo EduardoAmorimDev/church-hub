@@ -618,3 +618,13 @@ describe('Paginator', () => {
     })
   })
 })
+
+describe('Paginator — a page past the end', () => {
+  it('the last page, shown as current, is the way back', async () => {
+    const { onPageChange } = renderPaginator({ page: 9, totalItems: 60 })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Página 6' }))
+
+    expect(onPageChange).toHaveBeenCalledWith(6)
+  })
+})

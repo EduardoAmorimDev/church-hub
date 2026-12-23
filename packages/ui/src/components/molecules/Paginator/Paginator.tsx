@@ -92,7 +92,9 @@ export const Paginator = ({
   const atEnd = currentPage >= totalPages
 
   const goTo = (target: number) => {
-    if (target === currentPage || target < 1 || target > totalPages) return
+    // why: against the raw `page`; one past the end shows the last page as
+    // current, and choosing it is the way back.
+    if (target === page || target < 1 || target > totalPages) return
     onPageChange(target)
   }
 
