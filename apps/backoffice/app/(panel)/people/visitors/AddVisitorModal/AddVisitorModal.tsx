@@ -35,6 +35,8 @@ export function duplicateMessage(duplicate: VisitorDuplicate): string {
   return `Já existe um ${KIND_LABEL[duplicate.tipo]} com este ${FIELD_LABEL[duplicate.campo]}: ${duplicate.nome}${suffix}.`
 }
 
+type Matches = Partial<Record<VisitorDuplicate['campo'], VisitorDuplicate>>
+
 type Props = {
   onClose: () => void
   /** why: the page closes the modal, toasts and reloads the list (37).
@@ -48,13 +50,19 @@ type Props = {
  * open, so each opening starts from an empty form. */
 export function AddVisitorModal({ onClose, onCreated, onOpenVisitor }: Props) {
   const formId = useId()
-  const [duplicate, setDuplicate] = useState<VisitorDuplicate | null>(null)
+  // invariant: one match per field, so leaving one field never drops what the
+  // other one found; hidden while either is being edited (criterion 45).
+  const [matches, setMatches] = useState<Matches>({})
+  const [matchesHidden, setMatchesHidden] = useState(false)
+  const duplicate = matchesHidden
+    ? null
+    : (matches.telefone ?? matches.email ?? null)
   const [failed, setFailed] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const inFlight = useRef(false)
   const mounted = useRef(false)
-  // invariant: only the latest duplicate check may raise the alert.
-  const latestCheck = useRef(0)
+  // invariant: only the latest check of a field may set its match.
+  const latestCheck = useRef({ telefone: 0, email: 0 })
   const { control, getValues, handleSubmit, watch } = useForm<
     VisitorFormValues,
     unknown,
@@ -66,8 +74,9 @@ export function AddVisitorModal({ onClose, onCreated, onOpenVisitor }: Props) {
   useEffect(() => {
     const subscription = watch((_values, { name }) => {
       if (name !== 'telefone' && name !== 'email') return
-      latestCheck.current += 1
-      setDuplicate(null)
+      latestCheck.current[name] += 1
+      setMatches(current => ({ ...current, [name]: undefined }))
+      setMatchesHidden(true)
     })
     return () => subscription.unsubscribe()
   }, [watch])
@@ -82,13 +91,18 @@ export function AddVisitorModal({ onClose, onCreated, onOpenVisitor }: Props) {
   const checkDuplicate = (field: 'telefone' | 'email') => {
     const value = (getValues(field) ?? '').trim()
     const phone = value.replace(/\D/g, '')
-    if (field === 'telefone' ? phone === '' : value === '') return
-    latestCheck.current += 1
-    const check = latestCheck.current
+    if (field === 'telefone' ? phone === '' : value === '') {
+      setMatchesHidden(false)
+      return
+    }
+    latestCheck.current[field] += 1
+    const check = latestCheck.current[field]
     void visitorsService
       .findDuplicate(field === 'telefone' ? { phone } : { email: value })
       .then(found => {
-        if (found && check === latestCheck.current) setDuplicate(found)
+        if (check !== latestCheck.current[field]) return
+        setMatches(current => ({ ...current, [field]: found ?? undefined }))
+        setMatchesHidden(false)
       })
   }
 
@@ -104,7 +118,8 @@ export function AddVisitorModal({ onClose, onCreated, onOpenVisitor }: Props) {
           aceitarDuplicata: acceptDuplicate
         })
         if (result.status === 'duplicate') {
-          setDuplicate(result.duplicate)
+          setMatches({ [result.duplicate.campo]: result.duplicate })
+          setMatchesHidden(false)
           return
         }
         onCreated(mounted.current)

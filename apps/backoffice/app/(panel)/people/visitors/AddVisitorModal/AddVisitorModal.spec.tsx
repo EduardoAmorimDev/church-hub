@@ -499,6 +499,43 @@ describe('AddVisitorModal — possible duplicate (S5)', () => {
   })
 })
 
+describe('AddVisitorModal — a phone match and then the e-mail', () => {
+  const matchByPhone = async () => {
+    duplicatesRoute = url =>
+      url.searchParams.has('phone')
+        ? jsonResponse({ data: fakeDuplicate() })
+        : new Response(null, { status: 204 })
+    renderModal()
+    await user().type(field('Telefone'), '11980000003')
+    await user().tab()
+    await duplicateAlert()
+  }
+
+  it('the phone warning comes back when a unique e-mail is left', async () => {
+    await matchByPhone()
+    await user().type(field(/E-mail/), 'novo@example.test')
+    expect(modal()).not.toHaveTextContent('Já existe')
+
+    await user().tab()
+    expect(textOf(await duplicateAlert())).toContain('com este telefone')
+    expect(submitButton()).toBeDisabled()
+  })
+
+  it('it is gone for good once the phone changes to a unique one', async () => {
+    await matchByPhone()
+    duplicatesRoute = () => new Response(null, { status: 204 })
+    const checks = duplicateChecks().length
+    await user().clear(field('Telefone'))
+    await user().type(field('Telefone'), '11980000099')
+    await user().tab()
+
+    await waitFor(() => expect(duplicateChecks()).toHaveLength(checks + 1))
+    await act(async () => {})
+    expect(submitButton()).toBeEnabled()
+    expect(modal()).not.toHaveTextContent('Já existe')
+  })
+})
+
 it.each(['31/02/2026', '10/1'])(
   'the first visit "%s" blocks the create and says why',
   async typed => {
