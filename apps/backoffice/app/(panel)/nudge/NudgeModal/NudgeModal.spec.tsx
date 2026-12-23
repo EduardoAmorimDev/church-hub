@@ -348,3 +348,14 @@ describe('NudgeModal — batch', () => {
     expect(screen.getByRole('checkbox', { name: 'GC Farol' })).toBeVisible()
   })
 })
+
+describe('NudgeModal — the counter', () => {
+  it('counts a variable inserted by its chip', async () => {
+    openBatch()
+    await userEvent.clear(message())
+    await userEvent.click(screen.getByRole('button', { name: '{GC}' }))
+
+    expect(message()).toHaveValue('{GC}')
+    expect(screen.getByText('4/280')).toBeVisible()
+  })
+})

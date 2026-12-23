@@ -152,10 +152,10 @@ const TextAreaInner = forwardRef<ElementRef<'textarea'>, TextAreaProps>(
     const counterId = slotProps?.counter?.id ?? generatedCounterId
     const isRequired = label != null && label !== false && !optional
     const textareaRef = useRef<ElementRef<'textarea'>>(null)
-    // invariant: only the unbound branch reads this; the RHF branch counts
-    // `field.value` on every render.
+    // invariant: only an uncontrolled field reads this; a `value` or a form
+    // is counted on every render, so text set from outside counts too.
     const [characterCount, setCharacterCount] = useState(
-      () => String(props.defaultValue ?? props.value ?? '').length
+      () => String(props.defaultValue ?? '').length
     )
 
     const handleRootMouseDown = (event: MouseEvent<HTMLDivElement>) => {
@@ -272,7 +272,7 @@ const TextAreaInner = forwardRef<ElementRef<'textarea'>, TextAreaProps>(
             props.onChange?.(event)
           }
         },
-        characterCount
+        props.value === undefined ? characterCount : String(props.value).length
       )
     }
 
@@ -285,7 +285,18 @@ const TextAreaInner = forwardRef<ElementRef<'textarea'>, TextAreaProps>(
           wrap(
             fieldState.error?.message,
             mergeRefs(fieldRef, ref),
-            { ...props, ...field },
+            {
+              ...props,
+              ...field,
+              onBlur: event => {
+                field.onBlur()
+                props.onBlur?.(event)
+              },
+              onChange: event => {
+                field.onChange(event)
+                props.onChange?.(event)
+              }
+            },
             String(field.value ?? '').length
           )
         }

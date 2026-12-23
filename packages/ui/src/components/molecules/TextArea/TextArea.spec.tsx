@@ -194,3 +194,59 @@ describe('TextArea', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   })
 })
+
+describe('TextArea — text and handlers from outside', () => {
+  it('the counter follows a controlled value nobody typed', () => {
+    const { rerender } = render(
+      <TextArea
+        label="Observação"
+        maxLength={50}
+        onChange={() => {}}
+        value="abc"
+      />
+    )
+    rerender(
+      <TextArea
+        label="Observação"
+        maxLength={50}
+        onChange={() => {}}
+        value="abc{lider}"
+      />
+    )
+
+    expect(
+      counterOf(screen.getByRole('textbox', { name: 'Observação' }))
+    ).toHaveTextContent('10/50')
+  })
+
+  it('in a form the caller hears the change and the blur too', async () => {
+    const onChange = jest.fn()
+    const onBlur = jest.fn()
+    const Form = () => {
+      const { control, watch } = useForm({ defaultValues: { nota: '' } })
+      return (
+        <>
+          <TextArea
+            control={control}
+            label="Observação"
+            name="nota"
+            onBlur={onBlur}
+            onChange={onChange}
+          />
+          <output>{watch('nota')}</output>
+        </>
+      )
+    }
+    render(<Form />)
+
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Observação' }),
+      'ok'
+    )
+    await userEvent.tab()
+
+    expect(screen.getByRole('status')).toHaveTextContent('ok')
+    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(onBlur).toHaveBeenCalledTimes(1)
+  })
+})
