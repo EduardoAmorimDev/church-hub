@@ -300,6 +300,62 @@ describe('NudgeHost — failures reopen the modal', () => {
   })
 })
 
+describe('NudgeHost — a GC nudged minutes ago (429)', () => {
+  const answerBy = (codes: Record<string, number>) =>
+    jest.spyOn(global, 'fetch').mockImplementation(async (_input, init) => {
+      const { groupId } = JSON.parse(String(init?.body)) as { groupId: string }
+      const code = codes[groupId] ?? 201
+      return code === 201 ? created() : status(code)
+    })
+
+  it('says so, reads the list again and offers no retry', async () => {
+    answerBy({ 'gc-fake-farol': 429 })
+    const info = jest.spyOn(toast, 'info')
+    const error = jest.spyOn(toast, 'error')
+    const reread = jest.fn()
+    const unsubscribe = onNudgesSent(reread)
+    const user = setup()
+    act(() => openNudge({ mode: 'single', targets: [farol] }))
+    await user.click(button('Enviar cobrança'))
+    await elapse(4000)
+
+    await waitFor(() =>
+      expect(info).toHaveBeenCalledWith(
+        expect.objectContaining({
+          title: 'O GC Farol acabou de ser cobrado.',
+          description: 'Espere alguns minutos para cobrar de novo.'
+        })
+      )
+    )
+    expect(reread).toHaveBeenCalledTimes(1)
+    expect(error).not.toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    unsubscribe()
+  })
+
+  it('in a batch reopens only with what really failed', async () => {
+    answerBy({
+      'gc-fake-farol': 429,
+      'gc-fake-semear': 429,
+      'gc-fake-vida-nova': 500
+    })
+    const info = jest.spyOn(toast, 'info')
+    const user = setup()
+    act(() => openNudge({ mode: 'batch', targets: [farol, semear, vidaNova] }))
+    await user.click(button('Enviar 3 cobranças'))
+    await elapse(4000)
+
+    const dialog = await screen.findByRole('dialog', { name: 'Cobrar 1 GC' })
+    expect(within(dialog).getAllByRole('checkbox')).toHaveLength(1)
+    expect(
+      within(dialog).getByRole('checkbox', { name: 'GC Vida Nova' })
+    ).toBeChecked()
+    expect(info).toHaveBeenCalledWith(
+      expect.objectContaining({ title: '2 GCs acabaram de ser cobrados.' })
+    )
+  })
+})
+
 describe('NudgeHost — N37: a failure while another modal is open', () => {
   async function failFarolBehindVidaNova() {
     jest.spyOn(global, 'fetch').mockImplementation(async () => status(500))

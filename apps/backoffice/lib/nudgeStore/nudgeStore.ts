@@ -9,7 +9,7 @@ import {
   joinNames
 } from '~/lib/nudgeMessage'
 import { openUndoWindow, resetUndoWindows } from '~/lib/undoWindow'
-import { nudgeService } from '~/services/nudges'
+import { isRepeatedNudge, nudgeService } from '~/services/nudges'
 import type { NudgeMode, NudgeTarget } from '~/types/nudge'
 
 /** why: longer than the toast's 8 s, since nothing else tells it failed. */
@@ -198,6 +198,19 @@ function toastFailure(failed: NudgeSubmission): void {
   })
 }
 
+function toastRepeated(targets: NudgeTarget[]): void {
+  const [first] = targets
+  if (!first) return
+  toast.info({
+    id: `nudge-repeated-${nextToast++}`,
+    title:
+      targets.length === 1
+        ? `O ${groupLabel(first.groupName)} acabou de ser cobrado.`
+        : `${targets.length} GCs acabaram de ser cobrados.`,
+    description: 'Espere alguns minutos para cobrar de novo.'
+  })
+}
+
 /** invariant: resolves after the list was read again, with `false` when any
  * nudge failed. */
 async function deliver(submission: NudgeSubmission): Promise<boolean> {
@@ -210,8 +223,16 @@ async function deliver(submission: NudgeSubmission): Promise<boolean> {
       })
     )
   )
+  const wasRepeated = (index: number) => {
+    const result = results[index]
+    return result?.status === 'rejected' && isRepeatedNudge(result.reason)
+  }
+  // why: a repeated GC was nudged, so it follows the accepted ones and the
+  // list read again shows by whom.
+  toastRepeated(submission.targets.filter((_target, i) => wasRepeated(i)))
   const failedTargets = submission.targets.filter(
-    (_target, index) => results[index]?.status === 'rejected'
+    (_target, index) =>
+      results[index]?.status === 'rejected' && !wasRepeated(index)
   )
   // why: what failed can be retried at once; only what went out waits for the
   // list to be read again.

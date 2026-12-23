@@ -1,6 +1,6 @@
 # Relatórios de GC: atrasados, conformidade e cobrança
 
-**Dono:** Eduardo Amorim · **Status:** validado em 2026-12-23
+**Dono:** Eduardo Amorim · **Status:** rascunho, aguardando validação do dono
 
 ## Contexto
 
@@ -43,6 +43,7 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
 - **RN-25.** O mentor sem GC na carteira vê "Sua carteira ainda não tem GCs". Fonte: .tasks/nudge-status-and-mentor.md critério 25
 - **RN-26.** Quem acumula papéis tem a soma dos acessos deles: administrador e mentor vê e cobra todos os GCs, e secretaria e mentor vê e cobra os da carteira. Fonte: .tasks/nudge-status-and-mentor.md critério 34
 - **RN-27.** Um GC com cobrança em envio não pode ser cobrado de novo até a lista ser lida de novo depois do envio, ou até o envio ser desfeito ou falhar. Fonte: .tasks/nudge-status-and-mentor.md critério 32 e critério 35
+- **RN-28.** Depois de uma cobrança aceita, o mesmo GC não pode ser cobrado de novo por 5 minutos, seja quem for que cobre. Fonte: Decided (dono, 2026-12-23)
 
 ## Exceções e casos de borda
 
@@ -61,8 +62,9 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
 - Com todos os GCs a cobrar em envio, "Cobrar todos" fica desabilitado no card e no drawer (RN-27);
   desfazer ou falhar o habilita de novo.
 - Se o backend aceita a cobrança e responde fora do contrato, a tela mostra falha (502) e deixa
-  reenviar. Quem impede a cobrança dupla é o limite do backend
-  (`docs/backend/ibfc-server-painel-inicio.md` §4).
+  reenviar. Quem impede a cobrança dupla é o limite de 5 minutos do backend (RN-28).
+- Uma cobrança recusada pelo limite (429) não é uma falha: a tela avisa "O {GC} acabou de ser
+  cobrado.", lê a lista de novo e não oferece reenvio. A recusa não reinicia os 5 minutos.
 - A tela mostra no máximo 2 avisos com "Desfazer"; a cobrança seguinte espera uma vaga, e o prazo dela só
   começa quando o aviso aparece.
 - Se um envio falha ao clicar em "Sair", a pessoa continua no Painel e vê o erro. Enquanto
@@ -87,6 +89,7 @@ Proposto, ainda não implementado (`docs/backend/ibfc-server-painel-inicio.md` �
 - atrasado a partir do dia seguinte ao dia da reunião do GC, no fuso `America/Sao_Paulo`;
 - uma consulta de atrasados de todas as semanas, por GC, com os números da semana atual;
 - "cobrado hoje" visível para todos, com quem cobrou e a hora, zerado à meia-noite;
+- a repetição da cobrança do mesmo GC recusada por 5 minutos (RN-28);
 - a cobrança chega a todos os líderes do GC, inclusive o líder em treinamento;
 - a cobrança em lote cobra só GCs atrasados e devolve o resultado por GC;
 - o mentor vê e cobra só os GCs da própria carteira.
@@ -131,7 +134,7 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
 - **2 (bloqueia go-live).** O push do backend só grava log. Em uso: a cobrança é registrada, mas
   não chega a ninguém.
 - **3.** Limite de uma cobrança por GC por dia, e retry depois de resposta perdida. Em uso: sem
-  trava, com aviso (RN-23); dois envios no mesmo dia geram duas cobranças.
+  trava por dia, com aviso (RN-23); a repetição em menos de 5 minutos é recusada (RN-28).
 - **4 (superada).** Texto padrão da mensagem. Em uso: o texto do Figma, com o dia e a data da
   reunião; o template do backend não é lido.
 - **5.** Os chips de variável inserem a variável? Em uso: inserem na posição do cursor.
@@ -156,8 +159,9 @@ Linhas abertas do Unresolved das tasks de origem, com a resposta provisória em 
   provisória do dono, a nova cobrança passa com aviso (RN-23). Decide: Lucas com o Denis.
 - **3 (bloqueia go-live).** Regra de atraso do produto e provedor real de push (P1 e P6 do
   contrato). Em uso: o atraso que o backend calcular; nenhuma notificação chega.
-- **5.** Dois mentores cobram o mesmo GC antes de recarregar a página. Em uso: as duas saem, e a
-  marca mostra a última.
+- **5 (respondida em parte em 2026-12-23).** Dois mentores cobram o mesmo GC antes de recarregar a
+  página. Em uso: a segunda é recusada nos primeiros 5 minutos (RN-28); depois disso, as duas saem, e
+  a marca mostra a última.
 - **7.** "desde {dia}" é o dia da reunião ou o primeiro dia de atraso? Em uso: o primeiro dia de
   atraso, como no contrato §3.
 - **8.** Desmarcar um líder tira o nome dele da saudação já preenchida? Em uso: não; a pessoa edita.
