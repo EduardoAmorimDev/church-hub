@@ -185,6 +185,32 @@ export async function sessionFetch(
   return sessionExpired()
 }
 
+/**
+ * Revokes the session's refresh token on ibfc-server, renewing an expired
+ * access token first, or `/auth/logout` would refuse it with a 401.
+ * invariant: a failure resolves too; the caller destroys the cookie anyway.
+ */
+export async function revokeSession(session: Session): Promise<void> {
+  if (!hasTokens(session)) return
+  // why: a renewal rotates the refresh token, so the body is built per call.
+  const send = (token: string) =>
+    sendWithToken(
+      '/auth/logout',
+      {
+        method: 'POST',
+        body: JSON.stringify({ refreshToken: session.refreshToken })
+      },
+      token
+    )
+
+  if (!expiresSoon(session.accessTokenExpiraEm)) {
+    const res = await send(session.accessToken)
+    if (res.status !== 401) return
+  }
+  const renewed = await renew(session)
+  if (typeof renewed === 'string') await send(renewed)
+}
+
 /** Relays a backend error to the browser with its status and JSON body. */
 export async function relayError(res: Response): Promise<NextResponse> {
   const body: unknown = await res.json().catch(() => ({}))

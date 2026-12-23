@@ -1,6 +1,6 @@
 import { login, logout } from './auth'
 import { SESSION_COOKIE } from '~/lib/server/session'
-import { authorizationOf, json, mockBackend } from '~/test/backend'
+import { authorizationOf, json, mockBackend, refreshed } from '~/test/backend'
 import {
   createCookieStore,
   minutesFromNow,
@@ -260,5 +260,63 @@ describe('logout — C10: no session', () => {
 
     await expect(logout()).rejects.toThrow('NEXT_REDIRECT /login')
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('logout — an access token that no longer works', () => {
+  const signedInUntil = async (minutes: number) => {
+    mockCookies = createCookieStore({
+      [SESSION_COOKIE]: await sealSession({
+        accessToken: 'access-fake-old',
+        accessTokenExpiraEm: minutesFromNow(minutes),
+        refreshToken: `refresh-fake-old-${minutes}`,
+        rememberMe: false
+      })
+    })
+  }
+  const revoked = (init: RequestInit | undefined) => [
+    authorizationOf(init),
+    JSON.parse(String(init?.body)).refreshToken
+  ]
+
+  it('expired: renews first and revokes the new refresh token', async () => {
+    await signedInUntil(-5)
+    const { callsTo } = mockBackend({
+      '/auth/refresh': [() => refreshed('fake-new')],
+      '/auth/logout': [() => json({})]
+    })
+
+    await expect(logout()).rejects.toThrow('NEXT_REDIRECT /login')
+
+    expect(callsTo('/auth/logout').map(([, init]) => revoked(init))).toEqual([
+      ['Bearer access-fake-new', 'refresh-fake-new']
+    ])
+    expect(mockCookies.lastWrite()?.options.maxAge).toBe(0)
+  })
+
+  it('refused with a 401: renews and tries once more', async () => {
+    await signedInUntil(10)
+    const { callsTo } = mockBackend({
+      '/auth/refresh': [() => refreshed('fake-new')],
+      '/auth/logout': [() => json({}, 401), () => json({})]
+    })
+
+    await expect(logout()).rejects.toThrow('NEXT_REDIRECT /login')
+
+    expect(callsTo('/auth/logout').map(([, init]) => revoked(init))).toEqual([
+      ['Bearer access-fake-old', 'refresh-fake-old-10'],
+      ['Bearer access-fake-new', 'refresh-fake-new']
+    ])
+  })
+
+  it('a renewal that fails still clears the cookie and goes to /login', async () => {
+    await signedInUntil(-6)
+    const { callsTo } = mockBackend({
+      '/auth/refresh': [() => json({}, 500)]
+    })
+
+    await expect(logout()).rejects.toThrow('NEXT_REDIRECT /login')
+    expect(callsTo('/auth/logout')).toHaveLength(0)
+    expect(mockCookies.lastWrite()?.options.maxAge).toBe(0)
   })
 })

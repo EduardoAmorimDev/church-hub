@@ -3,8 +3,12 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { HOME_PATH, returnPath } from '~/lib/returnPath'
-import { backendFetch, readBackendSession } from '~/lib/server/backend'
-import { getSession, hasTokens, saveSession } from '~/lib/server/session'
+import {
+  backendFetch,
+  readBackendSession,
+  revokeSession
+} from '~/lib/server/backend'
+import { getSession, saveSession } from '~/lib/server/session'
 
 export type LoginInput = {
   email: string
@@ -69,15 +73,7 @@ export async function login(input: LoginInput): Promise<LoginFailure> {
 
 export async function logout(): Promise<void> {
   const session = await getSession()
-
-  if (hasTokens(session)) {
-    await backendFetch('/auth/logout', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${session.accessToken}` },
-      body: JSON.stringify({ refreshToken: session.refreshToken })
-    }).catch(() => undefined)
-  }
-
+  await revokeSession(session)
   session.destroy()
   redirect('/login')
 }
