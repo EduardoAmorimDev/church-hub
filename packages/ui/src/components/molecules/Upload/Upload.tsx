@@ -91,6 +91,26 @@ export type UploadProps = {
   className?: string
 }
 
+/** invariant: the `accept` attribute's rules: `.ext`, `type/*` or a type.
+ * why: a file whose type the browser does not know cannot be judged by type,
+ * so a type rule lets it through instead of dropping it in silence. */
+const isAccepted = ({ name, type }: File, accept = '') => {
+  const rules = accept
+    .split(',')
+    .map(rule => rule.trim().toLowerCase())
+    .filter(Boolean)
+  if (rules.length === 0) return true
+  return rules.some(rule =>
+    rule.startsWith('.')
+      ? name.toLowerCase().endsWith(rule)
+      : type === '' || rule === '*/*' || rule === '*'
+        ? true
+        : rule.endsWith('/*')
+          ? type.startsWith(rule.slice(0, -1))
+          : type === rule
+  )
+}
+
 export const Upload = ({
   accept,
   className,
@@ -126,7 +146,7 @@ export const Upload = ({
       .join(' ') || undefined
 
   const choose = () => inputRef.current?.click()
-  const select = (list: FileList | null) => {
+  const select = (list: ArrayLike<File> | null) => {
     const chosen = Array.from(list ?? [])
     if (!disabled && chosen.length > 0) onFilesSelect?.(chosen)
   }
@@ -137,7 +157,11 @@ export const Upload = ({
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
     setDragging(false)
-    select(event.dataTransfer.files)
+    // why: the browser applies `accept` and `multiple` only to its own dialog.
+    const accepted = Array.from(event.dataTransfer.files).filter(file =>
+      isAccepted(file, accept)
+    )
+    select(multiple ? accepted : accepted.slice(0, 1))
   }
 
   const input = (

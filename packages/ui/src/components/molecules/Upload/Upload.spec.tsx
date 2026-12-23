@@ -1,6 +1,12 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Upload, UploadFile } from './Upload'
 import * as stories from './Upload.stories'
@@ -347,5 +353,50 @@ describe('Upload (figma re-audit)', () => {
 
     expect(areaOf()).toHaveClass('border', 'border-dashed', 'border-default')
     expect(areaOf()).not.toHaveClass('border-solid')
+  })
+})
+
+describe('Upload — a drop obeys the same limits as the dialog', () => {
+  const drop = (
+    props: Partial<Parameters<typeof Upload>[0]>,
+    files: File[]
+  ) => {
+    const onFilesSelect = jest.fn()
+    render(
+      <Upload label="Documento" onFilesSelect={onFilesSelect} {...props} />
+    )
+    fireEvent.drop(areaOf(), { dataTransfer: { files } })
+    return onFilesSelect
+  }
+  const pdf = fakeFile('exemplo.pdf')
+  const png = new File(['x'], 'exemplo.PNG', { type: 'image/png' })
+
+  it.each([
+    ['image/png', [png]],
+    ['image/*', [png]],
+    ['.png, .jpg', [png]],
+    ['*/*', [pdf, png]],
+    [undefined, [pdf, png]]
+  ])('accept %s keeps only what it allows', (accept, expected) => {
+    expect(drop({ accept, multiple: true }, [pdf, png])).toHaveBeenCalledWith(
+      expected
+    )
+  })
+
+  it('a file of unknown type passes a type rule, never an extension one', () => {
+    const unknown = new File(['x'], 'exemplo.heic', { type: '' })
+    expect(drop({ accept: 'image/*' }, [unknown])).toHaveBeenCalledWith([
+      unknown
+    ])
+    cleanup()
+    expect(drop({ accept: '.png' }, [unknown])).not.toHaveBeenCalled()
+  })
+
+  it('nothing allowed selects nothing', () => {
+    expect(drop({ accept: 'image/*' }, [pdf])).not.toHaveBeenCalled()
+  })
+
+  it('without `multiple` only the first file is taken', () => {
+    expect(drop({}, [pdf, png])).toHaveBeenCalledWith([pdf])
   })
 })
