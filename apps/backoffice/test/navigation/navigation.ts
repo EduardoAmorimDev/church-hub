@@ -20,12 +20,30 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
+let held: string[] | null = null
+
+function commit(href: string): void {
+  url = new URL(href, url)
+  publish()
+}
+
 export const replaceSpy = jest.fn<void, [string, { scroll?: boolean }?]>(
   href => {
-    url = new URL(href, url)
-    publish()
+    if (held) held.push(href)
+    else commit(href)
   }
 )
+
+/** why: a slow network commits late, and only the last navigation; the
+ * returned function commits it. */
+export function holdNavigation(): () => void {
+  held = []
+  return () => {
+    const last = held?.at(-1)
+    held = null
+    if (last !== undefined) commit(last)
+  }
+}
 
 const router = {
   replace: (href: string, options?: { scroll?: boolean }) =>
@@ -45,6 +63,7 @@ export const fakeNavigation = {
 
 /** Sets the URL before a render (e.g. `/people?tab=visitors&page=2`). */
 export function setUrl(href: string): void {
+  held = null
   url = new URL(href, 'http://localhost')
   snapshot = new URLSearchParams(url.search)
   replaceSpy.mockClear()

@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { currentHref, setUrl } from '~/test/navigation'
+import { currentHref, holdNavigation, setUrl } from '~/test/navigation'
 import { readRequestsUrl, requestsQuery, useRequestsUrl } from './requestsUrl'
 
 jest.mock('next/navigation', () => ({
@@ -47,5 +47,33 @@ describe('useRequestsUrl under the settings modal', () => {
 
     act(() => result.current.update({ open: false }))
     expect(currentHref()).toBe('/home?settings=users')
+  })
+})
+
+describe('useRequestsUrl while a navigation has not committed', () => {
+  it('a search written after closing does not reopen the drawer', () => {
+    setUrl('/home?drawer=requests')
+    const { result } = renderHook(() => useRequestsUrl())
+    const release = holdNavigation()
+
+    act(() => result.current.update({ open: false }))
+    act(() => result.current.update({ search: 'Exemplo' }))
+    act(() => release())
+
+    expect(currentHref()).toBe('/home')
+  })
+
+  it('a search written after opening a detail keeps the detail', () => {
+    setUrl('/home?drawer=requests')
+    const { result } = renderHook(() => useRequestsUrl())
+    const release = holdNavigation()
+
+    act(() => result.current.update({ detail: 'sol-01' }))
+    act(() => result.current.update({ search: 'Exemplo' }))
+    act(() => release())
+
+    expect(currentHref()).toBe(
+      '/home?drawer=requests&search=Exemplo&detail=sol-01'
+    )
   })
 })

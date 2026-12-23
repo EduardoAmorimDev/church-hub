@@ -1,9 +1,9 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { churchToday, daysBefore } from '~/lib/churchDate'
 import { keepSettings } from '~/lib/settingsUrl'
+import { useLatestParams } from '~/lib/useLatestParams'
 
 export const FIRST_VISIT_RANGES = ['7d', '30d', '90d'] as const
 export type FirstVisitRange = (typeof FIRST_VISIT_RANGES)[number]
@@ -76,14 +76,13 @@ export function firstVisitFrom(range: FirstVisitRange, now: Date): string {
  * scrolling; a change of search or filter goes back to page 1 (criterion 12).
  */
 export function useVisitorsUrl() {
-  const params = useSearchParams()
-  const pathname = usePathname()
-  const router = useRouter()
+  const { latest, params, write } = useLatestParams()
   const state = useMemo(() => readVisitorsUrl(params), [params])
 
   const update = useCallback(
     (patch: Partial<VisitorsUrlState>) => {
-      const current = readVisitorsUrl(params)
+      const shown = latest()
+      const current = readVisitorsUrl(shown)
       const narrows =
         ('search' in patch && patch.search !== current.search) ||
         ('group' in patch && patch.group !== current.group) ||
@@ -93,12 +92,9 @@ export function useVisitorsUrl() {
         ...patch,
         page: narrows ? 1 : (patch.page ?? current.page)
       }
-      const query = visitorsQuery(params.get('tab'), next)
-      router.replace(`${pathname}${keepSettings(query, params)}`, {
-        scroll: false
-      })
+      write(keepSettings(visitorsQuery(shown.get('tab'), next), shown))
     },
-    [params, pathname, router]
+    [latest, write]
   )
 
   return { state, update }

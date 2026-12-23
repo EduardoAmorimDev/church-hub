@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { keepSettings } from '~/lib/settingsUrl'
+import { useLatestParams } from '~/lib/useLatestParams'
 
 export const REQUESTS_DRAWER = 'requests'
 
@@ -41,18 +41,16 @@ export function requestsQuery(state: RequestsUrlState): string {
 }
 
 export function useRequestsUrl() {
-  const params = useSearchParams()
-  const pathname = usePathname()
-  const router = useRouter()
+  const { latest, params, write } = useLatestParams()
   const state = useMemo(() => readRequestsUrl(params), [params])
 
   const update = useCallback(
     (patch: Partial<RequestsUrlState>) => {
-      const next = { ...readRequestsUrl(params), ...patch }
-      const query = keepSettings(requestsQuery(next), params)
-      router.replace(`${pathname}${query}`, { scroll: false })
+      const current = latest()
+      const next = { ...readRequestsUrl(current), ...patch }
+      write(keepSettings(requestsQuery(next), current))
     },
-    [params, pathname, router]
+    [latest, write]
   )
 
   return { state, update }
