@@ -204,6 +204,29 @@ describe('the BFF reads every mock answer — criterion 24', () => {
       nudgedToday: { by: 'Admin Exemplo', at: expect.any(String) }
     })
   })
+
+  it('/api/nudges relays the 429 of a GC nudged again at once', async () => {
+    routeFetchToMock()
+    const nudgeAgain = () =>
+      sendNudge(
+        new Request('http://localhost/api/nudges', {
+          method: 'POST',
+          body: JSON.stringify({
+            groupId: 'gc-1',
+            message: 'Mensagem',
+            recipientIds: ['lider-1']
+          })
+        })
+      )
+
+    expect((await nudgeAgain()).status).toBe(201)
+    const res = await nudgeAgain()
+
+    expect(res.status).toBe(429)
+    await expect(res.json()).resolves.toMatchObject({
+      message: 'Este GC acabou de ser cobrado'
+    })
+  })
 })
 
 // why: Tuesday, 15 December 2026, 12:00 in São Paulo — the seed's reference day.

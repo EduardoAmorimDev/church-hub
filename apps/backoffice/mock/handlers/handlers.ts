@@ -562,6 +562,25 @@ const NUDGE_LIMIT = 280
 const nudgeError = (message: string) =>
   businessError(400, 'CobrancaException', message)
 
+const NUDGE_REPEAT_MS = 5 * 60 * 1000
+
+/** why: contract §4 - a lost answer lets the front send again, so the
+ * repeat of an accepted nudge is refused for 5 minutes. */
+function repeatedNudge(db: MockDb, groupId: string): MockResponse | null {
+  const repeated = db.cobrancas.some(
+    ({ em, idGrupoCrescimento }) =>
+      idGrupoCrescimento === groupId &&
+      Date.now() - Date.parse(em) < NUDGE_REPEAT_MS
+  )
+  return repeated
+    ? businessError(
+        429,
+        'CobrancaRepetidaException',
+        'Este GC acabou de ser cobrado'
+      )
+    : null
+}
+
 function recordNudge(db: MockDb, groupId: string): Nudge {
   const nudge: Nudge = {
     idCobranca: `cobranca-${db.cobrancas.length + 1}`,
@@ -590,6 +609,8 @@ function nudgeByReport(
       'Relatório já entregue não pode ser cobrado'
     )
   }
+  const repeated = repeatedNudge(db, report.idGrupoCrescimento)
+  if (repeated) return repeated
   const { idCobranca } = recordNudge(db, report.idGrupoCrescimento)
   return ok(
     {
@@ -640,6 +661,8 @@ function nudge(db: MockDb, req: MockRequest): MockResponse {
   if (recipients.length === 0 || recipients.length !== ids.length)
     return nudgeError('Destinatário não é líder deste GC')
 
+  const repeated = repeatedNudge(db, group.id)
+  if (repeated) return repeated
   const { idCobranca, idsRelatorios } = recordNudge(db, group.id)
   return ok(
     {

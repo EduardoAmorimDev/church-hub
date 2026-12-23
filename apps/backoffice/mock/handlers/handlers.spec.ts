@@ -589,6 +589,32 @@ describe('late GCs and nudges — contract §3 and §4', () => {
     })
   })
 
+  it('refuses the same GC for 5 minutes after an accepted nudge, whoever asks', () => {
+    const repeated = {
+      status: 429,
+      body: {
+        error: 'CobrancaRepetidaException',
+        message: 'Este GC acabou de ser cobrado'
+      }
+    }
+    expect(nudgeGroup('gc-1', ADMIN, { mensagem: ' ' }).status).toBe(400)
+    expect(nudgeGroup('gc-1').status).toBe(201)
+
+    jest.setSystemTime(NIGHT.getTime() + 5 * 60 * 1000 - 1)
+    expect(nudgeGroup('gc-1', MENTOR)).toEqual(repeated)
+    expect(
+      answer('POST', '/admin/cobrancas', {
+        headers: ADMIN,
+        body: { idRelatorio: 'rel-gc-1-w2', mensagem: 'x' }
+      })
+    ).toEqual(repeated)
+    expect(nudgeGroup('gc-2').status).toBe(201)
+
+    // why: a refusal is not a nudge, so it does not push the 5 minutes ahead.
+    jest.setSystemTime(NIGHT.getTime() + 5 * 60 * 1000)
+    expect(nudgeGroup('gc-1').status).toBe(201)
+  })
+
   it('N23b the mentor reads only the carteira, numbers included', () => {
     expect(order(MENTOR)).toEqual(['gc-1', 'gc-2'])
     expect(readLate(MENTOR)).toMatchObject({

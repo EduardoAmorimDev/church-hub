@@ -270,12 +270,20 @@ migrar. Nesse caso, a rota resolve o GC a partir do relatório.
 | 400    | `CobrancaException`                | `"Destinatário não é líder deste GC"`                                         |
 | 403    | guard / `AcessoNegadoException`    | `"Acesso restrito para este perfil"` / `"GC fora da sua carteira"`            |
 | 409    | `CobrancaJaRealizadaHojeException` | `"Cobrado hoje por {nome} às {HH:mm}"`. Só existe se P2 decidir pelo bloqueio |
+| 429    | `CobrancaRepetidaException`        | `"Este GC acabou de ser cobrado"`                                             |
 | 204    | (vazio)                            | GC inexistente                                                                |
 
-**Limite de repetição (dono, 2026-12-23).** O backend deve recusar com **429** a repetição da
-cobrança do mesmo GC logo depois de uma aceita. O front desabilita "Cobrar" até a requisição
+**Limite de repetição (dono, 2026-12-23).** Depois de aceitar uma cobrança, o backend
+recusa com **429** outra do mesmo GC por **5 minutos**. O front desabilita "Cobrar" até a requisição
 terminar, mas não sabe se uma resposta perdida ou fora do contrato chegou a cobrar, e nesse caso
-deixa reenviar. O intervalo está em aberto (P8, §9). É independente do P2, que trata do limite por dia.
+deixa reenviar.
+
+- O limite é por GC, para qualquer pessoa, papel ou formato de corpo.
+- Só uma cobrança aceita conta: uma falha pode ser reenviada na hora, e a recusa não reinicia o prazo.
+- As validações (400 e 403) vêm antes do limite.
+- A checagem e o registro são atômicos: de duas requisições ao mesmo tempo, só uma cobra.
+- Com o 429, o front avisa que o GC acabou de ser cobrado, lê a lista de novo e não oferece reenvio.
+- É independente do P2, que trata do limite por dia.
 
 O 400 de mensagem vazia **substitui** o comportamento atual, em que a mensagem vazia usa o
 template. A partir de agora o front sempre envia o texto.
@@ -306,6 +314,8 @@ template. A partir de agora o front sempre envia o texto.
   GC".
 - Um GC fora da carteira do mentor faz a requisição inteira responder **403**. Nesse caso nada é
   cobrado.
+- Um GC cobrado há menos de 5 minutos volta como `ignorado`, com o motivo "Este GC acabou de ser
+  cobrado".
 - Um GC que deixou de estar atrasado entre a abertura do modal e o envio volta como `ignorado`.
 
 **⚠ Pendente P2 (bloqueia).** O limite de uma cobrança por GC por dia é 🟡 no Figma. Há duas
@@ -526,16 +536,16 @@ O administrador **monta** a carteira em Configurações, com a rota proposta em
 
 ## 9. Pendências de produto
 
-| #   | Bloqueia     | Pendência                                                                                                               | Decide            | Enquanto isso                                              |
-| --- | ------------ | ----------------------------------------------------------------------------------------------------------------------- | ----------------- | ---------------------------------------------------------- |
-| P1  | sim          | Regra de atraso "dia seguinte à reunião" também no app do líder?                                                        | Lucas com o Denis | o Painel não muda de regra                                 |
-| P2  | sim          | Limite de uma cobrança por GC por dia: (a) 409 ou (b) só aviso                                                          | Lucas com o Denis | (b)                                                        |
-| P3  | não          | "Parabenizado" compartilhado entre as secretarias e zerado à meia-noite                                                 | Lucas com o Denis | como na §5                                                 |
-| P4  | sim (C5)     | Definições: "Visitantes na semana", fórmula da presença média (média por GC ou ponderada) e campo da "data de ingresso" | Lucas com o Denis | indicadores sem definição ficam fora                       |
-| P5  | não          | Perfil acumulado: decidida em 2026-12-22, vale a soma dos acessos (§1)                                                  | Dono              | soma dos acessos                                           |
-| P6  | go-live      | Provedor real de push no lugar de `LogNotificacaoPushService`                                                           | backend           | cobrança registrada, sem notificação                       |
-| P7  | go-live (§5) | Validação LGPD de aniversariantes (idade e telefone via `wa.me`)                                                        | DPO / Jurídico    | §5 não vai ao ar                                           |
-| P8  | não          | Intervalo do limite de repetição da cobrança do mesmo GC, com 429 (§4)                                                  | Dono              | sem limite: reenviar após uma falha pode cobrar duas vezes |
+| #   | Bloqueia     | Pendência                                                                                                               | Decide            | Enquanto isso                        |
+| --- | ------------ | ----------------------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------ |
+| P1  | sim          | Regra de atraso "dia seguinte à reunião" também no app do líder?                                                        | Lucas com o Denis | o Painel não muda de regra           |
+| P2  | sim          | Limite de uma cobrança por GC por dia: (a) 409 ou (b) só aviso                                                          | Lucas com o Denis | (b)                                  |
+| P3  | não          | "Parabenizado" compartilhado entre as secretarias e zerado à meia-noite                                                 | Lucas com o Denis | como na §5                           |
+| P4  | sim (C5)     | Definições: "Visitantes na semana", fórmula da presença média (média por GC ou ponderada) e campo da "data de ingresso" | Lucas com o Denis | indicadores sem definição ficam fora |
+| P5  | não          | Perfil acumulado: decidida em 2026-12-22, vale a soma dos acessos (§1)                                                  | Dono              | soma dos acessos                     |
+| P6  | go-live      | Provedor real de push no lugar de `LogNotificacaoPushService`                                                           | backend           | cobrança registrada, sem notificação |
+| P7  | go-live (§5) | Validação LGPD de aniversariantes (idade e telefone via `wa.me`)                                                        | DPO / Jurídico    | §5 não vai ao ar                     |
+| P8  | não          | Limite de repetição da cobrança do mesmo GC: decidido em 2026-12-23, 5 minutos (§4)                                     | Dono              | 5 minutos                            |
 
 ---
 

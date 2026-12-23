@@ -26,6 +26,10 @@ backoffice consumes (`mock/handlers/handlers.ts`). Any non-empty e-mail and pass
 get the roles `secretaria` and `mentor`. A restart brings the seed back; `http://localhost:3333/_db` exposes the
 in-memory data through json-server's REST routes.
 
+A GC nudged on the mock refuses another nudge for 5 minutes (`429`), as the contract asks; restart
+the mock to nudge it again sooner. What else differs from the real backend is listed in
+`docs/backend/contracts.md`, at the repository root.
+
 To try the access pages on the mock:
 
 - The password `errada` is always wrong: the 4th try warns and the 5th blocks that e-mail for 15 minutes.
