@@ -664,3 +664,47 @@ it('an impossible first visit blocks the save and says why', async () => {
   expect(await screen.findByText('Data inválida.')).toBeInTheDocument()
   expect(callsTo('PATCH', '/api/visitors/vis-07')).toHaveLength(0)
 })
+
+describe('VisitorDrawer — a GC that is no longer active', () => {
+  const groupField = () => screen.getByRole('combobox', { name: /GC/ })
+  const saveEdit = () =>
+    user().click(screen.getByRole('button', { name: 'Salvar alterações' }))
+  const patches = () => callsTo('PATCH', '/api/visitors/vis-07')
+
+  beforeEach(async () => {
+    withDetail(
+      fakeVisitorDetail(7, {
+        grupoCrescimento: { id: 'gc-9', nome: 'GC Encerrado 9', rede: null }
+      })
+    )
+    await renderDrawer()
+    await startEditing()
+    await user().click(groupField())
+    await screen.findByRole('option', { name: /GC Exemplo 1/ })
+    await user().click(groupField())
+  })
+
+  it('the edit shows the GC of the visitor, not "Sem GC"', () => {
+    expect(groupField()).toHaveTextContent('GC Encerrado 9')
+  })
+
+  it.each([
+    ['GC Exemplo 1', 'gc-1'],
+    ['Sem GC', null]
+  ])('saves only after it changes, here to "%s"', async (name, idGc) => {
+    await saveEdit()
+    expect(
+      await screen.findByText('GC inexistente ou inativo')
+    ).toBeInTheDocument()
+    expect(patches()).toHaveLength(0)
+
+    await user().click(groupField())
+    await user().click(
+      await screen.findByRole('option', { name: new RegExp(name) })
+    )
+    await saveEdit()
+
+    await waitFor(() => expect(patches()).toHaveLength(1))
+    expect(JSON.parse(String(patches()[0]?.[1]?.body))).toMatchObject({ idGc })
+  })
+})

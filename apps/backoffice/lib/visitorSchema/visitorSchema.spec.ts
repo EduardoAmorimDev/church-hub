@@ -57,6 +57,17 @@ describe('visitorSchema', () => {
     }
   )
 
+  it("refuses the visitor's closed GC, and takes another one or none", () => {
+    const schema = visitorSchema(TODAY, 'gc-9')
+    const closed = schema.safeParse({ ...filled, idGc: 'gc-9' })
+
+    expect(closed.error?.issues).toMatchObject([
+      { path: ['idGc'], message: 'GC inexistente ou inativo' }
+    ])
+    expect(schema.safeParse({ ...filled, idGc: 'gc-1' }).success).toBe(true)
+    expect(schema.safeParse({ ...filled, idGc: '' }).success).toBe(true)
+  })
+
   it('C35 a first visit today is accepted', () => {
     expect(messagesOf(filled)).toEqual({})
   })

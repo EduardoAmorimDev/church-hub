@@ -1,6 +1,6 @@
 # Visitantes
 
-**Dono:** Eduardo Amorim · **Status:** rascunho, aguardando validação do dono
+**Dono:** Eduardo Amorim · **Status:** validado em 2026-12-23
 
 ## Contexto
 
@@ -24,12 +24,13 @@ fora da V1.
 - **RN-07.** O GC de interesse é opcional e só pode ser um GC ativo. Fonte: .tasks/visitors.md critério 33
 - **RN-08.** O cadastro procura telefone e e-mail iguais entre visitantes e membros e avisa a possível duplicata antes do envio. Fonte: .tasks/visitors.md critério 40
 - **RN-09.** Com uma possível duplicata à vista, o cadastro só sai quando a pessoa escolhe "Cadastrar mesmo assim", e o visitante salvo fica marcado como possível duplicata do cadastro encontrado. Fonte: .tasks/visitors.md critério 41 e critério 42
-- **RN-10.** O backend confere a duplicata de novo no envio: sem o aceite, o cadastro é recusado (409) e o mesmo aviso aparece. Fonte: .tasks/visitors.md critério 44
+- **RN-10.** O backend confere a duplicata de novo no envio: sem o aceite, o cadastro é recusado (409) e o mesmo aviso aparece; na edição, só o telefone ou o e-mail que mudou é conferido. Fonte: .tasks/visitors.md critério 44 e pergunta 15 abaixo
 - **RN-11.** A edição segue os mesmos obrigatórios e a mesma regra de data futura do cadastro. Fonte: .tasks/visitors.md critério 47
 - **RN-12.** A data mostrada na lista é a da primeira visita, e a lista vem da primeira visita mais recente para a mais antiga. Fonte: .tasks/visitors.md critério 2 e critério 5
 - **RN-13.** A busca encontra o visitante por parte do nome ou por parte dos dígitos do telefone. Fonte: .tasks/visitors.md critério 8
 - **RN-14.** O selo "Novo" aparece só quando o backend marca o visitante como novo; o front não calcula. Fonte: .tasks/visitors.md critério 22
 - **RN-15.** Os dados de visitante só passam pelo BFF e nunca vão a log, a fixture real ou à URL, além do identificador da pessoa e do texto de busca digitado pelo próprio usuário. Fonte: .tasks/visitors.md critério 58
+- **RN-16.** Na edição, o visitante cujo GC foi desativado só é salvo depois de trocado para um GC ativo ou para "Sem GC". Fonte: Decided (dono, 2026-12-23)
 
 ## Exceções e casos de borda
 
@@ -40,7 +41,10 @@ fora da V1.
 - A duplicata pode ser de um membro: o aviso aparece, mas "Abrir cadastro" só existe quando a
   duplicata é um visitante (pergunta 13 abaixo).
 - Mudar o telefone ou o e-mail tira o aviso de duplicata até a próxima saída do campo
-  (critério 45).
+  (critério 45); sair de um campo sem duplicata não apaga a que o outro campo encontrou.
+- O GC do visitante que deixou de ser ativo aparece na edição com o próprio nome, e não "Sem GC", e
+  salvar com ele mostra "GC inexistente ou inativo" no campo (RN-16). Se a lista de GCs não carregar, só
+  o backend o recusa (RN-07).
 - Na edição, o front não procura duplicata ao sair do campo; o `PATCH` pode responder 409, que
   aparece como toast de erro (pergunta 14 abaixo).
 - O código aceita telefone com 10 ou 11 dígitos (`apps/backoffice/lib/visitorSchema/visitorSchema.ts`); a task
@@ -88,6 +92,8 @@ Linhas `open` do Unresolved de `.tasks/visitors.md`, com a resposta provisória 
   quando a duplicata é visitante; para membro, só o texto.
 - **14.** A edição também procura duplicata ao sair de Telefone ou E-mail? Em uso: não na V1; o
   `PATCH` pode responder 409, mostrado como toast de erro.
+- **15.** Um visitante salvo com "Cadastrar mesmo assim" pode ser editado sem mudar o contato repetido? Em
+  uso: sim; o `PATCH` só confere o contato que mudou.
 
 ## Arquivos
 

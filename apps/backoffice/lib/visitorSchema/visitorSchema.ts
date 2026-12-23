@@ -11,7 +11,8 @@ export const VISITOR_ERRORS = {
   phone: 'Informe DDD e número.',
   firstVisit: 'Informe a data da primeira visita.',
   invalidDate: 'Data inválida.',
-  future: 'A primeira visita não pode ser no futuro.'
+  future: 'A primeira visita não pode ser no futuro.',
+  closedGroup: 'GC inexistente ou inativo'
 } as const
 
 const digitsOf = (value: string) => value.replace(/\D/g, '')
@@ -29,7 +30,10 @@ export type VisitorFields = Omit<VisitorInput, 'aceitarDuplicata'>
  * The add and edit forms' schema. `today` is the church's calendar day
  * (`YYYY-MM-DD`, `churchToday`): a first visit after it is in the future.
  */
-export function visitorSchema(today: string) {
+export function visitorSchema(
+  today: string,
+  closedGroupId: string | null = null
+) {
   return z.object({
     nome: z.string().trim().min(1, VISITOR_ERRORS.name),
     // invariant: a mobile or landline number with its area code, as digits.
@@ -70,6 +74,10 @@ export function visitorSchema(today: string) {
       .string()
       .nullable()
       .transform(value => (value ? value : null))
+      .refine(
+        value => value === null || value !== closedGroupId,
+        VISITOR_ERRORS.closedGroup
+      )
   }) satisfies z.ZodType<VisitorFields, VisitorFormValuesShape>
 }
 
@@ -86,12 +94,18 @@ export type VisitorFormValues = z.input<ReturnType<typeof visitorSchema>>
 
 /** invariant: "today" is read at each validation, so a form left open past
  * midnight still judges the future against the church's current day. */
-export const visitorResolver: Resolver<
-  VisitorFormValues,
-  unknown,
-  VisitorFields
-> = (values, context, options) =>
-  zodResolver(visitorSchema(churchToday(new Date())))(values, context, options)
+export const visitorResolverFor =
+  (
+    closedGroupId: string | null
+  ): Resolver<VisitorFormValues, unknown, VisitorFields> =>
+  (values, context, options) =>
+    zodResolver(visitorSchema(churchToday(new Date()), closedGroupId))(
+      values,
+      context,
+      options
+    )
+
+export const visitorResolver = visitorResolverFor(null)
 
 /** The empty add form; Primeira visita opens on the church's today
  * (criterion 32). */

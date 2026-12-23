@@ -12,12 +12,12 @@ import { Drawer, type DrawerNavigation } from '@church/ui/organisms/Drawer'
 import { formatMobilePhone } from '~/lib/format'
 import {
   emptyVisitorForm,
-  visitorResolver,
+  visitorResolverFor,
   type VisitorFields,
   type VisitorFormValues
 } from '~/lib/visitorSchema'
 import { visitorsService } from '~/services/visitors'
-import type { VisitorDetail } from '~/types/visitors'
+import type { VisitorDetail, VisitorGroup } from '~/types/visitors'
 import { VisitorDetails } from '../VisitorDetails'
 import { NO_GROUP, VisitorFields as VisitorFieldsGroup } from '../VisitorFields'
 
@@ -110,11 +110,23 @@ export function VisitorDrawer({
   const onNotFoundRef = useRef(onNotFound)
   const openId = useRef(visitorId)
   const formId = useId()
+  // invariant: `null` until the GCs load; without them only the backend knows
+  // whether the saved GC closed.
+  const [activeGroups, setActiveGroups] = useState<VisitorGroup[] | null>(null)
+  const visitor = detail.status === 'ready' ? detail.visitor : null
+  const savedGroupId = visitor?.grupoCrescimento?.id ?? null
+  const closedGroupId =
+    activeGroups && !activeGroups.some(({ id }) => id === savedGroupId)
+      ? savedGroupId
+      : null
   const { control, formState, handleSubmit, reset } = useForm<
     VisitorFormValues,
     unknown,
     VisitorFields
-  >({ defaultValues: emptyVisitorForm(new Date()), resolver: visitorResolver })
+  >({
+    defaultValues: emptyVisitorForm(new Date()),
+    resolver: visitorResolverFor(closedGroupId)
+  })
 
   useEffect(() => {
     onNotFoundRef.current = onNotFound
@@ -153,7 +165,6 @@ export function VisitorDrawer({
     }
   }, [visitorId, attempt, reset])
 
-  const visitor = detail.status === 'ready' ? detail.visitor : null
   // hazard: formState is a proxy that only tracks what render reads, so
   // isDirty is read here and not inside the Cancelar handler.
   const { isDirty } = formState
@@ -232,7 +243,12 @@ export function VisitorDrawer({
           void save()
         }}
       >
-        <VisitorFieldsGroup control={control} grouped />
+        <VisitorFieldsGroup
+          control={control}
+          currentGroup={detail.visitor.grupoCrescimento}
+          grouped
+          onGroupsLoad={setActiveGroups}
+        />
       </form>
     ) : (
       <VisitorDetails onOpenVisitor={onOpenVisitor} visitor={detail.visitor} />

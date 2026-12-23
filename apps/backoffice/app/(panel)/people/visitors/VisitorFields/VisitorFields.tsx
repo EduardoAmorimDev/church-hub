@@ -14,10 +14,19 @@ export const NO_GROUP = ''
 
 /** invariant: "Sem GC" first, then each group with its network as the
  * option's description (criterion 33). */
-export function groupOptions(groups: ReadonlyArray<VisitorGroup>) {
+export function groupOptions(
+  groups: ReadonlyArray<VisitorGroup>,
+  current: VisitorGroup | null = null
+) {
+  // why: a GC no longer active is not in `groups`, and the field would read
+  // "Sem GC" for a visitor who has one.
+  const listed =
+    current && !groups.some(({ id }) => id === current.id)
+      ? [current, ...groups]
+      : groups
   return [
     { value: NO_GROUP, label: 'Sem GC' },
-    ...groups.map(
+    ...listed.map(
       (group): SelectOption => ({
         value: group.id,
         label: group.nome,
@@ -29,6 +38,10 @@ export function groupOptions(groups: ReadonlyArray<VisitorGroup>) {
 
 type Props = {
   control: Control<VisitorFormValues>
+  /** invariant: the GC saved in the visitor being edited. */
+  currentGroup?: VisitorGroup | null
+  /** why: the edit must know the active GCs to refuse one that closed. */
+  onGroupsLoad?: (groups: VisitorGroup[]) => void
   /** why: the edit drawer splits the fields into "Contato" and "Visita"
    * (criterion 46); the add modal lists them in one column. */
   grouped?: boolean
@@ -43,7 +56,9 @@ const LEGEND_CLASS = 'mb-2 p-0 text-size-75 font-semibold text-primary'
  * (criteria 30 and 47); the GC options come from `/api/groups`. */
 export function VisitorFields({
   control,
+  currentGroup,
   grouped = false,
+  onGroupsLoad,
   onPhoneBlur,
   onEmailBlur
 }: Props) {
@@ -54,14 +69,16 @@ export function VisitorFields({
     void groupsService
       .list()
       .then(list => {
-        if (active) setGroups(list)
+        if (!active) return
+        setGroups(list)
+        onGroupsLoad?.(list)
       })
       // why: the HTTP layer already toasted; the select keeps only "Sem GC".
       .catch(() => {})
     return () => {
       active = false
     }
-  }, [])
+  }, [onGroupsLoad])
 
   const contact = (
     <>
@@ -114,7 +131,7 @@ export function VisitorFields({
         label="GC"
         name="idGc"
         optional
-        options={groupOptions(groups)}
+        options={groupOptions(groups, currentGroup)}
         placeholder="Sem GC"
         size="medium"
       />
