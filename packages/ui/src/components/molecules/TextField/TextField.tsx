@@ -147,7 +147,18 @@ const TextFieldInner = forwardRef<ElementRef<'input'>, TextFieldProps>(
           const errorMessage = fieldState.error?.message
 
           return renderField(
-            { ...field, ref: mergeRefs(fieldRef, ref) },
+            {
+              ...field,
+              onBlur: event => {
+                field.onBlur()
+                props.onBlur?.(event)
+              },
+              onChange: event => {
+                field.onChange(event)
+                props.onChange?.(event)
+              },
+              ref: mergeRefs(fieldRef, ref)
+            },
             fieldState.error ? 'error' : state,
             errorMessage ?? helperText
           )

@@ -341,3 +341,33 @@ describe('TextField', () => {
     )
   })
 })
+
+describe('TextField — the caller of a form field', () => {
+  it('hears the change and the blur, and the form keeps the value', async () => {
+    const onChange = jest.fn()
+    const onBlur = jest.fn()
+    const Form = () => {
+      const { control, watch } = useForm({ defaultValues: { nome: '' } })
+      return (
+        <>
+          <TextField
+            control={control}
+            label="Nome"
+            name="nome"
+            onBlur={onBlur}
+            onChange={onChange}
+          />
+          <output>{watch('nome')}</output>
+        </>
+      )
+    }
+    render(<Form />)
+
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nome' }), 'ok')
+    await userEvent.tab()
+
+    expect(screen.getByRole('status')).toHaveTextContent('ok')
+    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(onBlur).toHaveBeenCalledTimes(1)
+  })
+})
