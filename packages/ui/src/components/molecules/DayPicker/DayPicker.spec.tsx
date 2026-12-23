@@ -270,3 +270,24 @@ describe('DayPicker stories', () => {
     expect(source.match(/[\w.]+@[\w.]+\.\w+/g) ?? []).toEqual([])
   })
 })
+
+describe('DayPicker — a value set from outside', () => {
+  it('shows the week of the new day, and the arrows still move from it', async () => {
+    const user = setup()
+    const { rerender } = render(<DayPicker header value="2026-09-30" />)
+
+    rerender(<DayPicker header value="2026-11-11" />)
+    expect(
+      screen.getByRole('button', {
+        name: 'quarta-feira, 11 de novembro de 2026'
+      })
+    ).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'Próxima semana' }))
+    expect(
+      screen.getByRole('button', {
+        name: 'quarta-feira, 18 de novembro de 2026'
+      })
+    ).toBeInTheDocument()
+  })
+})

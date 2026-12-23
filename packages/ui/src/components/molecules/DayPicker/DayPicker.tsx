@@ -82,6 +82,12 @@ export const DayPicker = ({
   const current = value !== undefined ? value : own
   const anchor = fromISO(week) ?? fromISO(current) ?? today
   const [ownStart, setOwnStart] = useState(() => weekStartOf(anchor, days))
+  // why: a day set from outside brings its week along.
+  const [shownValue, setShownValue] = useState(value)
+  if (shownValue !== value) {
+    setShownValue(value)
+    if (fromISO(value)) setOwnStart(weekStartOf(anchor, days))
+  }
   const start = week ? weekStartOf(anchor, days) : ownStart
   const chosen = fromISO(current)
   const slots = dayPicker()
