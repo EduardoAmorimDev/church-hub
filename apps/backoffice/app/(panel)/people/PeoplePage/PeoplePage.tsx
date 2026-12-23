@@ -14,6 +14,7 @@ import { Table } from '@church/ui/organisms/Table'
 import type { ColumnDefinition, TableRowData } from '@church/ui/organisms/Table'
 import { PageBody } from '@church/ui/organisms/PageBody'
 import { formatPhone } from '~/lib/format'
+import { useLatestLoad } from '~/lib/useLatestLoad'
 import { useStoredColumnOrder } from '~/lib/useStoredColumnOrder'
 import { membersService } from '~/services/members'
 import type { MemberItem, MembersResponse } from '~/types/members'
@@ -113,6 +114,7 @@ export function PeoplePage() {
   const [statsLoading, setStatsLoading] = useState(true)
   const [members, setMembers] = useState<MembersResponse | null>(null)
   const [loadingTable, setLoadingTable] = useState(true)
+  const [failed, setFailed] = useState(false)
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
   const [version, setVersion] = useState(0)
@@ -138,18 +140,24 @@ export function PeoplePage() {
       .finally(() => setStatsLoading(false))
   }, [version])
 
+  const load = useLatestLoad()
+
   useEffect(() => {
     setLoadingTable(true)
-    void membersService
-      .list({ page, limit: pageSize })
-      .then(result => {
-        setMembers(result)
-      })
-      .catch(() => {})
-      .finally(() => {
+    setFailed(false)
+    void load(
+      membersService.list({ page, limit: pageSize }).then(
+        result => ({ result }),
+        () => null
+      ),
+      answer => {
+        // why: rows kept from another page would sit under the wrong number.
+        if (answer) setMembers(answer.result)
+        setFailed(answer === null)
         setLoadingTable(false)
-      })
-  }, [page, pageSize, version])
+      }
+    )
+  }, [load, page, pageSize, version])
 
   const reload = useCallback(() => setVersion(v => v + 1), [])
   const closeForm = useCallback(() => setFormTarget(null), [])
@@ -169,6 +177,7 @@ export function PeoplePage() {
   // why: Figma #72 "section de lista vazia usa altura Fill"; a page past the
   // end (total > 0, no rows) keeps the table and its paginator (R202).
   const noMembers = !loadingTable && members?.total === 0
+  const sectionState = failed ? 'error' : noMembers ? 'empty' : 'default'
   const rows = makeRows(members?.data ?? [], {
     onEdit: member => setFormTarget({ kind: 'edit', id: member.id }),
     onDeactivate: member => void deactivate(member),
@@ -221,13 +230,21 @@ export function PeoplePage() {
           />
         }
         empty={{ title: 'Nenhum membro encontrado' }}
+        error={{
+          title: 'Não foi possível carregar os membros.',
+          actions: (
+            <Button color="neutral" onClick={reload} variant="filled">
+              Tentar de novo
+            </Button>
+          )
+        }}
         footerType="paginator"
         search={
           // hazard: disabled until GET /admin/membros filters by name (task
           // Out of scope, backend request).
           <SearchField disabled placeholder="Buscar membro" />
         }
-        state={noMembers ? 'empty' : 'default'}
+        state={sectionState}
         title="Membros"
         titleHidden
       >

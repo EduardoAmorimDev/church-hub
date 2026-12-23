@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Badge } from '@church/ui/atoms/Badge'
 import { PeoplePage } from './PeoplePage'
@@ -566,5 +566,79 @@ describe('PeoplePage — C24: "Adicionar membro" opens the form', () => {
     expect(
       screen.getByRole('dialog', { name: 'Adicionar membro' })
     ).toBeInTheDocument()
+  })
+})
+
+describe('PeoplePage — pages answered out of order', () => {
+  const pageOf = (n: number) => ({
+    data: [
+      { ...fakeMembers[0], id: `id-p${n}`, nome: `Pessoa da página ${n}` }
+    ],
+    total: 50,
+    page: n
+  })
+
+  const openPages2And3 = async () => {
+    const held = new Map<string, PromiseWithResolvers<unknown>>()
+    mockApiFetch.mockImplementation((url: string) => {
+      const params = new URLSearchParams(url.split('?')[1] ?? '')
+      const page = params.get('page') ?? '1'
+      if (params.get('limit') === '1' || page === '1')
+        return Promise.resolve(pageOf(1))
+      const answer = Promise.withResolvers<unknown>()
+      held.set(page, answer)
+      return answer.promise
+    })
+    render(<PeoplePage />)
+    await screen.findByText('Pessoa da página 1')
+    await userEvent.click(screen.getByRole('button', { name: 'Página 2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Página 3' }))
+    return held
+  }
+
+  it('a late page 2 never replaces page 3', async () => {
+    const held = await openPages2And3()
+    await act(async () => held.get('3')?.resolve(pageOf(3)))
+    expect(await screen.findByText('Pessoa da página 3')).toBeInTheDocument()
+
+    await act(async () => held.get('2')?.resolve(pageOf(2)))
+    expect(screen.getByText('Pessoa da página 3')).toBeInTheDocument()
+    expect(screen.queryByText('Pessoa da página 2')).toBeNull()
+  })
+
+  it.each(['resolve', 'reject'] as const)(
+    'page 2 settling first (%s) keeps the table loading until page 3',
+    async how => {
+      const held = await openPages2And3()
+      const table = screen.getByRole('table', { name: 'Lista de membros' })
+      await act(async () =>
+        how === 'resolve'
+          ? held.get('2')?.resolve(pageOf(2))
+          : held.get('2')?.reject(new Error('HTTP 500'))
+      )
+      expect(table).toHaveAttribute('aria-busy', 'true')
+
+      await act(async () => held.get('3')?.resolve(pageOf(3)))
+      expect(await screen.findByText('Pessoa da página 3')).toBeInTheDocument()
+    }
+  )
+
+  it('a failed page says so and "Tentar de novo" loads it', async () => {
+    const held = await openPages2And3()
+    await act(async () => held.get('3')?.reject(new Error('HTTP 500')))
+
+    expect(
+      await screen.findByText('Não foi possível carregar os membros.')
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Nenhum membro encontrado')).toBeNull()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Tentar de novo' })
+    )
+    await act(async () => held.get('3')?.resolve(pageOf(3)))
+    expect(await screen.findByText('Pessoa da página 3')).toBeInTheDocument()
+    expect(
+      screen.queryByText('Não foi possível carregar os membros.')
+    ).toBeNull()
   })
 })
