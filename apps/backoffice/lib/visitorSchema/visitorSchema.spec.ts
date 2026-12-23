@@ -48,6 +48,15 @@ describe('visitorSchema', () => {
     })
   })
 
+  it.each(['31/02/2026', '10/1'])(
+    'the refused text "%s" of the DateField is an invalid date',
+    primeiraVisita => {
+      expect(messagesOf({ ...filled, primeiraVisita })).toEqual({
+        primeiraVisita: 'Data inválida.'
+      })
+    }
+  )
+
   it('C35 a first visit today is accepted', () => {
     expect(messagesOf(filled)).toEqual({})
   })

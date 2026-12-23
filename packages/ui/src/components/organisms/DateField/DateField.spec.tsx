@@ -529,6 +529,31 @@ describe('DateField', () => {
     expect(popoverOf()).not.toHaveClass('shadow-elevation-low-bottom-12')
   })
 
+  it('Tab never leaves the calendar sheet for the page behind', async () => {
+    const user = userEvent.setup()
+    renderField({ defaultValue: '2026-03-15', presentation: 'sheet' })
+    render(<button type="button">Página atrás</button>)
+    await user.click(buttonOf())
+    const sheet = screen.getByRole('dialog', { name: LABEL })
+    const first = screen.getByRole('button', { name: 'Fechar' })
+    const day = dayOf(15, 'março')
+
+    day.focus()
+    await user.tab()
+    expect(first).toHaveFocus()
+    await user.tab({ shift: true })
+    expect(day).toHaveFocus()
+
+    for (let step = 0; step < 12; step += 1) {
+      await user.tab()
+      expect(sheet).toContainElement(
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null
+      )
+    }
+  })
+
   it('sheet presentation (C34)', async () => {
     const user = userEvent.setup()
     const onChange = jest.fn()
@@ -605,10 +630,11 @@ describe('DateField', () => {
 
     await user.clear(inputOf())
     await user.type(inputOf(), '31022026')
-    expect(valueInForm()).toBe('"2026-03-15"')
+    expect(valueInForm()).toBe('"31/02/2026"')
     await user.type(inputOf(), '{Backspace}')
     await user.tab()
-    expect(valueInForm()).toBe('"2026-03-15"')
+    expect(valueInForm()).toBe('"31/02/202"')
+    expect(inputOf()).toHaveValue('31/02/202')
     expect(screen.getByTestId('touched')).toHaveTextContent('tocado')
 
     await user.clear(inputOf())
@@ -628,7 +654,109 @@ describe('DateField', () => {
 
     await user.type(inputOf(), '1503')
     await user.tab()
-    expect(messageOf()).toHaveTextContent(/^Informe a data\.$/)
+    expect(messageOf()).toHaveTextContent(
+      /^Data incompleta\. Use dd\/mm\/aaaa\.$/
+    )
+  })
+
+  describe('a form never submits a date other than the one on screen', () => {
+    type Form = { data: string | null }
+    const renderForm = (props: Partial<DateFieldProps<Form>> = {}) => {
+      const onSubmit = jest.fn()
+      const onChange = jest.fn()
+      const Harness = () => {
+        const form = useForm<Form>({ defaultValues: { data: '2026-03-15' } })
+        return (
+          <form onSubmit={form.handleSubmit(values => onSubmit(values))}>
+            <DateField
+              control={form.control}
+              label={LABEL}
+              name="data"
+              onChange={onChange}
+              {...props}
+            />
+            <button type="submit">Salvar</button>
+            <button onClick={() => form.reset()} type="button">
+              Desfazer
+            </button>
+          </form>
+        )
+      }
+      render(<Harness />)
+      return { onSubmit, onChange }
+    }
+
+    it.each([
+      ['31022026', 'Essa data não existe. Confira dia e mês.'],
+      ['101', 'Data incompleta. Use dd/mm/aaaa.'],
+      ['01012027', 'Depois de 31/12/2026, a última data permitida.']
+    ])('"%s" blocks the submit', async (typed, message) => {
+      const user = userEvent.setup()
+      const { onSubmit, onChange } = renderForm({ max: '2026-12-31' })
+
+      await user.clear(inputOf())
+      await user.type(inputOf(), `${typed}{Enter}`)
+
+      await waitFor(() => expect(messageOf()).toHaveTextContent(message))
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(onChange).not.toHaveBeenCalled()
+    })
+
+    it("runs the caller's own validate too", async () => {
+      const user = userEvent.setup()
+      const { onSubmit } = renderForm({
+        rules: { validate: () => 'Recusada.' }
+      })
+      await user.click(screen.getByRole('button', { name: 'Salvar' }))
+      await waitFor(() => expect(messageOf()).toHaveTextContent('Recusada.'))
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('an emptied field submits null on Enter, without a blur', async () => {
+      const user = userEvent.setup()
+      const { onSubmit, onChange } = renderForm()
+
+      await user.clear(inputOf())
+      await user.type(inputOf(), '{Enter}')
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledWith({ data: null }))
+      await user.tab()
+      expect(onChange).toHaveBeenCalledTimes(1)
+      expect(onChange).toHaveBeenCalledWith(null)
+    })
+
+    it('a corrected date submits, and a picked one replaces invalid text', async () => {
+      const user = userEvent.setup()
+      const { onSubmit, onChange } = renderForm({ shortcuts: ['today'] })
+
+      await user.clear(inputOf())
+      await user.type(inputOf(), '31022026')
+      await user.clear(inputOf())
+      await user.type(inputOf(), '20052026{Enter}')
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenLastCalledWith({ data: '2026-05-20' })
+      )
+      expect(onChange).toHaveBeenCalledTimes(1)
+
+      await user.clear(inputOf())
+      await user.type(inputOf(), '31022026')
+      await user.click(buttonOf())
+      await user.click(
+        within(popoverOf()).getByRole('button', { name: 'Hoje' })
+      )
+      await user.click(screen.getByRole('button', { name: 'Salvar' }))
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(2))
+      expect(onSubmit).toHaveBeenLastCalledWith({ data: toISO(new Date()) })
+    })
+
+    it('a reset to the same date clears the invalid text', async () => {
+      const user = userEvent.setup()
+      renderForm()
+      await user.clear(inputOf())
+      await user.type(inputOf(), '31022026')
+      await user.click(screen.getByRole('button', { name: 'Desfazer' }))
+      expect(inputOf()).toHaveValue('15/03/2026')
+      expect(inputOf()).not.toHaveAttribute('aria-invalid')
+    })
   })
 
   it('M030 the box starts with the event icon, uses the dd/mm/aaaa mask and shows "Use dia, mês e ano."', async () => {

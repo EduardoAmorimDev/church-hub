@@ -204,7 +204,9 @@ react-hook-form e mostram erro com `state` e `helperText`.
     fechar o sheet devolve o foco ao botão de calendário.
 35. Dado `name` dentro de um formulário do react-hook-form, então:
     - o input mostra a data do formulário;
-    - o formulário só recebe uma data ISO válida, ou `null` quando o campo é esvaziado;
+    - o formulário recebe a data ISO válida, `null` quando o campo é esvaziado, ou o próprio texto
+      recusado, para que a validação barre o envio (correção de 2026-12-22: antes ele mantinha a
+      data anterior e a salvava); o `onChange` de quem usa o campo continua só com data ou `null`;
     - sair do input marca o campo como tocado;
     - o erro de validação do campo aparece como em 29.
 
@@ -372,7 +374,8 @@ O painel do FilterBar segue o mesmo desenho com Drawer no lugar do popover (43, 
 ## Swept
 
 - validation: 27 (máscara e mensagens do DateField), 22 e 35 (erro do formulário)
-- failure modes: 27 - texto inválido não chega ao `onChange` nem ao formulário
+- failure modes: 27 e 35 - texto inválido não chega ao `onChange`; ao formulário chega como texto,
+  para barrar o envio
 - idempotency and retry: 13 - escolher chama `onChange` uma vez e fecha; uma segunda escolha é
   outra intenção
 - authorization: n/a - componentes não acessam dados

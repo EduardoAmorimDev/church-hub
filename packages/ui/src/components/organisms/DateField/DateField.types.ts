@@ -46,6 +46,9 @@ export type DateFieldProps<TFieldValues extends FieldValues = FieldValues> =
     optional?: boolean
     size?: 'small' | 'medium' | 'large'
     control?: Control<TFieldValues>
+    /** hazard: with `name` the form also holds refused text ("31/02/2026"),
+     * so nothing is saved in its place. `rules` rejects it here; a schema
+     * (resolver) must accept only `YYYY-MM-DD`. */
     name?: string
     rules?: RegisterOptions<TFieldValues>
     slotProps?: {

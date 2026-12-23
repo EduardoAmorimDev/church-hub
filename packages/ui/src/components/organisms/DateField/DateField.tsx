@@ -17,12 +17,7 @@ import { Label } from '@church/ui/atoms/Label'
 import { Field } from '@church/ui/molecules/Field'
 import { twMerge } from '@church/ui/lib/tailwind-merge'
 import { tv } from '@church/ui/lib/tailwind-variants'
-import {
-  blockReason,
-  DatePicker,
-  fromISO,
-  toISO
-} from '@church/ui/organisms/DatePicker'
+import { DatePicker, fromISO } from '@church/ui/organisms/DatePicker'
 import type { ISODate } from '@church/ui/organisms/DatePicker'
 import { BottomSheet } from '@church/ui/organisms/BottomSheet'
 import {
@@ -37,7 +32,14 @@ import {
   mergeRefs,
   resolveViewport
 } from '@church/ui/utils'
-import { FORMAT_HINT, formatISO, maskBR, parseBR } from './data'
+import {
+  checkFormValue,
+  FORMAT_HINT,
+  formatISO,
+  formValueOf,
+  maskBR,
+  readDate
+} from './data'
 import { DateFieldProps } from './DateField.types'
 
 const dateField = tv({
@@ -58,6 +60,9 @@ type OpenAs = 'popover' | 'sheet' | null
 type DateFieldBaseProps = Omit<DateFieldProps, 'control' | 'name' | 'rules'> & {
   fieldName?: string
   inputRef?: Ref<HTMLInputElement>
+  /** why: the form must know the text on screen at every change, or it
+   * submits the previous date in place of an invalid one. */
+  onFormValue?: (value: string | null) => void
 }
 
 const DateFieldBase = ({
@@ -75,6 +80,7 @@ const DateFieldBase = ({
   min,
   onBlur,
   onChange,
+  onFormValue,
   onKeyDown,
   optional = false,
   presentation = 'auto',
@@ -101,16 +107,25 @@ const DateFieldBase = ({
   const current = isControlled ? value : ownValue
   const [text, setText] = useState(() => formatISO(current))
   const [synced, setSynced] = useState(current)
+  // invariant: the last date `onChange` told or the outside set; in a form
+  // `current` runs ahead of it, following the text.
+  const [settled, setSettled] = useState(current)
   const [localError, setLocalError] = useState<string | null>(null)
   const [openAs, setOpenAs] = useState<OpenAs>(null)
   const open = openAs !== null
+
+  const limits = { min, max, disabledDates }
+  const selected = fromISO(current) ? current : null
 
   // invariant: a new value (prop, form or own) rewrites the text; typing
   // alone never does (React's "adjust state on prop change" pattern).
   if (synced !== current) {
     setSynced(current)
-    setText(formatISO(current))
-    setLocalError(null)
+    if (!onFormValue || current !== formValueOf(text, limits)) {
+      setText(formatISO(current))
+      setLocalError(null)
+      setSettled(current)
+    }
   }
 
   // why: the button takes focus back after the sheet unmounts, whose own
@@ -139,7 +154,8 @@ const DateFieldBase = ({
 
   const commit = (iso: ISODate | null) => {
     setLocalError(null)
-    if (iso === current) return
+    if (iso === (onFormValue ? settled : current)) return
+    setSettled(iso)
     if (!isControlled) setOwnValue(iso)
     onChange?.(iso)
   }
@@ -150,22 +166,12 @@ const DateFieldBase = ({
       commit(null)
       return
     }
-    const parsed = parseBR(raw)
-    if ('error' in parsed) {
-      setLocalError(parsed.error)
+    const read = readDate(raw, limits)
+    if ('error' in read) {
+      setLocalError(read.error)
       return
     }
-    const reason = blockReason(
-      parsed.date,
-      fromISO(min),
-      fromISO(max),
-      disabledDates
-    )
-    if (reason) {
-      setLocalError(`${reason}.`)
-      return
-    }
-    commit(toISO(parsed.date))
+    commit(read.iso)
   }
 
   const openCalendar = () => {
@@ -187,6 +193,7 @@ const DateFieldBase = ({
   const pick = (iso: ISODate) => {
     dirty.current = false
     setText(formatISO(iso))
+    onFormValue?.(iso)
     commit(iso)
     closeCalendar(true)
   }
@@ -218,7 +225,7 @@ const DateFieldBase = ({
       min={min}
       onChange={pick}
       shortcuts={shortcuts}
-      value={current}
+      value={selected}
       yearRange={yearRange}
     />
   )
@@ -290,6 +297,7 @@ const DateFieldBase = ({
             onChange={event => {
               const next = maskBR(event.target.value)
               setText(next)
+              onFormValue?.(formValueOf(next, limits))
               dirty.current = true
               if (next.length === 10) validate(next)
               else setLocalError(null)
@@ -373,15 +381,20 @@ const DateFieldInner = forwardRef<HTMLInputElement, DateFieldProps>(
               field.onBlur()
               props.onBlur?.(event)
             }}
-            onChange={next => {
-              field.onChange(next)
-              props.onChange?.(next)
-            }}
+            onFormValue={field.onChange}
             state={fieldState.error ? 'error' : props.state}
             value={typeof field.value === 'string' ? field.value : null}
           />
         )}
-        rules={rules}
+        rules={{
+          ...rules,
+          validate: {
+            date: value => checkFormValue(value, props),
+            ...(typeof rules?.validate === 'function'
+              ? { custom: rules.validate }
+              : rules?.validate)
+          }
+        }}
       />
     )
   }

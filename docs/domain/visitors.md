@@ -35,6 +35,8 @@ fora da V1.
 
 - Visitante inexistente (o backend responde 204): o detalhe não abre e aparece "Visitante não
   encontrado." (critério 28).
+- Primeira visita incompleta ou que não existe bloqueia o cadastro e a edição com "Data inválida.";
+  a data anterior nunca é salva no lugar dela.
 - A duplicata pode ser de um membro: o aviso aparece, mas "Abrir cadastro" só existe quando a
   duplicata é um visitante (pergunta 13 abaixo).
 - Mudar o telefone ou o e-mail tira o aviso de duplicata até a próxima saída do campo

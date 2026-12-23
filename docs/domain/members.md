@@ -31,6 +31,8 @@ Os critérios citados aqui são de `.tasks/pessoas-gestao-iteracao.md`.
 
 - Pessoa que deixou de existir ao abrir a edição (o backend responde 204): o modal fecha e a
   tabela recarrega (critério 27). Na inativação, o 204 também recarrega a tabela (critério 23).
+- Data de nascimento incompleta ou que não existe bloqueia o envio com "Data inválida"; a data
+  anterior nunca é salva no lugar dela.
 - CPF ou e-mail duplicado: o backend responde 500 a qualquer erro de `/core/pessoas`, então o
   front não distingue o motivo; o formulário fica aberto com os dados digitados (critério 29).
 - A edição sempre reenvia gênero e endereço completos, porque o `PATCH /core/pessoas/:id`

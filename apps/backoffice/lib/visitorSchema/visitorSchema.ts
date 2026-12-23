@@ -10,6 +10,7 @@ export const VISITOR_ERRORS = {
   name: 'Informe o nome.',
   phone: 'Informe DDD e número.',
   firstVisit: 'Informe a data da primeira visita.',
+  invalidDate: 'Data inválida.',
   future: 'A primeira visita não pode ser no futuro.'
 } as const
 
@@ -51,6 +52,11 @@ export function visitorSchema(today: string) {
       .transform((value, ctx) => {
         if (value === null || value === '') {
           ctx.addIssue({ code: 'custom', message: VISITOR_ERRORS.firstVisit })
+          return z.NEVER
+        }
+        // invariant: the DateField hands over refused text as typed.
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+          ctx.addIssue({ code: 'custom', message: VISITOR_ERRORS.invalidDate })
           return z.NEVER
         }
         if (value > today) {

@@ -1,4 +1,9 @@
-import { formatBR, fromISO, toISO } from '@church/ui/organisms/DatePicker'
+import {
+  blockReason,
+  formatBR,
+  fromISO,
+  toISO
+} from '@church/ui/organisms/DatePicker'
 import type { ISODate } from '@church/ui/organisms/DatePicker'
 
 export const FORMAT_HINT = 'Use dia, mês e ano.'
@@ -29,6 +34,46 @@ export const parseBR = (text: string): { date: Date } | { error: string } => {
     date.getDate() === day &&
     fromISO(toISO(date)) !== null
   return exists ? { date } : { error: NONEXISTENT_DATE }
+}
+
+type Limits = {
+  min?: ISODate
+  max?: ISODate
+  disabledDates?: (iso: ISODate) => boolean | string
+}
+
+/** The date a complete text stands for, or why it is refused. */
+export const readDate = (
+  text: string,
+  { min, max, disabledDates }: Limits
+): { iso: ISODate } | { error: string } => {
+  const parsed = parseBR(text)
+  if ('error' in parsed) return parsed
+  const reason = blockReason(
+    parsed.date,
+    fromISO(min),
+    fromISO(max),
+    disabledDates
+  )
+  return reason ? { error: `${reason}.` } : { iso: toISO(parsed.date) }
+}
+
+/** invariant: what a form holds for the text on screen: an ISO date, `null`
+ * when empty, or the refused text itself, which a schema must reject. */
+export const formValueOf = (text: string, limits: Limits): string | null => {
+  if (text === '') return null
+  const read = readDate(text, limits)
+  return 'iso' in read ? read.iso : text
+}
+
+/** The rule behind `rules`: `true`, or why the held text is no date. */
+export const checkFormValue = (
+  value: unknown,
+  limits: Limits
+): string | true => {
+  if (typeof value !== 'string' || value === '' || fromISO(value)) return true
+  const read = readDate(value, limits)
+  return 'error' in read ? read.error : INCOMPLETE_DATE
 }
 
 export const formatISO = (iso: ISODate | null | undefined) => {
