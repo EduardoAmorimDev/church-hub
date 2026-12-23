@@ -72,8 +72,51 @@ este índice não repete corpo nem status. A fonte de verdade do que existe é
 
 ## O que o backend precisa implementar
 
-Só as linhas `proposto` da tabela, agrupadas pela tela que as espera. Cada item aponta para a
-seção do contrato, que tem corpo, status e mensagens.
+Primeiro o que vale para todas as telas e as decisões que faltam; depois, as linhas `proposto` da
+tabela, agrupadas pela tela que as espera. Cada item aponta para a seção do contrato, que tem corpo,
+status e mensagens.
+
+### Comum a todas as telas
+
+- Papel `mentor`, carteira e soma dos acessos de quem acumula papéis:
+  [§1](ibfc-server-painel-inicio.md#1-visão-geral-e-papéis) e
+  [§8](ibfc-server-painel-inicio.md#8-perfil-e-carteira-do-mentor) do contrato do Início.
+- Provedor real de push: hoje só grava log, e nem a cobrança nem o resultado de uma solicitação chegam
+  a alguém.
+- Provedor real de e-mail: hoje só grava log, e nem o convite nem a recuperação de senha chegam.
+- Auditoria de entrada, bloqueio, troca de senha, convites e mudanças de acesso, sem token nem senha
+  em log.
+- Guard em `/core/pessoas`, que hoje é público e expõe dados de membros. Este e os outros riscos de
+  hoje estão no [§10](ibfc-server.md#10-riscos-e-pendências-conhecidas) do `ibfc-server.md`.
+
+### Decisões que faltam antes do go-live
+
+| Decisão                                                                           | Quem decide                           | Onde                                                                                                                            |
+| --------------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| A regra de atraso nova vale também no app do líder?                               | Lucas com o Denis                     | [Início, P1](ibfc-server-painel-inicio.md#9-pendências-de-produto)                                                              |
+| Limite de uma cobrança por GC por dia: recusar ou só avisar                       | Lucas com o Denis                     | [Início, P2](ibfc-server-painel-inicio.md#9-pendências-de-produto)                                                              |
+| Definições dos indicadores do Panorama                                            | Lucas com o Denis                     | [Início, P4](ibfc-server-painel-inicio.md#9-pendências-de-produto)                                                              |
+| Validação LGPD de aniversariantes                                                 | DPO / Jurídico                        | [Início, P7](ibfc-server-painel-inicio.md#9-pendências-de-produto)                                                              |
+| Validação LGPD das solicitações: acesso por campo, retenção e motivo              | DPO / Jurídico                        | [Solicitações, P1](ibfc-server-solicitacoes.md#8-pendências)                                                                    |
+| Campos do App que geram solicitação                                               | Produto e backend                     | [Solicitações, P2](ibfc-server-solicitacoes.md#8-pendências)                                                                    |
+| Aceite de convite sem pessoa cadastrada e por Líder com conta ativa               | a definir                             | [Configurações, §9](ibfc-server-configuracoes.md#9-pendências)                                                                  |
+| Bloqueio, prazos e retenção do acesso; troca do e-mail de login; gestão de acesso | Segurança da Informação, DPO/Jurídico | [Acesso, §6](ibfc-server-acesso.md#6-segurança-e-lgpd) e [Configurações, §10](ibfc-server-configuracoes.md#10-lgpd-e-segurança) |
+
+As pendências que não bloqueiam ficam na seção de pendências de cada contrato.
+
+### Membros
+
+Ainda **sem proposta de contrato**: o que falta foi levantado em `docs/domain/members.md`, e o
+formato precisa ser definido antes de implementar.
+
+- Cadastro, leitura e edição de membro com guard de `admin`, no lugar de `/core/pessoas` (bloqueia o
+  go-live).
+- Filtro por nome em `GET /admin/membros` (bloqueia o go-live): até lá, o campo de busca fica
+  desabilitado.
+- GC e data de ingresso na lista: hoje as colunas mostram "a fazer".
+- Erro de negócio para CPF ou e-mail duplicado, no lugar do 500.
+- `PATCH` que aceite só os campos alterados e data de nascimento `YYYY-MM-DD`: hoje o parcial responde
+  500, e a data com hífens grava `null`.
 
 ### Acesso
 
@@ -146,7 +189,7 @@ do Início) e do envio real de e-mail ([§9](ibfc-server-configuracoes.md#9-pend
 - `GET /admin/usuarios`: [§5](ibfc-server-configuracoes.md#5-get-adminusuarios).
 - `PUT /admin/usuarios/:idPessoa/acesso`: [§6](ibfc-server-configuracoes.md#6-put-adminusuariosidpessoaacesso).
 - `DELETE /admin/usuarios/:idPessoa/acesso`: [§7](ibfc-server-configuracoes.md#7-delete-adminusuariosidpessoaacesso).
-- `POST /admin/convites`: [§8](ibfc-server-configuracoes.md#8-convites).
+- `POST /admin/convites`, com validade de 7 dias (hoje são 3): [§8](ibfc-server-configuracoes.md#8-convites).
 - `POST /admin/convites/:idConvite/reenviar`: [§8](ibfc-server-configuracoes.md#8-convites).
 - `DELETE /admin/convites/:idConvite`: [§8](ibfc-server-configuracoes.md#8-convites).
 
@@ -159,6 +202,23 @@ comportamento delas.
 - `GET /admin/cobrancas/template` com as variáveis novas.
 - `POST /admin/cobrancas` por GC (`idGrupoCrescimento`), avisando todos os líderes do GC. O front já
   envia esse corpo, com `idsDestinatarios`.
-- `POST /admin/cobrancas` com limite de repetição por GC (429). Falta o intervalo:
-  [P8](ibfc-server-painel-inicio.md#9-pendências-de-produto).
+- `POST /admin/cobrancas` com limite de repetição: o mesmo GC é recusado com 429 por 5 minutos depois
+  de uma cobrança aceita. O mock já responde assim.
 - `POST /admin/cobrancas/em-massa` só com GCs atrasados, com o resultado por GC.
+
+## Ressalvas: o que o mock não prova
+
+O mock segue os contratos acima, mas estas diferenças continuam até o backend existir:
+
+- **Dados:** ficam em memória; reiniciar o mock volta aos dados fictícios, inclusive cobranças, senhas
+  erradas e convites.
+- **Senha:** qualquer e-mail e senha preenchidos entram; só a senha `errada` é recusada. O papel vem do
+  e-mail usado (`apps/backoffice/README.md`).
+- **Avisos:** nenhum push nem e-mail sai, embora a tela diga que a cobrança ou o convite foi enviado.
+- **Membros:** o mock imita o `ibfc-server` de hoje, então busca, GC e data de ingresso também não
+  funcionam nele.
+- **Selo "Novo":** o mock usa 14 dias, valor provisório; o prazo real é a pendência P3 de Visitantes.
+- **Concorrência:** o mock atende uma requisição por vez; ele não prova que o backend recusa duas
+  cobranças ou decisões simultâneas.
+- **Fora do mock:** aniversariantes, Panorama, carteira do mentor (`GET /admin/mentoria/carteira`),
+  template e cobrança em massa. Nenhuma tela em uso os chama.
