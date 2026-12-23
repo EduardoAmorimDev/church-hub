@@ -1,17 +1,18 @@
-import { StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { StatusBar } from 'expo-status-bar'
 
 export default function Native() {
   return (
     <View style={styles.container}>
       <Text style={styles.header}>Native</Text>
-      <button
-        onClick={() => {
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
           alert('Pressed!')
         }}
       >
-        teste
-      </button>
+        <Text>teste</Text>
+      </Pressable>
       <StatusBar style="auto" />
     </View>
   )
