@@ -159,4 +159,6 @@ comportamento delas.
 - `GET /admin/cobrancas/template` com as variáveis novas.
 - `POST /admin/cobrancas` por GC (`idGrupoCrescimento`), avisando todos os líderes do GC. O front já
   envia esse corpo, com `idsDestinatarios`.
+- `POST /admin/cobrancas` com limite de repetição por GC (429). Falta o intervalo:
+  [P8](ibfc-server-painel-inicio.md#9-pendências-de-produto).
 - `POST /admin/cobrancas/em-massa` só com GCs atrasados, com o resultado por GC.

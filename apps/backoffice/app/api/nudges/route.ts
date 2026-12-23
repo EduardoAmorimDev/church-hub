@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server'
-import { relayError, sessionFetch } from '~/lib/server/backend'
+import { sessionFetch } from '~/lib/server/backend'
+import { outOfContract, readContract } from '~/lib/server/requestRoute'
+import { relayData } from '~/lib/server/visitorRoute'
 import { MAX_NUDGE_LENGTH } from '~/lib/nudgeMessage'
 import type { NudgeRequest } from '~/types/nudge'
 
@@ -7,6 +9,12 @@ const INVALID_BODY = { message: 'Cobrança inválida.' }
 
 const isFilled = (value: unknown): value is string =>
   typeof value === 'string' && value.trim() !== ''
+
+const isNudge = (value: unknown): value is { idCobranca: string } =>
+  typeof value === 'object' &&
+  value !== null &&
+  'idCobranca' in value &&
+  isFilled(value.idCobranca)
 
 function readNudge(body: unknown): NudgeRequest | null {
   if (typeof body !== 'object' || body === null) return null
@@ -31,13 +39,9 @@ export async function POST(request: Request) {
     })
   })
 
-  if (res.status === 204) return new NextResponse(null, { status: 204 })
-  if (!res.ok) return relayError(res)
-
-  const body: unknown = await res.json().catch(() => null)
-  const data =
-    typeof body === 'object' && body !== null && 'data' in body
-      ? body.data
-      : null
-  return NextResponse.json({ data }, { status: 201 })
+  if (res.status === 204 || !res.ok) return relayData(res)
+  const data = await readContract(res, isNudge)
+  return data === null
+    ? outOfContract()
+    : NextResponse.json({ data }, { status: 201 })
 }

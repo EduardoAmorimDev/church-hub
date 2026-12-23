@@ -100,11 +100,31 @@ describe('POST /api/nudges — C23: body validation', () => {
   )
 
   it('N10 accepts exactly 280 characters', async () => {
-    const { callsTo } = mockBackend({ [PATH]: [() => json({ data: {} }, 201)] })
+    const { callsTo } = mockBackend({
+      [PATH]: [() => json({ data: { idCobranca: 'cob-fake-1' } }, 201)]
+    })
 
     const res = await POST(request({ ...VALID, message: 'a'.repeat(280) }))
 
     expect(res.status).toBe(201)
     expect(callsTo(PATH)).toHaveLength(1)
+  })
+})
+
+describe('POST /api/nudges — an answer off contract', () => {
+  it.each([
+    ['no data', {}],
+    ['no idCobranca', { data: {} }],
+    ['a blank idCobranca', { data: { idCobranca: '' } }],
+    ['a list', { data: [] }]
+  ])('answers 502 with the generic message for %s', async (_case, body) => {
+    mockBackend({ [PATH]: [() => json(body, 201)] })
+
+    const res = await POST(request(VALID))
+
+    expect(res.status).toBe(502)
+    await expect(res.json()).resolves.toEqual({
+      message: 'Algo deu errado. Tente novamente em instantes.'
+    })
   })
 })
