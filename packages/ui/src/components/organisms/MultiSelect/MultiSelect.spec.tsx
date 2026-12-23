@@ -242,3 +242,25 @@ describe('MultiSelect stories', () => {
     expect(source.match(/[\w.]+@[\w.]+\.\w+/g) ?? []).toEqual([])
   })
 })
+
+describe('MultiSelect — keyboard inside an overlay', () => {
+  it('Esc closes the popover, gives the focus back and stays out of the overlay', async () => {
+    const onKeyDown = jest.fn()
+    render(
+      <div onKeyDown={onKeyDown}>
+        <MultiSelect label="Status" options={OPTIONS} presentation="popover" />
+      </div>
+    )
+    await userEvent.click(triggerOf())
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Ativo' }))
+    onKeyDown.mockClear()
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(triggerOf()).toHaveFocus()
+    expect(onKeyDown).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{Escape}')
+    expect(onKeyDown).toHaveBeenCalledTimes(1)
+  })
+})

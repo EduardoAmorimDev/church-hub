@@ -1,6 +1,13 @@
 'use client'
 
-import { ReactElement, useEffect, useId, useRef, useState } from 'react'
+import {
+  KeyboardEvent,
+  ReactElement,
+  useEffect,
+  useId,
+  useRef,
+  useState
+} from 'react'
 import {
   Control,
   Controller,
@@ -144,6 +151,7 @@ const MultiSelectBase = ({
 }: Omit<MultiSelectProps, 'control' | 'name' | 'rules'>) => {
   const popoverId = useId()
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const [own, setOwn] = useState<string[]>(defaultValue)
   const [openAs, setOpenAs] = useState<'popover' | 'sheet' | null>(null)
   const [order, setOrder] = useState(options)
@@ -196,8 +204,20 @@ const MultiSelectBase = ({
 
   const active = chosen.length > 0 || openAs !== null
 
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Escape' || openAs !== 'popover') return
+    // why: this Esc closes the list, not the modal around the field.
+    event.stopPropagation()
+    setOpenAs(null)
+    triggerRef.current?.focus()
+  }
+
   return (
-    <div className={slots.root({ className })} ref={rootRef}>
+    <div
+      className={slots.root({ className })}
+      onKeyDown={onKeyDown}
+      ref={rootRef}
+    >
       <Button
         aria-controls={openAs === 'popover' ? popoverId : undefined}
         aria-expanded={openAs !== null}
@@ -206,6 +226,7 @@ const MultiSelectBase = ({
         color="neutral"
         endIcon={<Icon name={openAs ? 'expand_less' : 'expand_more'} />}
         onClick={() => (openAs ? setOpenAs(null) : open())}
+        ref={triggerRef}
         size="small"
         variant="ghost"
       >
