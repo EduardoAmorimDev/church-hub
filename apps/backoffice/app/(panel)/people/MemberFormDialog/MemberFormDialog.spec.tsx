@@ -312,3 +312,39 @@ describe('MemberFormDialog — figma audit molecules', () => {
     expect(emailBox).toHaveClass('h-12')
   })
 })
+
+it('an impossible birth date blocks the save instead of sending the old one', async () => {
+  mockGet.mockResolvedValue(fakePerson)
+  renderDialog({ kind: 'edit', id: 'id-001' })
+  const date = await screen.findByRole('textbox', {
+    name: labelled('Data de nascimento')
+  })
+  await userEvent.clear(date)
+  await userEvent.type(date, '31021991')
+  await userEvent.click(saveButton())
+
+  expect(await screen.findByText('Data inválida')).toBeInTheDocument()
+  expect(date).toHaveValue('31/02/1991')
+  expect(mockUpdate).not.toHaveBeenCalled()
+  expect(toast.success).not.toHaveBeenCalled()
+})
+
+it('an edit cancelled while it loads does not leave the next form loading', async () => {
+  mockGet.mockReturnValue(new Promise(() => {}))
+  const onClose = jest.fn()
+  const onSaved = jest.fn()
+  const dialog = (target: MemberFormTarget | null) => (
+    <MemberFormDialog onClose={onClose} onSaved={onSaved} target={target} />
+  )
+  const { rerender } = render(dialog({ kind: 'edit', id: 'id-001' }))
+  expect(
+    screen.getByRole('status', { name: 'Carregando membro' })
+  ).toBeInTheDocument()
+
+  rerender(dialog(null))
+  rerender(dialog({ kind: 'create' }))
+
+  expect(screen.queryByRole('status', { name: 'Carregando membro' })).toBeNull()
+  expect(field('Nome')).toBeInTheDocument()
+  expect(saveButton()).toBeEnabled()
+})

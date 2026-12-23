@@ -80,12 +80,13 @@ export function MemberFormDialog({ target, onClose, onSaved }: Props) {
   const editedId = target?.kind === 'edit' ? target.id : null
 
   useEffect(() => {
+    // invariant: a load cancelled halfway never leaves the next form loading.
+    setLoading(editedId !== null)
     if (!target) return
     reset(EMPTY)
     if (!editedId) return
 
     let active = true
-    setLoading(true)
     membersService
       .get(editedId)
       .then(person => {
