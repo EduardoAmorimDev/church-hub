@@ -849,3 +849,23 @@ describe('Drawer', () => {
     ).toBeNull()
   })
 })
+
+describe('Drawer — arrows with a modifier', () => {
+  it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])(
+    '%s + ← belongs to the browser, and ← alone still navigates',
+    modifier => {
+      const onPrevious = jest.fn()
+      renderDrawer({
+        navigation: { position: '2 de 3', onPrevious, onNext: jest.fn() },
+        open: true
+      })
+
+      const event = { key: 'ArrowLeft', [modifier]: true }
+      expect(fireEvent.keyDown(bodyOf(), event)).toBe(true)
+      expect(onPrevious).not.toHaveBeenCalled()
+
+      fireEvent.keyDown(bodyOf(), { key: 'ArrowLeft' })
+      expect(onPrevious).toHaveBeenCalledTimes(1)
+    }
+  )
+})

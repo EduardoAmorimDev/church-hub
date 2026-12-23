@@ -164,6 +164,8 @@ export const Drawer = ({
     if (modal) layer.onKeyDown(event)
     if (!navigation || event.defaultPrevented) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    // why: Alt+← and Cmd+← are the browser's "back".
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
     if (event.target instanceof Element && event.target.closest(TEXT_ENTRY))
       return
     const step =
