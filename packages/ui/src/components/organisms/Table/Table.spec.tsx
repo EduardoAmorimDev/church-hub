@@ -1441,3 +1441,54 @@ describe('Table clickable rows — visitors criterion 13', () => {
     )
   })
 })
+
+describe('Table — select all with ids from another page', () => {
+  const selectAll = () => screen.getAllByRole('checkbox')[0]
+
+  it('adds and removes only the rows on screen', async () => {
+    const onSelectionChange = jest.fn()
+    const props = { onSelectionChange }
+    const { rerender } = render(
+      <ControlledTable {...props} selectedIds={['outra-pagina']} />
+    )
+    const header = selectAll()
+    if (!header) throw new Error('no header checkbox')
+    await userEvent.click(header)
+    expect(onSelectionChange).toHaveBeenLastCalledWith([
+      'outra-pagina',
+      'r1',
+      'r2'
+    ])
+
+    rerender(
+      <ControlledTable {...props} selectedIds={['outra-pagina', 'r1', 'r2']} />
+    )
+    await userEvent.click(header)
+    expect(onSelectionChange).toHaveBeenLastCalledWith(['outra-pagina'])
+  })
+})
+
+describe('Table — the states of the column layout', () => {
+  it.each([
+    ['error', { state: 'error' }, 'Não foi possível carregar os dados.'],
+    ['loading', { state: 'loading' }, 'Carregando…'],
+    ['empty', { rows: [] }, 'Nenhum registro encontrado.']
+  ] as const)(
+    '%s keeps the headers and replaces the rows',
+    (_n, props, text) => {
+      render(
+        <Table
+          caption="Membros"
+          columns={columns}
+          layout="column"
+          rows={rows}
+          {...props}
+        />
+      )
+
+      expect(screen.getByText(text)).toBeInTheDocument()
+      expect(screen.getByText('Ministério')).toBeInTheDocument()
+      expect(screen.queryByText('Louvor')).toBeNull()
+    }
+  )
+})

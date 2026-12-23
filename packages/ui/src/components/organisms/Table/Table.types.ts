@@ -38,7 +38,6 @@ export type ColumnDefinition = {
   /** Defaults to 'left'. 'right' also sets tabular figures, for numbers. */
   align?: ColumnAlign
   header: string
-  headerIconLeft?: ReactNode
   headerIconRight?: ReactNode
   /** Stable identity. Survives reordering and is how rows address their cells. */
   id: string

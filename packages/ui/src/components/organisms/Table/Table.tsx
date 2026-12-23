@@ -92,12 +92,32 @@ export const Table = ({
     [onSelectionChange, selected]
   )
 
-  // Disabled rows are never picked up by the header checkbox (FR-029).
+  // invariant: only the enabled rows on screen change (FR-029); an id picked on
+  // another page stays, as it does in `toggleRow`.
   const toggleAllRows = useCallback(() => {
-    onSelectionChange?.(
-      headerSelectionState === 'all' ? [] : [...selectableIds]
-    )
-  }, [headerSelectionState, onSelectionChange, selectableIds])
+    const next = new Set(selected)
+    for (const id of selectableIds) {
+      if (headerSelectionState === 'all') next.delete(id)
+      else next.add(id)
+    }
+    onSelectionChange?.(Array.from(next))
+  }, [headerSelectionState, onSelectionChange, selectableIds, selected])
+
+  const stateContent =
+    state === 'loading'
+      ? (loadingContent ?? (layout === 'column' ? 'Carregando…' : null))
+      : state === 'error'
+        ? (errorContent ?? 'Não foi possível carregar os dados.')
+        : rows.length === 0
+          ? (emptyContent ?? 'Nenhum registro encontrado.')
+          : null
+
+  // why: the column layout draws its rows inside each column, so a state that
+  // replaces them empties the columns and keeps their headers.
+  const shownRows = useMemo(
+    () => (layout === 'column' && stateContent !== null ? [] : rows),
+    [layout, rows, stateContent]
+  )
 
   const contextValue = useMemo(
     () => ({
@@ -109,7 +129,7 @@ export const Table = ({
       moveColumn,
       onRowClick,
       onSortChange,
-      rows,
+      rows: shownRows,
       selectable,
       toggleAllRows,
       toggleRow
@@ -123,7 +143,7 @@ export const Table = ({
       onRowClick,
       onSortChange,
       orderedColumns,
-      rows,
+      shownRows,
       selectable,
       toggleAllRows,
       toggleRow
@@ -134,15 +154,6 @@ export const Table = ({
   // message in `loadingContent` keeps the old single-row state.
   const skeleton =
     layout === 'row' && state === 'loading' && loadingContent === undefined
-
-  const stateContent =
-    state === 'loading'
-      ? (loadingContent ?? null)
-      : state === 'error'
-        ? (errorContent ?? 'Não foi possível carregar os dados.')
-        : rows.length === 0
-          ? (emptyContent ?? 'Nenhum registro encontrado.')
-          : null
 
   // Column headers stay visible in every non-default state so the table's shape
   // remains legible (FR-030).
@@ -172,6 +183,9 @@ export const Table = ({
             <TableColumn column={column} index={index} key={column.id} />
           ))}
         </div>
+        {stateContent !== null && (
+          <div className={slots.stateMessage()}>{stateContent}</div>
+        )}
       </div>
     ) : (
       <table
