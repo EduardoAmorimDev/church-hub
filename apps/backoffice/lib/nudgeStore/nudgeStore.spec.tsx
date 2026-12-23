@@ -2,8 +2,15 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from '@church/ui/molecules/Toast'
 import { NudgeHost } from '~/app/(panel)/NudgeHost'
-import { closeNudge, onNudgesSent, openNudge, resetNudges } from './nudgeStore'
-import { farol, semear } from '~/test/nudge'
+import {
+  closeNudge,
+  onNudgesSent,
+  openNudge,
+  resetNudges,
+  submitNudge
+} from './nudgeStore'
+import { farol, semear, vidaNova } from '~/test/nudge'
+import { spyToastOpening } from '~/test/toast'
 
 // why: full replacement — navigate wraps window.location; not available in jsdom test environment.
 jest.mock('~/lib/navigate', () => ({ navigate: jest.fn() }))
@@ -34,6 +41,7 @@ const nudgeCalls = () =>
 
 beforeEach(() => {
   jest.useFakeTimers()
+  spyToastOpening()
 })
 
 afterEach(() => {
@@ -206,5 +214,71 @@ describe('nudgeStore — N32: "Cobrar todos" over a nudge still going out', () =
       })
     )
     await wait(4000)
+  })
+})
+
+describe('nudgeStore — "Desfazer" clicked after the send', () => {
+  it('neither cancels the nudge nor lets the same GC be nudged again', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    const success = jest.spyOn(toast, 'success')
+    const info = jest.spyOn(toast, 'info')
+    // why: the list is never read again, so the GC stays in flight.
+    const unsubscribe = onNudgesSent(() => new Promise(() => undefined))
+    const nudge = () =>
+      submitNudge({
+        mode: 'single',
+        targets: [farol],
+        recipientIds: null,
+        message: 'Mensagem fictícia'
+      })
+    const pass = () =>
+      act(async () => {
+        await jest.advanceTimersByTimeAsync(4000)
+      })
+
+    act(nudge)
+    await pass()
+    expect(nudgeCalls()).toHaveLength(1)
+
+    act(() => success.mock.calls[0]?.[0].action?.onClick())
+    act(nudge)
+    await pass()
+    expect(nudgeCalls()).toHaveLength(1)
+    expect(info).toHaveBeenCalledTimes(1)
+    unsubscribe()
+  })
+})
+
+describe('nudgeStore — more nudges than toasts', () => {
+  it('four nudges in a row: two toasts at a time, each sent 4 s after its own', async () => {
+    jest.spyOn(global, 'fetch').mockImplementation(async () => created())
+    const success = jest.spyOn(toast, 'success')
+    const extra = { ...farol, groupId: 'gc-extra', groupName: 'GC Extra' }
+    const pass = (ms: number) =>
+      act(async () => {
+        await jest.advanceTimersByTimeAsync(ms)
+      })
+
+    act(() => {
+      for (const target of [farol, vidaNova, semear, extra])
+        submitNudge({
+          mode: 'single',
+          targets: [target],
+          recipientIds: null,
+          message: 'Mensagem fictícia'
+        })
+    })
+    expect(success).toHaveBeenCalledTimes(2)
+    await pass(3999)
+    expect(nudgeCalls()).toHaveLength(0)
+
+    await pass(1)
+    expect(nudgeCalls()).toHaveLength(2)
+    expect(success).toHaveBeenCalledTimes(4)
+    await pass(3999)
+    expect(nudgeCalls()).toHaveLength(2)
+
+    await pass(1)
+    expect(nudgeCalls()).toHaveLength(4)
   })
 })

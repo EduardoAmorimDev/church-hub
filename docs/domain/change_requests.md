@@ -1,6 +1,6 @@
 # Solicitações de alteração: aprovar, recusar e histórico
 
-**Dono:** Eduardo Amorim · **Status:** validado em 2026-12-22
+**Dono:** Eduardo Amorim · **Status:** rascunho, aguardando validação do dono
 
 ## Contexto
 
@@ -24,7 +24,7 @@ aplica telefone e e-mail direto, sem aprovação.
 - **RN-07.** Só pedidos de um campo podem ser aprovados em lote; o dia e o horário do GC contam como um campo só. Fonte: .tasks/change-requests.md critério 14, critério 22 e critério 29
 - **RN-08.** Não existe recusa em lote. Fonte: .tasks/change-requests.md critério 31
 - **RN-09.** A aprovação em lote pede confirmação com o resumo por campo; a de um pedido só, não. Fonte: .tasks/change-requests.md critério 23 e critério 32
-- **RN-10.** Uma decisão só é enviada 4 segundos depois de tomada; "Desfazer" nesse prazo a cancela e nada é registrado. Fonte: .tasks/change-requests.md critério 24, critério 33 e critério 50
+- **RN-10.** Uma decisão só é enviada 4 segundos depois de o aviso com "Desfazer" aparecer; "Desfazer" nesse prazo a cancela e nada é registrado. Fonte: .tasks/review-fixes.md critério 3 e critério 23
 - **RN-11.** Fechar o drawer ou navegar no backoffice durante os 4 segundos mantém o envio; fechar ou recarregar a aba cancela. Fonte: .tasks/change-requests.md critério 27
 - **RN-12.** Se o campo mudou no Painel depois do pedido, o pedido continua válido, a tela avisa, e aprovar substitui o valor atual. Fonte: .tasks/change-requests.md critério 21
 - **RN-13.** O valor "Atual" é sempre o do cadastro no momento da consulta, e não o de quando o pedido foi feito. Fonte: .tasks/change-requests.md critério 21
@@ -38,6 +38,8 @@ aplica telefone e e-mail direto, sem aprovação.
 
 - Solicitação inexistente (o backend responde 204): o detalhe não abre e aparece "Solicitação não
   encontrada." (critério 45).
+- A tela mostra no máximo 2 avisos com "Desfazer"; a decisão seguinte espera uma vaga, e o prazo dela
+  só começa quando o aviso aparece.
 - Sem nenhum pendente, o histórico abre sozinho (critério 53).
 - Uma decisão que falha no envio volta para os pendentes (critérios 26, 34 e 51).
 - "Pedido por {nome}" aparece sempre em pedido de GC e, em pedido de perfil, só quando quem pediu é
@@ -95,7 +97,8 @@ resposta provisória. As de texto e de layout ficam só na task.
   espera.
 - `apps/backoffice/app/(panel)/home/requests/`: o card, o drawer, a linha, o detalhe, a recusa e o
   histórico.
-- `apps/backoffice/lib/requestsStore/requestsStore.ts`: o prazo de Desfazer, o envio e os pedidos em espera.
+- `apps/backoffice/lib/undoWindow/undoWindow.ts`: o prazo de Desfazer e a fila dos avisos.
+- `apps/backoffice/lib/requestsStore/requestsStore.ts`: o envio e os pedidos em espera.
 - `apps/backoffice/lib/requestChange/requestChange.ts` e `apps/backoffice/lib/requestText/requestText.ts`: Atual e Novo, o que
   é destacado, a idade e os textos.
 - `apps/backoffice/lib/requestsUrl/requestsUrl.ts`: o que vai para a URL (RN-18).

@@ -8,10 +8,9 @@ import {
   groupLabel,
   joinNames
 } from '~/lib/nudgeMessage'
+import { openUndoWindow, resetUndoWindows } from '~/lib/undoWindow'
 import { nudgeService } from '~/services/nudges'
 import type { NudgeMode, NudgeTarget } from '~/types/nudge'
-
-export const UNDO_WINDOW_MS = 4000
 
 /** why: longer than the toast's 8 s, since nothing else tells it failed. */
 const FAILURE_TOAST_MS = 30_000
@@ -138,6 +137,7 @@ export function closeNudge(): void {
 
 /** why: a spec that drops the timers would leave its GCs in flight. */
 export function resetNudges(): void {
+  resetUndoWindows()
   inFlight.clear()
   failures.clear()
   acceptedAt.clear()
@@ -198,7 +198,9 @@ function toastFailure(failed: NudgeSubmission): void {
   })
 }
 
-async function deliver(submission: NudgeSubmission): Promise<void> {
+/** invariant: resolves after the list was read again, with `false` when any
+ * nudge failed. */
+async function deliver(submission: NudgeSubmission): Promise<boolean> {
   const results = await Promise.allSettled(
     submission.targets.map(target =>
       nudgeService.send({
@@ -225,26 +227,24 @@ async function deliver(submission: NudgeSubmission): Promise<void> {
     failedTargets.length < submission.targets.length
       ? [...sentListeners].map(listener => listener())
       : []
-  void Promise.allSettled(reread).then(() => setInFlight(accepted, null))
-  if (failedTargets.length === 0) return
-  if (draft) {
-    toastFailure({ ...submission, targets: failedTargets })
-    return
-  }
-  setDraft({
-    key: nextKey++,
-    mode: submission.mode,
-    targets: failedTargets,
-    recipientIds: submission.recipientIds,
-    message: submission.message,
-    failed: failedTargets.length
+  const done = Promise.allSettled(reread).then(() => {
+    setInFlight(accepted, null)
+    return failedTargets.length === 0
   })
+  if (failedTargets.length > 0 && draft)
+    toastFailure({ ...submission, targets: failedTargets })
+  else if (failedTargets.length > 0)
+    setDraft({
+      key: nextKey++,
+      mode: submission.mode,
+      targets: failedTargets,
+      recipientIds: submission.recipientIds,
+      message: submission.message,
+      failed: failedTargets.length
+    })
+  return done
 }
 
-/**
- * hazard: the send lives only in this tab's timer; closing or reloading the
- * tab inside the window drops it (task Decided: client-side undo).
- */
 export function submitNudge(
   submission: NudgeSubmission,
   modalKey?: number
@@ -277,21 +277,10 @@ function send(asked: NudgeSubmission, modalKey = nextKey): void {
     }
   }
   setInFlight(submission, submission)
-  const toastId = `nudge-${nextToast++}`
-  const timer = setTimeout(() => {
-    toast.dismiss(toastId)
-    void deliver(submission)
-  }, UNDO_WINDOW_MS)
-  toast.success({
-    id: toastId,
+  openUndoWindow({
+    id: `nudge-${nextToast++}`,
     title: sentTitle(submission),
-    action: {
-      label: 'Desfazer',
-      onClick: () => {
-        clearTimeout(timer)
-        setInFlight(submission, null)
-        toast.dismiss(toastId)
-      }
-    }
+    send: () => deliver(submission),
+    onUndo: () => setInFlight(submission, null)
   })
 }

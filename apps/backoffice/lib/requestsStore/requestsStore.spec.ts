@@ -5,10 +5,11 @@ import {
   approveRequest,
   approveRequests,
   onRequestsDecided,
+  refuseRequest,
   resetRequestHolds,
-  summaryWithout,
-  UNDO_WINDOW_MS
+  summaryWithout
 } from './requestsStore'
+import { UNDO_WINDOW_MS } from '~/lib/undoWindow'
 
 jest.mock('next/navigation', () => ({
   ...jest.requireActual('next/navigation'),
@@ -17,7 +18,11 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('@church/ui/molecules/Toast', () => ({
   ...jest.requireActual('@church/ui/molecules/Toast'),
-  toast: { success: jest.fn(), error: jest.fn(), dismiss: jest.fn() }
+  toast: {
+    success: jest.fn(jest.requireActual('~/test/toast').openAtOnce),
+    error: jest.fn(),
+    dismiss: jest.fn()
+  }
 }))
 
 import { toast } from '@church/ui/molecules/Toast'
@@ -240,5 +245,30 @@ describe('requestsStore — what is on hold', () => {
       aprovaveisEmLote: 8,
       primeiras: fakeSummary().primeiras.slice(0, 1)
     })
+  })
+})
+
+describe('requestsStore — more decisions than toasts', () => {
+  it('four decisions in a row: two toasts at a time, each sent 4 s after its own', async () => {
+    const four = [1, 2, 3, 4].map(n => fakeRequest(n))
+    api = fakeRequestsApi({ pending: four })
+    const sent = () => api.posts().map(({ url }) => url.pathname)
+    const pathOf = (n: number) => `/api/requests/sol-fake-0${n}/decision`
+
+    act(() =>
+      four.forEach(request => refuseRequest(request, 'Motivo fictício'))
+    )
+    expect(toast.success).toHaveBeenCalledTimes(2)
+    await advance(UNDO_WINDOW_MS - 1)
+    expect(sent()).toEqual([])
+
+    await advance(1)
+    expect(sent()).toEqual([pathOf(1), pathOf(2)])
+    expect(toast.success).toHaveBeenCalledTimes(4)
+    await advance(UNDO_WINDOW_MS - 1)
+    expect(sent()).toHaveLength(2)
+
+    await advance(1)
+    expect(sent()).toEqual([1, 2, 3, 4].map(pathOf))
   })
 })

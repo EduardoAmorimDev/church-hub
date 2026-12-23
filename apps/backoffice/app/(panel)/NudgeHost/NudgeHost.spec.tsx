@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ToastContainer, toast } from '@church/ui/molecules/Toast'
+import { finishToastExits } from '~/test/toast'
 import { NudgeHost } from './NudgeHost'
 import {
   onNudgesSent,
@@ -54,9 +55,11 @@ function toastSpies() {
 }
 
 async function elapse(ms: number) {
+  finishToastExits()
   await act(async () => {
     jest.advanceTimersByTime(ms)
   })
+  finishToastExits()
 }
 
 beforeEach(() => {

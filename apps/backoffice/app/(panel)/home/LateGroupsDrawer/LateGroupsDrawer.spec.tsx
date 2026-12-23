@@ -2,6 +2,7 @@ import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { LateGroupsDrawer } from './LateGroupsDrawer'
 import { NUDGED, fakeLateGroup } from '~/test/home'
+import { spyToastOpening } from '~/test/toast'
 import { toNudgeTarget } from '~/lib/lateGroups'
 import type { LateGroup } from '~/types/home'
 
@@ -17,9 +18,9 @@ import {
   onNudgesSent,
   openNudge,
   resetNudges,
-  submitNudge,
-  UNDO_WINDOW_MS
+  submitNudge
 } from '~/lib/nudgeStore'
+import { UNDO_WINDOW_MS } from '~/lib/undoWindow'
 
 /** invariant: synthetic, obviously fake GCs and leaders only. */
 const GROUPS: LateGroup[] = [
@@ -58,6 +59,7 @@ const titles = () =>
 
 beforeEach(() => {
   jest.clearAllMocks()
+  spyToastOpening()
 })
 
 describe('LateGroupsDrawer — C50: dialog and header count', () => {
@@ -340,5 +342,21 @@ describe('LateGroupsDrawer — N35: a row whose nudge is going out', () => {
     expect(cobrarOf('GC Farol')).toBeEnabled()
     expect(cobrarOf('GC Vida Fictícia')).toBeDisabled()
     unsubscribe()
+  })
+})
+
+describe('LateGroupsDrawer — the keyboard after "Limpar busca"', () => {
+  it('Esc after clearing the search closes the drawer', async () => {
+    const onClose = jest.fn()
+    render(<LateGroupsDrawer groups={GROUPS} onClose={onClose} open />)
+    const search = screen.getByRole('searchbox', { name: 'Buscar por nome' })
+    await userEvent.type(search, 'Farol')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
+    expect(search).toHaveFocus()
+    expect(onClose).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 })

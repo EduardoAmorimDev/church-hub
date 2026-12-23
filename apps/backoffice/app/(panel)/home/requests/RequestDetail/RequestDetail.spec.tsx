@@ -10,7 +10,11 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('@church/ui/molecules/Toast', () => ({
   ...jest.requireActual('@church/ui/molecules/Toast'),
-  toast: { success: jest.fn(), error: jest.fn(), dismiss: jest.fn() }
+  toast: {
+    success: jest.fn(jest.requireActual('~/test/toast').openAtOnce),
+    error: jest.fn(),
+    dismiss: jest.fn()
+  }
 }))
 
 import { toast } from '@church/ui/molecules/Toast'

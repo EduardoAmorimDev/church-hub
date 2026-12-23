@@ -10,13 +10,22 @@ jest.mock('next/navigation', () => ({
 
 jest.mock('@church/ui/molecules/Toast', () => ({
   ...jest.requireActual('@church/ui/molecules/Toast'),
-  toast: { success: jest.fn(), error: jest.fn(), dismiss: jest.fn() }
+  toast: {
+    success: jest.fn(jest.requireActual('~/test/toast').openAtOnce),
+    error: jest.fn(),
+    dismiss: jest.fn()
+  }
 }))
 
 import { toast } from '@church/ui/molecules/Toast'
 import { resetRequestHolds } from '~/lib/requestsStore'
 import type { RequestsRole } from '~/lib/requestText'
-import { currentHref, setUrl } from '~/test/navigation'
+import {
+  currentHref,
+  currentSearch,
+  holdNavigation,
+  setUrl
+} from '~/test/navigation'
 import { FAKE_CHANGES, fakeRequest } from '~/test/requests'
 import {
   decisionOf,
@@ -999,5 +1008,40 @@ describe('RequestsDrawer — closing', () => {
     expect(currentHref()).toBe('/home')
     await advance(300)
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('RequestsDrawer — a slow navigation', () => {
+  const typeWhileHeld = async () => {
+    const { user: client } = await setup()
+    const release = holdNavigation()
+    await client.type(inDrawer().getByPlaceholderText('Buscar por nome'), 'Pes')
+    return {
+      client,
+      land: async () => {
+        await advance(700)
+        act(() => release())
+        await advance(700)
+      }
+    }
+  }
+
+  it('typing and closing leaves the drawer closed', async () => {
+    const { client, land } = await typeWhileHeld()
+    await client.click(button('Fechar'))
+    await land()
+
+    expect(currentHref()).toBe('/home')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('typing and opening a request keeps the search and the detail', async () => {
+    const { client, land } = await typeWhileHeld()
+    await client.click(button(/^Revisar 3 campos/))
+    await land()
+
+    expect(currentSearch().get('search')).toBe('Pes')
+    expect(currentSearch().get('detail')).toBe('sol-fake-03')
+    expect(screen.getByRole('dialog')).toHaveTextContent('Pessoa Exemplo 03')
   })
 })

@@ -1,6 +1,6 @@
 # Relatórios de GC: atrasados, conformidade e cobrança
 
-**Dono:** Eduardo Amorim · **Status:** validado em 2026-12-22
+**Dono:** Eduardo Amorim · **Status:** rascunho, aguardando validação do dono
 
 ## Contexto
 
@@ -32,7 +32,7 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
 - **RN-14.** A cobrança de um GC chega a todos os líderes dele; na cobrança de um GC só, quem cobra pode desmarcar líderes, e pelo menos um fica. Fonte: .tasks/nudge-status-and-mentor.md critério 6 e critério 9
 - **RN-15.** A mensagem da cobrança tem no máximo 280 caracteres e não pode ser vazia, sem contar os espaços nas pontas. Fonte: .tasks/report-nudge.md critério 3 e critério 4
 - **RN-16.** Cada GC recebe a própria mensagem: "{primeiro nome do líder}" vira os primeiros nomes de todos os líderes, "{GC}" vira o nome do GC, e "{dia da reunião}" e "{data}" vêm do relatório atrasado mais antigo. Fonte: .tasks/nudge-status-and-mentor.md critério 7 e critério 14
-- **RN-17.** A cobrança só é enviada 4 segundos depois da confirmação; "Desfazer" dentro desse prazo cancela tudo e nenhuma cobrança é registrada. Fonte: .tasks/report-nudge.md critério 12 e critério 13
+- **RN-17.** A cobrança só é enviada 4 segundos depois de o aviso com "Desfazer" aparecer; "Desfazer" dentro desse prazo cancela tudo e nenhuma cobrança é registrada. Fonte: .tasks/review-fixes.md critério 4 e critério 23
 - **RN-18.** Navegar para outra tela do backoffice durante os 4 segundos mantém o envio; fechar ou recarregar a aba cancela. Fonte: .tasks/report-nudge.md critério 15
 - **RN-19.** Quando parte do lote falha, só os GCs que falharam voltam para reenvio; os que deram certo não são cobrados de novo. Fonte: .tasks/report-nudge.md critério 18
 - **RN-20.** O BFF recusa uma cobrança sem GC, sem destinatário, com mensagem vazia ou acima de 280 caracteres, sem chamar o backend. Fonte: .tasks/nudge-status-and-mentor.md critério 10
@@ -58,6 +58,8 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
   cobrado hoje mostra a última (RN-23).
 - Se a falha chega com o modal de outra cobrança aberto, ele não é trocado: um toast avisa e oferece
   "Tentar novamente" (`.tasks/nudge-status-and-mentor.md` critério 37).
+- A tela mostra no máximo 2 avisos com "Desfazer"; a cobrança seguinte espera uma vaga, e o prazo dela só
+  começa quando o aviso aparece.
 - Se a cobrança de um GC falha, o modal reabre com a mensagem digitada preservada
   (`.tasks/report-nudge.md` critério 17).
 

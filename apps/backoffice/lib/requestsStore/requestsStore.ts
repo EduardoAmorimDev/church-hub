@@ -8,6 +8,12 @@ import {
   refusedText,
   reviewedText
 } from '~/lib/requestText'
+import {
+  openUndoWindow,
+  resetUndoWindows,
+  undo,
+  UNDO_WINDOW_MS
+} from '~/lib/undoWindow'
 import { conflictOf, isForbidden, requestsService } from '~/services/requests'
 import type {
   ChangeRequest,
@@ -15,8 +21,6 @@ import type {
   RequestField,
   RequestsSummary
 } from '~/types/requests'
-
-export const UNDO_WINDOW_MS = 4000
 
 export const REQUEST_NOT_FOUND = 'Solicitação não encontrada.'
 const APPROVE_FAILED = 'Não foi possível aprovar. Tente de novo.'
@@ -49,11 +53,8 @@ type Submission = {
   failure: string
 }
 
-type Window = { timer: ReturnType<typeof setTimeout>; toastId: string | null }
-
 let holds: Holds = []
 let nextKey = 1
-const windows = new Map<number, Window>()
 const holdListeners = new Set<() => void>()
 const decidedListeners = new Set<DecidedListener>()
 
@@ -68,13 +69,7 @@ const patchHold = (key: number, patch: Partial<RequestHold>) =>
 const release = (key: number) =>
   setHolds(holds.filter(hold => hold.key !== key))
 
-function closeWindow(key: number): void {
-  const open = windows.get(key)
-  if (!open) return
-  clearTimeout(open.timer)
-  if (open.toastId) toast.dismiss(open.toastId)
-  windows.delete(key)
-}
+const windowId = (key: number) => `request-decision-${key}`
 
 /** hazard: not `useSyncExternalStore`, whose updates are always synchronous:
  * a release would paint before the reloaded data set in the same tick, and
@@ -148,10 +143,12 @@ async function settle(key: number): Promise<void> {
   release(key)
 }
 
+/** invariant: resolves after the reload, with `false` when any request was
+ * not decided. */
 async function deliver(
   key: number,
   { failure, requests, send }: Submission
-): Promise<void> {
+): Promise<boolean> {
   patchHold(key, { status: 'sending' })
   let failed: string[]
   try {
@@ -163,7 +160,7 @@ async function deliver(
     // why: someone else decided it, so it must not come back as pending.
     if (conflict?.kind === 'already-decided') await settle(key)
     else release(key)
-    return
+    return false
   }
   if (failed.length > 0) {
     toast.error({ title: bulkFailedText(failed.length) })
@@ -174,12 +171,9 @@ async function deliver(
     })
   }
   await settle(key)
+  return failed.length === 0
 }
 
-/**
- * hazard: the send lives only in this tab's timer; closing or reloading the
- * tab inside the window drops it (criterion 27), and nothing is stored.
- */
 function submit(submission: Submission): void {
   const ids = heldIds(holds)
   // invariant: a request on hold is never sent twice (a double click, CR88).
@@ -188,12 +182,6 @@ function submit(submission: Submission): void {
   )
   if (requests.length === 0) return
   const key = nextKey++
-  const toastId = submission.toastTitle ? `request-decision-${key}` : null
-  const timer = setTimeout(() => {
-    closeWindow(key)
-    void deliver(key, { ...submission, requests })
-  }, UNDO_WINDOW_MS)
-  windows.set(key, { timer, toastId })
   setHolds([
     ...holds,
     {
@@ -203,22 +191,17 @@ function submit(submission: Submission): void {
       rowAlert: submission.rowAlert ?? null
     }
   ])
-  if (toastId && submission.toastTitle)
-    toast.success({
-      id: toastId,
-      title: submission.toastTitle,
-      autoClose: UNDO_WINDOW_MS,
-      action: { label: 'Desfazer', onClick: () => undoDecision(key, toastId) }
-    })
+  openUndoWindow({
+    id: windowId(key),
+    title: submission.toastTitle,
+    autoClose: UNDO_WINDOW_MS,
+    send: () => deliver(key, { ...submission, requests }),
+    onUndo: () => release(key)
+  })
 }
 
-/** invariant: past the window it only closes the toast it came from. */
-export function undoDecision(key: number, toastId?: string): void {
-  if (toastId) toast.dismiss(toastId)
-  if (!windows.has(key)) return
-  closeWindow(key)
-  release(key)
-}
+/** invariant: past the window it does nothing. */
+export const undoDecision = (key: number): void => undo(windowId(key))
 
 const decide =
   ({ idSolicitacao }: ChangeRequest, input: DecisionInput) =>
@@ -301,6 +284,6 @@ export function reviewRequest(
 
 /** why: the store outlives a screen; the specs start each case without holds. */
 export function resetRequestHolds(): void {
-  for (const key of [...windows.keys()]) closeWindow(key)
+  resetUndoWindows()
   setHolds([])
 }
