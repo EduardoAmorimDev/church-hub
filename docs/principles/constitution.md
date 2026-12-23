@@ -1,10 +1,15 @@
 <!--
+Sync Impact Report - Version: 3.1.0 -> 3.1.1 (PATCH: wording)
+- Principle IX: names the `figma-design-to-code` skill, the one `create-screen` and
+  `apps/backoffice/docs/screen-workflow.md` already use, instead of `figma` /
+  `figma-implement-design` (owner, 2026-12-23). No rule changed.
+
+Previous reports:
+
 Sync Impact Report - Version: 3.0.0 -> 3.1.0 (MINOR: principle II expanded)
 - One folder per module everywhere, not only for components (owner, 2026-12-22): the module, its
   spec and a barrel `index.ts`. Applied to the backoffice, `packages/tokens` and the design
   system's `lib` and `models`; `AGENTS.md` updated with it.
-
-Previous reports:
 
 Sync Impact Report - Version: 2.0.1 -> 3.0.0 (MAJOR: self-contained; precedence redefined;
 work on `main`)
@@ -210,7 +215,7 @@ implementing. Keep code AI-friendly: documented interfaces, explained business r
 `.checks/` (`/tlc-implement`); business rules in `docs/domain/`; backend contracts in
 `docs/backend/`. A backoffice screen follows `apps/backoffice/docs/screen-workflow.md`. For a
 design-system component the Figma node is part of the specification, and its story links its
-Figma source (`parameters.design`); use the `figma` / `figma-implement-design` skills with the
+Figma source (`parameters.design`); use the `figma-design-to-code` skill with the
 Figma MCP server, reading `packages/ui/docs/figma-components.md` first (it maps Lamb Figma
 components, text styles and variables to `@church/ui` components and tokens).
 
@@ -364,4 +369,4 @@ organisation that operates the product. Amendments update the Sync Impact Report
 version (MAJOR: remove or redefine a principle or binding; MINOR: add one or expand guidance;
 PATCH: wording). `Last Amended` changes on every amendment; `Ratified` stays fixed.
 
-**Version**: 3.1.0 | **Ratified**: 2026-09-25 | **Last Amended**: 2026-12-22
+**Version**: 3.1.1 | **Ratified**: 2026-09-25 | **Last Amended**: 2026-12-23
