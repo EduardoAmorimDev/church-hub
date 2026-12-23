@@ -257,3 +257,42 @@ describe('SearchField', () => {
     })
   })
 })
+
+describe('SearchField — inside an overlay', () => {
+  const setup = async () => {
+    const onEscape = jest.fn()
+    render(
+      <div
+        onKeyDown={event => {
+          if (event.key === 'Escape') onEscape()
+        }}
+      >
+        <SearchField label="Buscar" />
+      </div>
+    )
+    const input = screen.getByLabelText('Buscar')
+    await userEvent.type(input, 'abc')
+    return { input, onEscape }
+  }
+
+  it('"Limpar busca" keeps the focus in the field, so the next Esc is heard', async () => {
+    const { input, onEscape } = await setup()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
+    expect(input).toHaveFocus()
+
+    await userEvent.keyboard('{Escape}')
+    expect(onEscape).toHaveBeenCalledTimes(1)
+  })
+
+  it('Esc with text only clears it; the overlay gets the second one', async () => {
+    const { input, onEscape } = await setup()
+
+    await userEvent.keyboard('{Escape}')
+    expect(input).toHaveValue('')
+    expect(onEscape).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{Escape}')
+    expect(onEscape).toHaveBeenCalledTimes(1)
+  })
+})

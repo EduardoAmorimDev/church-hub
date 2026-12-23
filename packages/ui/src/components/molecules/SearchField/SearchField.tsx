@@ -10,6 +10,7 @@ import {
   ReactNode,
   RefAttributes,
   useId,
+  useRef,
   useState
 } from 'react'
 import {
@@ -84,6 +85,7 @@ const SearchFieldInner = forwardRef<ElementRef<'input'>, SearchFieldProps>(
     // invariant: declared in both modes for a stable hook order; only the
     // unbound branch reads it (the RHF branch is fully controlled).
     const [inputValue, setInputValue] = useState(defaultValue ?? '')
+    const inputRef = useRef<ElementRef<'input'>>(null)
     const generatedFieldId = useId()
     const generatedHelperTextId = useId()
     const fieldId = props.id ?? generatedFieldId
@@ -104,11 +106,18 @@ const SearchFieldInner = forwardRef<ElementRef<'input'>, SearchFieldProps>(
       const clear = () => {
         setValue('')
         onClear?.()
+        // hazard: the clear button leaves with the value; focus lost to the
+        // page would keep Esc and Tab from the overlay around the field.
+        inputRef.current?.focus()
       }
       const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
         onKeyDown?.(event)
         if (event.key === 'Enter') onSearch?.(value)
-        if (event.key === 'Escape' && value !== '') clear()
+        // why: this Esc is spent on the text; the overlay hears the next one.
+        if (event.key === 'Escape' && value !== '') {
+          event.stopPropagation()
+          clear()
+        }
       }
 
       return (
@@ -184,7 +193,7 @@ const SearchFieldInner = forwardRef<ElementRef<'input'>, SearchFieldProps>(
             if (!isControlled) setInputValue(event.target.value)
             props.onChange?.(event)
           },
-          ref,
+          ref: mergeRefs(inputRef, ref),
           value
         },
         message: helperText,
@@ -206,7 +215,10 @@ const SearchFieldInner = forwardRef<ElementRef<'input'>, SearchFieldProps>(
         rules={rules}
         render={({ field: { ref: fieldRef, ...field }, fieldState }) =>
           renderSearch({
-            fieldProps: { ...field, ref: mergeRefs(fieldRef, ref) },
+            fieldProps: {
+              ...field,
+              ref: mergeRefs(inputRef, mergeRefs(fieldRef, ref))
+            },
             message: fieldState.error?.message ?? helperText,
             setValue: next => field.onChange(next),
             value: String(field.value ?? '')
