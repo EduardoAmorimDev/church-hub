@@ -128,41 +128,44 @@ export type ToastParams = Omit<ToastProps, 'toastProps' | 'variant'> & {
   /** invariant: milliseconds; replaces the 5 s / 8 s default when given
    * (`.checks/visitors.md`, Landing). */
   autoClose?: number
+  /** why: a toast past the limit waits in a queue; this tells it is on screen. */
+  onOpen?: () => void
 }
 
 const optionsOf = (
-  { action, autoClose, id }: ToastParams,
+  { action, autoClose, id, onOpen }: ToastParams,
   role: 'alert' | 'status'
 ): ToastOptions => ({
   autoClose:
     autoClose ??
     (action ? TOAST_AUTO_CLOSE.withAction : TOAST_AUTO_CLOSE.plain),
   role,
-  toastId: id
+  toastId: id,
+  onOpen
 })
 
 // invariant: only an error interrupts the screen reader (`alert`); the other
 // variants are announced politely (`status`).
 export const toast = {
-  info: ({ id, autoClose, ...props }: ToastParams) =>
+  info: ({ id, autoClose, onOpen, ...props }: ToastParams) =>
     toastify.info(
       <Toast variant="info" {...props} />,
-      optionsOf({ id, autoClose, ...props }, 'status')
+      optionsOf({ id, autoClose, onOpen, ...props }, 'status')
     ),
-  success: ({ id, autoClose, ...props }: ToastParams) =>
+  success: ({ id, autoClose, onOpen, ...props }: ToastParams) =>
     toastify.success(
       <Toast variant="success" {...props} />,
-      optionsOf({ id, autoClose, ...props }, 'status')
+      optionsOf({ id, autoClose, onOpen, ...props }, 'status')
     ),
-  warning: ({ id, autoClose, ...props }: ToastParams) =>
+  warning: ({ id, autoClose, onOpen, ...props }: ToastParams) =>
     toastify.warn(
       <Toast variant="warning" {...props} />,
-      optionsOf({ id, autoClose, ...props }, 'status')
+      optionsOf({ id, autoClose, onOpen, ...props }, 'status')
     ),
-  error: ({ id, autoClose, ...props }: ToastParams) =>
+  error: ({ id, autoClose, onOpen, ...props }: ToastParams) =>
     toastify.error(
       <Toast variant="error" {...props} />,
-      optionsOf({ id, autoClose, ...props }, 'alert')
+      optionsOf({ id, autoClose, onOpen, ...props }, 'alert')
     ),
 
   dismiss: (toastId?: string) => toastify.dismiss(toastId),

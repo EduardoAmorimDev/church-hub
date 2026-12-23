@@ -386,3 +386,23 @@ describe('Toast', () => {
     expect(onClick).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('Toast — onOpen', () => {
+  it('waits for the queue: it runs when the toast is on screen', async () => {
+    render(<ToastContainer />)
+    const onOpen = jest.fn()
+
+    act(() => {
+      toast.info({ id: 'abre-1', title: 'Abre fictício 1' })
+      toast.info({ id: 'abre-2', title: 'Abre fictício 2' })
+      toast.info({ id: 'abre-3', onOpen, title: 'Abre fictício 3' })
+    })
+    const first = await toastElementOf('Abre fictício 1')
+    expect(onOpen).not.toHaveBeenCalled()
+
+    act(() => toast.dismiss('abre-1'))
+    fireEvent.animationEnd(first)
+    await toastElementOf('Abre fictício 3')
+    expect(onOpen).toHaveBeenCalledTimes(1)
+  })
+})
