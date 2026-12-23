@@ -217,6 +217,14 @@ const SearchFieldInner = forwardRef<ElementRef<'input'>, SearchFieldProps>(
           renderSearch({
             fieldProps: {
               ...field,
+              onBlur: event => {
+                field.onBlur()
+                props.onBlur?.(event)
+              },
+              onChange: event => {
+                field.onChange(event)
+                props.onChange?.(event)
+              },
               ref: mergeRefs(inputRef, mergeRefs(fieldRef, ref))
             },
             message: fieldState.error?.message ?? helperText,

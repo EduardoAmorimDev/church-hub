@@ -295,4 +295,24 @@ describe('SearchField — inside an overlay', () => {
     await userEvent.keyboard('{Escape}')
     expect(onEscape).toHaveBeenCalledTimes(1)
   })
+
+  it('in a form the caller hears the change', async () => {
+    const onChange = jest.fn()
+    const Form = () => {
+      const { control } = useForm({ defaultValues: { busca: '' } })
+      return (
+        <SearchField
+          control={control}
+          label="Buscar"
+          name="busca"
+          onChange={onChange}
+        />
+      )
+    }
+    render(<Form />)
+
+    await userEvent.type(screen.getByLabelText('Buscar'), 'ok')
+    expect(onChange).toHaveBeenCalledTimes(2)
+    expect(screen.getByLabelText('Buscar')).toHaveValue('ok')
+  })
 })
