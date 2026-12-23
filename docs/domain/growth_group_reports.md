@@ -33,7 +33,7 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
 - **RN-15.** A mensagem da cobrança tem no máximo 280 caracteres e não pode ser vazia, sem contar os espaços nas pontas. Fonte: .tasks/report-nudge.md critério 3 e critério 4
 - **RN-16.** Cada GC recebe a própria mensagem: "{primeiro nome do líder}" vira os primeiros nomes de todos os líderes, "{GC}" vira o nome do GC, e "{dia da reunião}" e "{data}" vêm do relatório atrasado mais antigo. Fonte: .tasks/nudge-status-and-mentor.md critério 7 e critério 14
 - **RN-17.** A cobrança só é enviada 4 segundos depois de o aviso com "Desfazer" aparecer; "Desfazer" dentro desse prazo cancela tudo e nenhuma cobrança é registrada. Fonte: .tasks/review-fixes.md critério 4 e critério 23
-- **RN-18.** Navegar para outra tela do backoffice durante os 4 segundos mantém o envio; fechar ou recarregar a aba cancela. Fonte: .tasks/report-nudge.md critério 15
+- **RN-18.** Navegar para outra tela do backoffice durante os 4 segundos mantém o envio; clicar em "Sair" envia na hora o que está no prazo; fechar ou recarregar a aba cancela. Fonte: .tasks/report-nudge.md critério 15 e .tasks/review-fixes.md critério 6
 - **RN-19.** Quando parte do lote falha, só os GCs que falharam voltam para reenvio; os que deram certo não são cobrados de novo. Fonte: .tasks/report-nudge.md critério 18
 - **RN-20.** O BFF recusa uma cobrança sem GC, sem destinatário, com mensagem vazia ou acima de 280 caracteres, sem chamar o backend. Fonte: .tasks/nudge-status-and-mentor.md critério 10
 - **RN-21.** Uma cobrança marca o GC como cobrado hoje para o Administrador e para todos os mentores, com o nome de quem cobrou, até a meia-noite de `America/Sao_Paulo`. Fonte: .tasks/nudge-status-and-mentor.md critério 22
@@ -60,6 +60,9 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
   "Tentar novamente" (`.tasks/nudge-status-and-mentor.md` critério 37).
 - A tela mostra no máximo 2 avisos com "Desfazer"; a cobrança seguinte espera uma vaga, e o prazo dela só
   começa quando o aviso aparece.
+- Se um envio falha ao clicar em "Sair", a pessoa continua no Painel e vê o erro. Enquanto
+  o envio não termina, "Saindo…" cobre a tela e nada mais pode ser feito
+  (`.tasks/review-fixes.md` critérios 24 e 25).
 - Se a cobrança de um GC falha, o modal reabre com a mensagem digitada preservada
   (`.tasks/report-nudge.md` critério 17).
 

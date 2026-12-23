@@ -25,6 +25,26 @@ jest.mock('~/app/actions/auth', () => ({
   logout: jest.fn()
 }))
 
+const mockRunRejected = jest.fn()
+
+// why: a redirect leaves the action as a rejection that Next follows; with no
+// Next here, the spec receives it instead of an unhandled rejection.
+jest.mock('~/lib/useBusy', () => {
+  const actual =
+    jest.requireActual<typeof import('~/lib/useBusy')>('~/lib/useBusy')
+  return {
+    ...actual,
+    useBusy: () => {
+      const { busy, run } = actual.useBusy()
+      return {
+        busy,
+        run: (...args: Parameters<typeof run>) =>
+          run(...args).catch(mockRunRejected)
+      }
+    }
+  }
+})
+
 jest.mock('@church/ui/molecules/Toast', () => ({
   ...jest.requireActual('@church/ui/molecules/Toast'),
   toast: { error: jest.fn() }
@@ -32,13 +52,18 @@ jest.mock('@church/ui/molecules/Toast', () => ({
 
 import {
   ReadonlyURLSearchParams,
+  redirect,
   usePathname,
   useRouter,
   useSearchParams
 } from 'next/navigation'
+import { isRedirectError } from 'next/dist/client/components/redirect-error'
 import { toast } from '@church/ui/molecules/Toast'
 import { logout } from '~/app/actions/auth'
+import { openNudge, resetNudges } from '~/lib/nudgeStore'
+import { farol } from '~/test/nudge'
 import { profileSaved } from '~/lib/profileEvents'
+import { openUndoWindow, resetUndoWindows } from '~/lib/undoWindow'
 import { profileService } from '~/services/profile'
 import type { Profile } from '~/types/profile'
 import { SettingsModal } from '../settings/SettingsModal'
@@ -366,5 +391,100 @@ describe('AppShell — the settings', () => {
       screen.getByRole('button', { name: /Beltrana Exemplo/ })
     ).toBeInTheDocument()
     expect(mockGet).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('AppShell — "Sair" with an action still in its undo window', () => {
+  const leave = async (sent: Promise<boolean>) => {
+    const user = userEvent.setup()
+    const send = jest.fn(() => sent)
+    openUndoWindow({ id: 'acao-ficticia', send, onUndo: jest.fn() })
+    render(<AppShell>{BODY}</AppShell>)
+    await user.click(await screen.findByRole('button', { name: /Fulano/ }))
+    await user.click(screen.getByRole('menuitem', { name: 'Sair' }))
+    return send
+  }
+
+  const cover = () => screen.queryByRole('dialog', { name: 'Saindo…' })
+
+  afterEach(() => resetUndoWindows())
+
+  it('sends it first and signs out only once it arrived', async () => {
+    const answer = Promise.withResolvers<boolean>()
+    const send = await leave(answer.promise)
+
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(logout).not.toHaveBeenCalled()
+
+    answer.resolve(true)
+    await waitFor(() => expect(logout).toHaveBeenCalledTimes(1))
+  })
+
+  it('covers the screen until the send and the logout are done', async () => {
+    const sent = Promise.withResolvers<boolean>()
+    const ended = Promise.withResolvers<void>()
+    jest.mocked(logout).mockReturnValueOnce(ended.promise)
+    await leave(sent.promise)
+    expect(cover()).toBeInTheDocument()
+
+    await act(async () => sent.resolve(true))
+    expect(logout).toHaveBeenCalledTimes(1)
+    expect(cover()).toBeInTheDocument()
+
+    await act(async () => ended.resolve())
+    expect(cover()).toBeNull()
+  })
+
+  it('stays signed in when it fails, so the error can be seen', async () => {
+    const answer = Promise.withResolvers<boolean>()
+    await leave(answer.promise)
+    expect(cover()).toBeInTheDocument()
+
+    await act(async () => answer.resolve(false))
+    expect(logout).not.toHaveBeenCalled()
+    expect(cover()).toBeNull()
+  })
+
+  it('a nudge modal reopened by a failure waits for the cover to leave', async () => {
+    const answer = Promise.withResolvers<boolean>()
+    await leave(answer.promise)
+    const modal = () => screen.queryByRole('dialog', { name: /Cobrar/ })
+
+    act(() => openNudge({ mode: 'single', targets: [farol] }))
+    await waitFor(() => expect(cover()).toHaveFocus())
+    expect(modal()).toBeNull()
+
+    await act(async () => answer.resolve(false))
+    expect(cover()).toBeNull()
+    await waitFor(() =>
+      expect(modal()).toContainElement(
+        document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null
+      )
+    )
+    act(() => resetNudges())
+  })
+
+  it('the redirect of a sign-out that worked shows no error and stays covered', async () => {
+    jest.mocked(logout).mockImplementationOnce(async () => redirect('/login'))
+    await leave(Promise.resolve(true))
+    await waitFor(() => expect(mockRunRejected).toHaveBeenCalledTimes(1))
+
+    expect(isRedirectError(mockRunRejected.mock.calls[0]?.[0])).toBe(true)
+    expect(toast.error).not.toHaveBeenCalled()
+    expect(cover()).toBeInTheDocument()
+  })
+
+  it('a sign-out that never got out gives the panel back and says why', async () => {
+    jest.mocked(logout).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    await leave(Promise.resolve(true))
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith({
+        title: 'Não foi possível conectar. Verifique sua internet.'
+      })
+    )
+    expect(cover()).toBeNull()
   })
 })

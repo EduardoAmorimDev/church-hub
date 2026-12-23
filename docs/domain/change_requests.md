@@ -25,7 +25,7 @@ aplica telefone e e-mail direto, sem aprovação.
 - **RN-08.** Não existe recusa em lote. Fonte: .tasks/change-requests.md critério 31
 - **RN-09.** A aprovação em lote pede confirmação com o resumo por campo; a de um pedido só, não. Fonte: .tasks/change-requests.md critério 23 e critério 32
 - **RN-10.** Uma decisão só é enviada 4 segundos depois de o aviso com "Desfazer" aparecer; "Desfazer" nesse prazo a cancela e nada é registrado. Fonte: .tasks/review-fixes.md critério 3 e critério 23
-- **RN-11.** Fechar o drawer ou navegar no backoffice durante os 4 segundos mantém o envio; fechar ou recarregar a aba cancela. Fonte: .tasks/change-requests.md critério 27
+- **RN-11.** Fechar o drawer ou navegar no backoffice durante os 4 segundos mantém o envio; clicar em "Sair" envia na hora o que está no prazo; fechar ou recarregar a aba cancela. Fonte: .tasks/change-requests.md critério 27 e .tasks/review-fixes.md critério 6
 - **RN-12.** Se o campo mudou no Painel depois do pedido, o pedido continua válido, a tela avisa, e aprovar substitui o valor atual. Fonte: .tasks/change-requests.md critério 21
 - **RN-13.** O valor "Atual" é sempre o do cadastro no momento da consulta, e não o de quando o pedido foi feito. Fonte: .tasks/change-requests.md critério 21
 - **RN-14.** Aprovar um estado civil com cônjuge cria o vínculo nos dois cadastros. Fonte: .tasks/change-requests.md critério 20
@@ -40,6 +40,9 @@ aplica telefone e e-mail direto, sem aprovação.
   encontrada." (critério 45).
 - A tela mostra no máximo 2 avisos com "Desfazer"; a decisão seguinte espera uma vaga, e o prazo dela
   só começa quando o aviso aparece.
+- Se um envio falha ao clicar em "Sair", a pessoa continua no Painel e vê o erro. Enquanto
+  o envio não termina, "Saindo…" cobre a tela e nada mais pode ser feito
+  (`.tasks/review-fixes.md` critérios 24 e 25).
 - Sem nenhum pendente, o histórico abre sozinho (critério 53).
 - Uma decisão que falha no envio volta para os pendentes (critérios 26, 34 e 51).
 - "Pedido por {nome}" aparece sempre em pedido de GC e, em pedido de perfil, só quando quem pediu é
@@ -87,6 +90,9 @@ resposta provisória. As de texto e de layout ficam só na task.
 
 - **26.** CEP, estado e país do endereço ficam fora do texto do Figma. Em uso: quando um deles muda, ele
   aparece em Atual e Novo, para que quem aprova veja tudo o que aprova.
+
+- **27.** Ao clicar em "Sair" com uma decisão ainda no prazo, enviar ou cancelar? Em uso: enviar antes de
+  sair, porque o aviso já disse que foi.
 
 ## Arquivos
 
