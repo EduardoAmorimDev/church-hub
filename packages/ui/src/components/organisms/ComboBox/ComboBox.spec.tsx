@@ -312,3 +312,43 @@ describe('ComboBox stories', () => {
     expect(emails.filter(value => !value.endsWith('@exemplo.com'))).toEqual([])
   })
 })
+
+describe('ComboBox — keyboard inside an overlay', () => {
+  it('Esc closes the list first and only then reaches the overlay', async () => {
+    const onKeyDown = jest.fn()
+    render(
+      <div onKeyDown={onKeyDown}>
+        <ComboBox
+          label="Ministérios"
+          options={OPTIONS}
+          presentation="popover"
+        />
+      </div>
+    )
+    await userEvent.click(inputOf())
+    onKeyDown.mockClear()
+
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).toBeNull()
+    expect(onKeyDown).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{Escape}')
+    expect(onKeyDown).toHaveBeenCalledTimes(1)
+  })
+
+  it('the active option scrolls into view', async () => {
+    const scrolled: string[] = []
+    const original = Element.prototype.scrollIntoView
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled.push(this.textContent ?? '')
+    }
+    render(
+      <ComboBox label="Ministérios" options={OPTIONS} presentation="popover" />
+    )
+    await userEvent.click(inputOf())
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+    Element.prototype.scrollIntoView = original
+
+    expect(scrolled.at(-1)).toBe('Louvor')
+  })
+})

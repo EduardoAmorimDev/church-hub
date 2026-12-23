@@ -177,6 +177,15 @@ const ComboBoxBase = ({
     return () => document.removeEventListener('mousedown', closeOutside)
   }, [onBlur, openAs])
 
+  const activeId = open && activeOption ? optionId(active) : undefined
+
+  useEffect(() => {
+    if (!activeId) return
+    const node = document.getElementById(activeId)
+    if (node && typeof node.scrollIntoView === 'function')
+      node.scrollIntoView({ block: 'nearest' })
+  }, [activeId])
+
   const commit = (next: string[]) => {
     if (value === undefined) setOwn(next)
     onChange?.(next)
@@ -221,6 +230,8 @@ const ComboBoxBase = ({
       toggle(activeOption)
     } else if (event.key === 'Escape' && open) {
       event.preventDefault()
+      // why: this Esc closes the list, not the modal around the field.
+      event.stopPropagation()
       closeList()
     } else if (event.key === 'Backspace' && query === '' && chosen.length) {
       commit(chosen.slice(0, -1))
@@ -272,8 +283,7 @@ const ComboBoxBase = ({
   )
 
   const comboboxProps = {
-    'aria-activedescendant':
-      open && activeOption ? optionId(active) : undefined,
+    'aria-activedescendant': activeId,
     'aria-autocomplete': 'list' as const,
     'aria-controls': listId,
     'aria-expanded': open,
