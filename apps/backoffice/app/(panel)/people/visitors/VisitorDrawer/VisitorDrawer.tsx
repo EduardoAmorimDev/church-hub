@@ -108,6 +108,7 @@ export function VisitorDrawer({
   const [discarding, setDiscarding] = useState(false)
   const savingRef = useRef(false)
   const onNotFoundRef = useRef(onNotFound)
+  const openId = useRef(visitorId)
   const formId = useId()
   const { control, formState, handleSubmit, reset } = useForm<
     VisitorFormValues,
@@ -117,6 +118,7 @@ export function VisitorDrawer({
 
   useEffect(() => {
     onNotFoundRef.current = onNotFound
+    openId.current = visitorId
   })
 
   // invariant: another visitor or another requested mode starts over
@@ -176,13 +178,19 @@ export function VisitorDrawer({
         ...fields,
         aceitarDuplicata: false
       })
+      // invariant: an answer that arrives after the drawer moved on never
+      // paints over, or closes, the visitor now open.
+      const stillOpen = openId.current === visitor.idPessoa
       if (!saved) {
-        onNotFoundRef.current?.()
+        if (stillOpen) onNotFoundRef.current?.()
+        else onSaved?.()
         return
       }
-      reset(valuesOf(saved))
-      setDetail({ status: 'ready', visitor: saved })
-      setMode('view')
+      if (stillOpen) {
+        reset(valuesOf(saved))
+        setDetail({ status: 'ready', visitor: saved })
+        setMode('view')
+      }
       toast.success({ title: 'Alterações salvas.' })
       onSaved?.()
     } catch {

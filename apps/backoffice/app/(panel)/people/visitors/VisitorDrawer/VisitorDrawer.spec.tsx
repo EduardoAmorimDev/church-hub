@@ -593,3 +593,74 @@ describe('VisitorDrawer — edit (S6)', () => {
     expect(callsTo('PATCH', '/api/visitors/vis-07')).toHaveLength(0)
   })
 })
+
+describe('a save answered after the drawer moved on', () => {
+  const reopenOn = async (patch: Response) => {
+    const held = deferred()
+    patchRoute = () => held.promise
+    const props = {
+      mode: 'view' as const,
+      onClose: jest.fn(),
+      onNotFound: jest.fn(),
+      onSaved: jest.fn()
+    }
+    const { rerender } = render(<VisitorDrawer {...props} visitorId="vis-07" />)
+    await within(drawer()).findByText('Visitante Exemplo 07')
+    await startEditing()
+    await user().click(
+      screen.getByRole('button', { name: 'Salvar alterações' })
+    )
+    await waitFor(() =>
+      expect(callsTo('PATCH', '/api/visitors/vis-07')).toHaveLength(1)
+    )
+    rerender(<VisitorDrawer {...props} visitorId={null} />)
+    rerender(<VisitorDrawer {...props} visitorId="vis-08" />)
+    await within(drawer()).findByText('Visitante Exemplo 08')
+    await act(async () => held.release(patch))
+    return props
+  }
+
+  it('keeps the visitor now open, and still toasts and reloads the list', async () => {
+    const { onSaved } = await reopenOn(
+      jsonResponse({ data: fakeVisitorDetail(7) })
+    )
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    expect(toast.success).toHaveBeenCalledWith({ title: 'Alterações salvas.' })
+    expect(
+      within(drawer()).getByText('Visitante Exemplo 08')
+    ).toBeInTheDocument()
+    expect(within(drawer()).queryByText('Visitante Exemplo 07')).toBeNull()
+
+    patchRoute = () => jsonResponse({ data: fakeVisitorDetail(8) })
+    await user().click(within(drawer()).getByRole('button', { name: 'Editar' }))
+    expect(screen.getByRole('textbox', { name: 'Nome' })).toHaveValue(
+      'Visitante Exemplo 08'
+    )
+    await user().click(
+      screen.getByRole('button', { name: 'Salvar alterações' })
+    )
+    await waitFor(() =>
+      expect(callsTo('PATCH', '/api/visitors/vis-08')).toHaveLength(1)
+    )
+  })
+
+  it('a 204 for the previous visitor does not close the one now open', async () => {
+    const { onNotFound, onSaved } = await reopenOn(
+      new Response(null, { status: 204 })
+    )
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1))
+    expect(onNotFound).not.toHaveBeenCalled()
+    expect(toast.success).not.toHaveBeenCalled()
+  })
+})
+
+it('an impossible first visit blocks the save and says why', async () => {
+  await renderDrawer()
+  await startEditing()
+  const date = screen.getByRole('textbox', { name: 'Primeira visita' })
+  await user().clear(date)
+  await user().type(date, '31022026')
+  await user().click(screen.getByRole('button', { name: 'Salvar alterações' }))
+  expect(await screen.findByText('Data inválida.')).toBeInTheDocument()
+  expect(callsTo('PATCH', '/api/visitors/vis-07')).toHaveLength(0)
+})
