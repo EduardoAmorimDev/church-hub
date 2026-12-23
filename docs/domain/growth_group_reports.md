@@ -1,6 +1,6 @@
 # Relatórios de GC: atrasados, conformidade e cobrança
 
-**Dono:** Eduardo Amorim · **Status:** rascunho, aguardando validação do dono
+**Dono:** Eduardo Amorim · **Status:** validado em 2026-12-23
 
 ## Contexto
 
@@ -58,6 +58,11 @@ card de atrasados fica em erro. Aniversariantes, Panorama e Solicitações não 
   cobrado hoje mostra a última (RN-23).
 - Se a falha chega com o modal de outra cobrança aberto, ele não é trocado: um toast avisa e oferece
   "Tentar novamente" (`.tasks/nudge-status-and-mentor.md` critério 37).
+- Com todos os GCs a cobrar em envio, "Cobrar todos" fica desabilitado no card e no drawer (RN-27);
+  desfazer ou falhar o habilita de novo.
+- Se o backend aceita a cobrança e responde fora do contrato, a tela mostra falha (502) e deixa
+  reenviar. Quem impede a cobrança dupla é o limite do backend
+  (`docs/backend/ibfc-server-painel-inicio.md` §4).
 - A tela mostra no máximo 2 avisos com "Desfazer"; a cobrança seguinte espera uma vaga, e o prazo dela só
   começa quando o aviso aparece.
 - Se um envio falha ao clicar em "Sair", a pessoa continua no Painel e vê o erro. Enquanto

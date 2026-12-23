@@ -64,6 +64,25 @@ describe('TaskCard — C13: the hero', () => {
   })
 })
 
+describe('TaskCard — an action that cannot run now', () => {
+  it('is disabled, and the link to the list still works', () => {
+    render(
+      <TaskCard
+        actionDisabled
+        actionLabel="Cobrar todos"
+        linkLabel="Ver os 5"
+        onAction={jest.fn()}
+        onOpen={jest.fn()}
+        size="hero"
+        title="GCs com relatório atrasado"
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Cobrar todos' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Ver os 5' })).toBeEnabled()
+  })
+})
+
 describe('TaskCard — C14: a support card', () => {
   it('C14 shows the medium number, avatars with "+N", the link and a ghost CTA', () => {
     render(

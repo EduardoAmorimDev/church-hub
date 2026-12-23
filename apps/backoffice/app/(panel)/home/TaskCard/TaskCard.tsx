@@ -36,6 +36,7 @@ export type TaskCardProps = {
   linkLabel?: string
   onOpen?: () => void
   actionLabel?: string
+  actionDisabled?: boolean
   onAction?: () => void
   onRetry?: () => void
   className?: string
@@ -154,6 +155,7 @@ function Skeleton({
 }
 
 export function TaskCard({
+  actionDisabled,
   actionLabel,
   chips = [],
   className,
@@ -292,6 +294,7 @@ export function TaskCard({
           )}
           {actionLabel && (
             <Button
+              disabled={actionDisabled}
               onClick={onAction}
               size="small"
               variant={hero ? 'filled' : 'ghost'}

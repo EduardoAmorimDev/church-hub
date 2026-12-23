@@ -345,6 +345,65 @@ describe('LateGroupsDrawer — N35: a row whose nudge is going out', () => {
   })
 })
 
+describe('LateGroupsDrawer — "Cobrar todos" while nudges are going out', () => {
+  const all = () => screen.getByRole('button', { name: 'Cobrar todos' })
+  const nudge = (groups: LateGroup[]) =>
+    act(() =>
+      submitNudge({
+        mode: 'batch',
+        targets: groups.map(toNudgeTarget),
+        recipientIds: null,
+        message: 'Mensagem fictícia'
+      })
+    )
+
+  beforeEach(() => jest.useFakeTimers())
+  afterEach(() => {
+    act(() => resetNudges())
+    jest.useRealTimers()
+  })
+
+  it('is off only while every GC left is going out, and a failure turns it on', async () => {
+    const send = Promise.withResolvers<void>()
+    jest.spyOn(nudgeService, 'send').mockReturnValue(send.promise)
+    render(<LateGroupsDrawer groups={GROUPS} onClose={jest.fn()} open />)
+    const [first, ...others] = GROUPS
+    if (!first) throw new Error('no GC')
+
+    nudge([first])
+    expect(all()).toBeEnabled()
+    nudge(others)
+    expect(all()).toBeDisabled()
+
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(UNDO_WINDOW_MS)
+    })
+    expect(nudgeService.send).toHaveBeenCalledTimes(GROUPS.length)
+    expect(all()).toBeDisabled()
+
+    await act(async () => send.reject(new Error('HTTP 502')))
+    expect(all()).toBeEnabled()
+  })
+})
+
+describe('LateGroupsDrawer — opened again', () => {
+  it('lists every GC the card counted, without the last search', async () => {
+    const drawer = (open: boolean) => (
+      <LateGroupsDrawer groups={GROUPS} onClose={jest.fn()} open={open} />
+    )
+    const { rerender } = render(drawer(true))
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'Buscar por nome' }),
+      'Farol'
+    )
+    expect(rows()).toHaveLength(1)
+
+    rerender(drawer(false))
+    rerender(drawer(true))
+    expect(rows()).toHaveLength(GROUPS.length)
+  })
+})
+
 describe('LateGroupsDrawer — the keyboard after "Limpar busca"', () => {
   it('Esc after clearing the search closes the drawer', async () => {
     const onClose = jest.fn()

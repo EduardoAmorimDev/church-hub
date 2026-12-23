@@ -10,7 +10,7 @@ import {
   notNudgedToday,
   toNudgeTarget
 } from '~/lib/lateGroups'
-import { onNudgesSent, openNudge } from '~/lib/nudgeStore'
+import { onNudgesSent, openNudge, useNudgesInFlight } from '~/lib/nudgeStore'
 import {
   acceptedHolds,
   onRequestsDecided,
@@ -228,6 +228,7 @@ export function HomePage() {
     return onRequestsDecided(loadSummary)
   }, [role, loadSummary])
 
+  const inFlight = useNudgesInFlight()
   const groups = late.status === 'ready' ? late.groups : []
   const lateCard = (): GridCard | null => {
     if (late.status === 'error')
@@ -273,6 +274,7 @@ export function HomePage() {
       kind: 'late',
       render: size => (
         <TaskCard
+          actionDisabled={toNudge.every(({ groupId }) => inFlight.has(groupId))}
           actionLabel="Cobrar todos"
           chips={groups.map(group => ({
             id: group.groupId,

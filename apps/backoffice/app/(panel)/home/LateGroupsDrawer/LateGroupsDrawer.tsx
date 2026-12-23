@@ -62,6 +62,13 @@ export function LateGroupsDrawer({
   open
 }: LateGroupsDrawerProps) {
   const [query, setQuery] = useState('')
+  // invariant: each opening lists every GC the card counted (React's "adjust
+  // state on prop change" pattern).
+  const [wasOpen, setWasOpen] = useState(open)
+  if (wasOpen !== open) {
+    setWasOpen(open)
+    if (open) setQuery('')
+  }
   const inFlight = useNudgesInFlight()
   const modalOpen = useNudgeDraft() !== null
   const list = useRef<HTMLUListElement>(null)
@@ -82,6 +89,7 @@ export function LateGroupsDrawer({
         toNudge.length > 0 && (
           <Button
             className="mx-auto"
+            disabled={toNudge.every(({ groupId }) => inFlight.has(groupId))}
             onClick={() =>
               openNudge({ mode: 'batch', targets: toNudge.map(toNudgeTarget) })
             }

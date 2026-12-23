@@ -28,7 +28,7 @@ jest.mock('~/lib/nudgeStore', () => ({
   })
 }))
 
-import { openNudge } from '~/lib/nudgeStore'
+import { openNudge, resetNudges, submitNudge } from '~/lib/nudgeStore'
 import { profileSaved } from '~/lib/profileEvents'
 import { resetRequestHolds } from '~/lib/requestsStore'
 import { toNudgeTarget } from '~/lib/lateGroups'
@@ -348,6 +348,28 @@ describe('HomePage — S4: the late GCs card', () => {
       mode: 'batch',
       targets: GROUPS.map(toNudgeTarget)
     })
+  })
+
+  it('"Cobrar todos" is off while every GC left is being nudged', async () => {
+    mockApi()
+    setup()
+    await screen.findByText('5')
+    const cta = () =>
+      within(heroCell()).getByRole('button', { name: 'Cobrar todos' })
+    expect(cta()).toBeEnabled()
+
+    act(() =>
+      submitNudge({
+        mode: 'batch',
+        targets: GROUPS.map(toNudgeTarget),
+        recipientIds: null,
+        message: 'Mensagem fictícia'
+      })
+    )
+    expect(cta()).toBeDisabled()
+
+    act(() => resetNudges())
+    expect(cta()).toBeEnabled()
   })
 
   it('C45 with no late GC the hero is "Tudo em dia", positive, without CTA', async () => {
