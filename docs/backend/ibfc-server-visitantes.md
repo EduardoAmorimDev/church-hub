@@ -146,7 +146,8 @@ edição).
   `"Informe a data da primeira visita."`, `"A primeira visita não pode ser no futuro."`,
   `"GC inexistente ou inativo"`.
 - `409 PossivelDuplicataException` quando telefone ou e-mail já existe e `aceitarDuplicata` não é
-  `true`: `{ error, message, duplicata }`, com `duplicata` no formato da §4.
+  `true`: `{ error, message, duplicata }`, com `duplicata` no formato da §4. O `PATCH` só confere o
+  telefone ou o e-mail que mudou: o visitante salvo com duplicata aceita continua editável.
 - Com `aceitarDuplicata: true`, o visitante salvo fica com `possivelDuplicataDe` apontando para o
   cadastro encontrado.
 

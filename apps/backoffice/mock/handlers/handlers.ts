@@ -876,19 +876,24 @@ function visitorFields(
   }
 }
 
-/** The suspected duplicate to keep, or the 409 to answer with. */
+/** The suspected duplicate to keep, or the 409 to answer with.
+ * invariant: a contact `edited` already had is not checked again (§5). */
 function duplicateOf(
   db: MockDb,
-  fields: VisitorFields,
-  ignore?: string
+  { acceptDuplicate, stored }: VisitorFields,
+  edited?: RawVisitor
 ): RawVisitor['possivelDuplicataDe'] | MockResponse {
+  const samePhone =
+    edited !== undefined && digitsOf(edited.telefone) === stored.telefone
+  const sameEmail =
+    edited?.email?.trim().toLowerCase() === stored.email?.toLowerCase()
   const found = findDuplicate(db, {
-    telefone: fields.stored.telefone,
-    email: fields.stored.email ?? undefined,
-    ignore
+    telefone: samePhone ? undefined : stored.telefone,
+    email: sameEmail ? undefined : (stored.email ?? undefined),
+    ignore: edited?.idPessoa
   })
   if (!found) return null
-  if (!fields.acceptDuplicate) {
+  if (!acceptDuplicate) {
     return {
       status: 409,
       body: {
@@ -940,7 +945,7 @@ function updateVisitor(
   if (!visitor) return noContent()
   const fields = visitorFields(db, req.body)
   if (isAnswer(fields)) return fields
-  const duplicate = duplicateOf(db, fields, visitor.idPessoa)
+  const duplicate = duplicateOf(db, fields, visitor)
   if (isAnswer(duplicate)) return duplicate
   Object.assign(visitor, fields.stored)
   if (duplicate) visitor.possivelDuplicataDe = duplicate

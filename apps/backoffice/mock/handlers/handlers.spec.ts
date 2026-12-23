@@ -931,6 +931,28 @@ describe('visitors — criteria 54, 55, 5, 8 and Unresolved 4', () => {
     })
   })
 
+  it('an edit that keeps a repeated contact is saved; a new repeated one is a 409', () => {
+    const repeated = { ...VISITOR_INPUT, telefone: '11980000003' }
+    const created = answer('POST', '/admin/visitantes', {
+      headers: BEARER,
+      body: { ...repeated, aceitarDuplicata: true }
+    })
+    const { idPessoa, possivelDuplicataDe } = data(created)
+    const patch = (body: Record<string, unknown>) =>
+      answer('PATCH', `/admin/visitantes/${idPessoa}`, {
+        headers: BEARER,
+        body: { ...repeated, ...body }
+      })
+
+    const saved = patch({ bairro: 'Outro Bairro Exemplo' })
+    expect(saved.status).toBe(200)
+    expect(data(saved)).toMatchObject({
+      bairro: 'Outro Bairro Exemplo',
+      possivelDuplicataDe
+    })
+    expect(patch({ telefone: '11980000004' }).status).toBe(409)
+  })
+
   it('C54 grupos-crescimento answers 200 ordered by name', () => {
     const res = answer('GET', '/admin/grupos-crescimento', { headers: BEARER })
 
