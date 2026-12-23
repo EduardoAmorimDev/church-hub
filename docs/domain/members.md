@@ -1,6 +1,6 @@
 # Membros
 
-**Dono:** Eduardo Amorim · **Status:** rascunho, aguardando validação do dono
+**Dono:** Eduardo Amorim · **Status:** validado em 2026-12-23
 
 ## Contexto
 
